@@ -7,7 +7,6 @@ Allow: /
 # 禁止抓取后台管理
 Disallow: /admin/
 Disallow: /api/notifications
-Disallow: /api/messages
 
 # 允许 sitemap（虽然它在 /api/ 下）
 Allow: /api/sitemap.xml
@@ -23,5 +22,5 @@ Allow: /feedback
 Allow: /login
 Allow: /register
 
-# Sitemap 地址（动态生成，包含所有帖子）
-Sitemap: https://campus.example.com/api/sitemap.xml
+# Sitemap 地址（动态生成，包含已公开的帖子）
+Sitemap: https://campus.example.com/sitemap.xml

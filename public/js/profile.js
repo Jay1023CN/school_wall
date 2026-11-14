@@ -4,42 +4,16 @@ function renderBookmarkIcon(active) {
 }
 
 function renderRemoveIcon() {
-  return '<svg class="ui-action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M8.5 12h7"></path></svg>';
+  return '<svg class="ui-action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"></path></svg>';
 }
 
-function convertContentWithLinks(content) {
-  if (!content) return '';
-  var escaped = escapeHtml(content)
-    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
-    .replace(/\n/g, '<br>');
-  var myHost = window.location.hostname;
-  var linkPattern = /((https?:\/\/)[^\s<>"]+)/gi;
-  return escaped.replace(linkPattern, function(match, url) {
-    var cleanUrl = url.replace(/^https?:\/\//, '').substring(0, 40);
-    var isExternal = !url.includes(myHost) && !url.includes('localhost') && !url.includes('127.0.0.1');
-    var onclick = isExternal ? " onclick=\"event.stopPropagation();showExternalLinkWarning('" + escapeHtml(url) + "')\"" : '';
-    var cls = isExternal ? ' class="external-link"' : '';
-    return '<a href="' + escapeHtml(url) + '"' + cls + onclick + ' target="_blank" rel="noopener noreferrer">' + escapeHtml(cleanUrl) + '</a>';
-  });
+function renderProfileHeartIcon(active) {
+  return '<svg class="ui-action-svg" viewBox="0 0 24 24" fill="' + (active ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 5.8a5.2 5.2 0 0 0-7.4 0L12 7l-1.1-1.2a5.2 5.2 0 0 0-7.4 7.4L12 21l8.5-7.8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>';
 }
 
-window.showExternalLinkWarning = function(url) {
-  var modal = document.createElement('div');
-  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:10000;display:flex;align-items:center;justify-content:center';
-  modal.innerHTML = '<div style="background:#FFF;border-radius:16px;padding:28px 32px;max-width:380px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)">' +
-    '<div style="font-size:48px;margin-bottom:12px">⚠️</div>' +
-    '<div style="font-size:1.1rem;font-weight:700;color:#1F2937;margin-bottom:8px">安全风险提示</div>' +
-    '<div style="font-size:0.9rem;color:#6B7280;margin-bottom:16px;word-break:break-all;text-align:left;padding:10px;background:#F9FAFB;border-radius:8px;border:1px solid #E5E7EB">' + escapeHtml(url) + '</div>' +
-    '<div style="font-size:0.85rem;color:#EF4444;margin-bottom:20px;line-height:1.5">该链接指向外部网站，可能存在安全风险<br>请确认链接来源是否可信</div>' +
-    '<div style="display:flex;gap:10px;justify-content:center">' +
-      '<button onclick="document.body.removeChild(this.closest(\'div[style*="z-index:10000"]\'))" style="padding:10px 20px;border-radius:8px;border:1px solid #E5E7EB;background:#FFF;color:#6B7280;font-size:0.9rem;cursor:pointer;flex:1">取消</button>' +
-      '<button onclick="window.open(\'' + escapeHtml(url) + '\',\'_blank\');document.body.removeChild(this.closest(\'div[style*="z-index:10000"]\'))" style="padding:10px 20px;border-radius:8px;border:none;background:linear-gradient(135deg,#EF4444,#F87171);color:#FFF;font-size:0.9rem;font-weight:600;cursor:pointer;flex:1;box-shadow:0 4px 12px rgba(239,68,68,0.3)">继续访问</button>' +
-    '</div>' +
-  '</div>';
-  document.body.appendChild(modal);
-  modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
-};
+function renderProfileCommentIcon() {
+  return '<svg class="ui-action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.6-4A8 8 0 1 1 20 11.5Z"></path><path d="M8 10h8M8 14h5"></path></svg>';
+}
 
 function updatePasswordStrength(password) {
   var strengthFill = document.getElementById('strengthFill');
@@ -99,7 +73,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  var currentTab = 'posts';
+  var requestedTab = new URLSearchParams(location.search).get('tab');
+  var currentTab = ['posts', 'favorites', 'songs', 'notifications'].indexOf(requestedTab) !== -1 ? requestedTab : 'posts';
+  document.querySelectorAll('.profile-tabs .profile-tab').forEach(function(tab) {
+    var selected = tab.getAttribute('data-tab') === currentTab;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
   var isLoading = false;
   var postsCurrentPage = 1;
   var favsCurrentPage = 1;
@@ -120,10 +100,7 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       var token = getToken();
       if (token) {
-        var meRes = await fetch('/api/auth/me', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
-        var meData = await meRes.json();
+        var meData = await authFetch('/api/auth/me');
         if (meData.code === 200 && meData.data) {
           user = meData.data;
           roleVerified = true;
@@ -417,6 +394,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     card.style.display = 'block';
+    list.innerHTML = '<p role="status">正在加载通知设置…</p>';
     
     if (!user.email) {
       list.innerHTML = '<div class="notify-setting-item" style="grid-column:1/-1;justify-content:center;align-items:center;flex-direction:column;gap:10px;padding:20px;text-align:center;">' +
@@ -440,14 +418,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
           s = json.data;
         }
-      } else {
-        s = {
-          notify_comment: 1, notify_like: 1, notify_mention: 1,
-          notify_follower: 1, notify_post_approved: 1, notify_post_rejected: 1,
-          notify_song_approved: 1, notify_song_rejected: 1, notify_song_played: 1,
-          notify_feedback_reply: 1, notify_follow_post: 1
-        };
-      }
+      } else throw new Error('通知设置暂时无法加载');
       
       var items = [
         { key: 'notify_comment', emoji: '💬', label: '收到评论' },
@@ -468,17 +439,19 @@ document.addEventListener('DOMContentLoaded', function() {
         return '<div class="notify-setting-item">' +
           '<span class="notify-setting-label"><span class="notify-emoji">' + item.emoji + '</span> ' + item.label + '</span>' +
           '<label class="notify-switch">' +
-            '<input type="checkbox" data-key="' + item.key + '" ' + checked + ' onchange="saveNotifySetting(this)">' +
+            '<input type="checkbox" aria-label="' + item.label + '邮件通知" data-key="' + item.key + '" ' + checked + ' onchange="saveNotifySetting(this)">' +
             '<span class="slider"></span>' +
           '</label>' +
         '</div>';
       }).join('');
     } catch (err) {
-      console.error('加载通知偏好失败:', err);
+      list.innerHTML = '<div class="notify-settings-error" role="alert"><span>通知设置暂时无法加载</span><button type="button" onclick="loadNotifySettings()">重试</button></div>';
     }
   }
 
   window.saveNotifySetting = function(el) {
+    if (el.disabled) return;
+    el.disabled = true;
     var key = el.dataset.key;
     var val = el.checked ? 1 : 0;
     var data = {};
@@ -489,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function() {
       body: JSON.stringify(data)
     })
     .then(function(json) {
-      if (json && (json.code === 200 || json.code === 404)) {
+      if (json && json.code === 200) {
         showToast('设置保存成功', 'success');
       } else {
         showToast('保存失败: ' + (json?.message || '未知错误'), 'error');
@@ -497,8 +470,10 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     })
     .catch(function(err) {
-      showToast('设置已保存', 'success');
-    });
+      el.checked = !el.checked;
+      showToast('保存失败，请重试', 'error');
+    })
+    .finally(function() { el.disabled = false; });
   }
 
   var setStat = function(id, val) {
@@ -512,8 +487,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var user = getCurrentUser();
       var uid = user.id || user.userId;
       if (!uid) return;
-      var res = await fetch('/api/profile/' + uid);
-      var json = await res.json();
+      var json = await authFetch('/api/profile/' + uid);
       if (json.code === 200 && json.data) {
         var stats = json.data;
         setStat('profilePostCount', stats.post_count);
@@ -542,32 +516,81 @@ document.addEventListener('DOMContentLoaded', function() {
     if (infoEl) infoEl.innerHTML = '<div class="profile-points-info" style="color:var(--text-light);font-size:0.82rem;text-align:center;">积分信息暂时无法加载</div>';
   }
 
+  var CHECKIN_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
+  function getCheckinCacheKey() {
+    var user = getCurrentUser();
+    var userId = user && (user.id || user.userId || user.username);
+    return userId ? 'profile-checkin-status:' + String(userId) : null;
+  }
+
+  function isCheckinStatus(data) {
+    return !!data && typeof data === 'object' && !Array.isArray(data) &&
+      Number.isFinite(Number(data.total_points)) &&
+      Number.isFinite(Number(data.streak)) &&
+      typeof data.checked_in === 'boolean';
+  }
+
+  function readCheckinCache() {
+    var key = getCheckinCacheKey();
+    if (!key) return null;
+    try {
+      var cached = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!cached || !Number.isFinite(cached.savedAt) || Date.now() - cached.savedAt > CHECKIN_CACHE_MAX_AGE || !isCheckinStatus(cached.data)) {
+        localStorage.removeItem(key);
+        return null;
+      }
+      return cached.data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeCheckinCache(data) {
+    var key = getCheckinCacheKey();
+    if (!key || !isCheckinStatus(data)) return;
+    try {
+      localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: data }));
+    } catch (e) {
+    }
+  }
+
+  function renderPointsInfo(data) {
+    var html = '<div class="profile-points-info"><div class="profile-points-summary"><div class="profile-points-total"><span>我的积分</span><strong>' + data.total_points + '</strong></div>';
+    if (data.level) html += '<span class="profile-level-name">' + escapeHtml(data.level.title_name) + '</span>';
+    html += '</div><div class="profile-checkin-row"><span>连续签到 <strong>' + data.streak + '</strong> 天</span>';
+    if (!data.checked_in) {
+      html += '<button class="btn-checkin" onclick="doProfileCheckin()">签到</button>';
+    } else {
+      html += '<span class="profile-checkin-done">✓ 已签到</span>';
+    }
+    html += '</div>';
+    if (data.streak_goal) html += '<div class="profile-checkin-encouragement">' + escapeHtml(data.streak_goal.message) + '</div>';
+    if (data.next_checkin_title) html += '<div class="profile-checkin-title-goal">' + escapeHtml(data.next_checkin_title.message) + '</div>';
+    if (data.next_level) html += '<div class="profile-points-next">距离「' + escapeHtml(data.next_level.title_name) + '」还需 ' + (data.next_level.min_points - data.total_points) + ' 积分</div>';
+    html += '</div>';
+    var infoEl = document.getElementById('profileInfo');
+    if (infoEl) infoEl.innerHTML = html;
+  }
+
   async function loadPointsInfo() {
     try {
       var d = await authFetch('/api/checkin/status');
-      if (d.code !== 200) {
-        renderPointsUnavailable();
+      if (d && d.code === 200 && isCheckinStatus(d.data)) {
+        writeCheckinCache(d.data);
+        renderPointsInfo(d.data);
         return;
       }
-      var data = d.data;
-      var html = '<div class="profile-points-info">';
-      html += '<div class="profile-points-row"><span class="profile-points-icon">⭐</span><span>积分: <strong>' + data.total_points + '</strong></span></div>';
-      if (data.level) html += '<div class="profile-points-row"><span>' + data.level.icon + '</span><span>等级: <strong style="color:' + data.level.title_color + ';">' + data.level.title_name + '</strong></span></div>';
-      html += '<div class="profile-points-row"><span>📅</span><span>连续签到: <strong>' + data.streak + '</strong> 天</span>';
-      if (!data.checked_in) {
-        html += '<button class="btn-checkin" onclick="doProfileCheckin()" style="margin-left:auto;padding:4px 14px;font-size:0.75rem;">签到</button>';
-      } else {
-        html += '<span style="margin-left:auto;font-size:0.8rem;">✅ 已签到</span>';
+      var cached = readCheckinCache();
+      if (cached) {
+        renderPointsInfo(cached);
+        return;
       }
-      html += '</div>';
-      if (data.streak_goal) html += '<div class="profile-checkin-encouragement">' + escapeHtml(data.streak_goal.message) + '</div>';
-      if (data.next_checkin_title) html += '<div class="profile-checkin-title-goal">' + escapeHtml(data.next_checkin_title.message) + '</div>';
-      if (data.next_level) html += '<div class="profile-points-next">下一级: ' + data.next_level.icon + ' ' + escapeHtml(data.next_level.title_name) + '（还需 ' + (data.next_level.min_points - data.total_points) + ' 分）</div>';
-      html += '</div>';
-      var infoEl = document.getElementById('profileInfo');
-      if (infoEl) infoEl.innerHTML = html;
-    } catch (e) {
       renderPointsUnavailable();
+    } catch (e) {
+      var cached = readCheckinCache();
+      if (cached) renderPointsInfo(cached);
+      else renderPointsUnavailable();
     }
   }
 
@@ -600,6 +623,9 @@ document.addEventListener('DOMContentLoaded', function() {
       tab.classList.add('active');
 
       currentTab = tab.getAttribute('data-tab') || 'posts';
+      document.querySelectorAll('.profile-tabs .profile-tab').forEach(function(button) {
+        button.setAttribute('aria-pressed', button === tab ? 'true' : 'false');
+      });
       loadTabData(false);
     });
   }
@@ -754,6 +780,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
+  function renderProfileAuthorBadges(post) {
+    if (post.is_anonymous) return '';
+    var roleMap = { super_admin: '👑 超级管理员', admin: '🛡️ 管理员', reviewer: '✅ 审核员', radio_admin: '📻 广播管理员' };
+    var role = Object.prototype.hasOwnProperty.call(roleMap, post.author_role) ? roleMap[post.author_role] : '';
+    var html = role ? '<span class="role-badge role-' + post.author_role.replace(/_/g, '-') + '">' + role + '</span>' : '';
+    var titles = Array.isArray(post.author_titles) ? post.author_titles.slice(0, 5) : [];
+    titles.forEach(function(title) {
+      if (!title || !title.title_name) return;
+      var color = typeof title.title_color === 'string' && CSS.supports('color', title.title_color) ? title.title_color : '#b73768';
+      var background = typeof title.title_bg === 'string' && CSS.supports('color', title.title_bg) ? title.title_bg : 'rgba(217,70,125,.08)';
+      html += '<span class="title-badge" style="color:' + escapeHtml(color) + ';background:' + escapeHtml(background) + '">' + escapeHtml(title.icon || '⭐') + ' ' + escapeHtml(title.title_name) + '</span>';
+    });
+    return html ? '<span class="profile-author-badges">' + html + '</span>' : '';
+  }
+
   function renderPostCard(post) {
     var images = post.images || [];
     if (typeof images === 'string') {
@@ -792,40 +833,56 @@ document.addEventListener('DOMContentLoaded', function() {
     var authorCardAttr = (!post.is_anonymous && post.author_id) ? ' data-user-id="' + post.author_id + '" style="cursor:pointer;"' : '';
 
     var views = post.views || 0;
+    var postStatus = post.status || 'approved';
+    var postStatusMap = {
+      pending: ['待审核', 'status-pending'],
+      rejected: ['未通过', 'status-rejected']
+    };
+    var postStatusInfo = postStatusMap[postStatus] || postStatusMap.pending;
+    var moderationHtml = postStatus === 'approved' ? '' : '<div class="profile-post-moderation">' +
+      '<span class="status-badge ' + postStatusInfo[1] + '">' + postStatusInfo[0] + '</span>' +
+      ((postStatus === 'pending' || postStatus === 'rejected')
+        ? '<button type="button" class="profile-post-edit" onclick="event.stopPropagation();window.location.href=\'/edit-post/' + post.id + '\'">修改后重新提交</button>'
+        : '') +
+      (postStatus === 'rejected'
+        ? '<div class="profile-post-reject-reason">拒绝理由：' + escapeHtml(post.reject_reason || '暂未提供具体理由，请联系管理员。') + '</div>'
+        : '') +
+      '</div>';
 
     return '<article class="post-card profile-my-post" data-id="' + post.id + '" onclick="window.location.href=\'/post/' + post.id + '\'">' +
       '<div class="profile-my-post-head">' +
         '<div class="post-user" style="flex:1;min-width:0;">' +
           '<img class="user-avatar' + authorCardClass + '"' + authorCardAttr + ' src="' + escapeHtml(authorAvatar) + '">' +
           '<div class="user-info">' +
-            '<div class="user-name' + authorCardClass + '"' + authorCardAttr + '>' + escapeHtml(authorName) + '</div>' +
+            '<div class="profile-post-author"><span class="user-name' + authorCardClass + '"' + authorCardAttr + '>' + escapeHtml(authorName) + '</span>' + renderProfileAuthorBadges(post) + '</div>' +
             '<div class="post-time">' + (post.time_ago || '') + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="profile-my-post-views" title="浏览量">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 16v-4"/><path d="M11 16V8"/><path d="M15 16v-6"/><path d="M19 16V6"/></svg>' +
-          '<span>' + views + '</span>' +
-        '</div>' +
       '</div>' +
+      moderationHtml + window.PostResolution.badge(post) +
+      (post.title ? '<h3 class="profile-post-title">' + escapeHtml(post.title) + '</h3>' : '') +
       '<div class="post-content">' + convertContentWithLinks(post.content || '') + '</div>' +
       imageHtml +
       videoHtml +
       pollPreviewHtml +
-      '<div class="profile-my-post-divider"></div>' +
       '<div class="post-actions">' +
-        '<button class="profile-action-btn ' + (isLiked ? 'liked' : '') + '" onclick="event.stopPropagation();toggleLike(' + post.id + ',this)">' +
-          '<span class="profile-action-icon">' + (isLiked ? '❤️' : '🤍') + '</span>' +
+        '<button class="profile-post-action ' + (isLiked ? 'liked' : '') + '" aria-label="点赞" aria-pressed="' + !!isLiked + '" onclick="event.stopPropagation();toggleLike(' + post.id + ',this)">' +
+          '<span class="profile-post-action-icon action-icon">' + renderProfileHeartIcon(isLiked) + '</span>' +
           '<span class="profile-action-num">' + (post.likes_count || 0) + '</span>' +
         '</button>' +
-        '<button class="profile-action-btn" onclick="event.stopPropagation();window.location.href=\'/post/' + post.id + '#comments\'" title="查看评论">' +
-          '<span class="profile-action-icon">💬</span>' +
+        '<button class="profile-post-action" aria-label="查看评论" onclick="event.stopPropagation();window.location.href=\'/post/' + post.id + '#comments\'" title="查看评论">' +
+          '<span class="profile-post-action-icon">' + renderProfileCommentIcon() + '</span>' +
           '<span class="profile-action-num">' + (post.comments_count || 0) + '</span>' +
         '</button>' +
-        '<button class="profile-action-btn ' + (post.is_favorited ? 'favorited' : '') + '" onclick="event.stopPropagation();handleProfileFavorite(' + post.id + ', this)" title="收藏">' +
-          '<span class="profile-action-icon">' + renderBookmarkIcon(!!post.is_favorited) + '</span>' +
+        '<button class="profile-post-action ' + (post.is_favorited ? 'favorited' : '') + '" aria-label="收藏" aria-pressed="' + !!post.is_favorited + '" onclick="event.stopPropagation();handleProfileFavorite(' + post.id + ', this)" title="收藏">' +
+          '<span class="profile-post-action-icon action-icon">' + renderBookmarkIcon(!!post.is_favorited) + '</span>' +
         '</button>' +
-        '<button class="profile-action-btn profile-action-del" onclick="event.stopPropagation();deletePost(' + post.id + ', this)" title="删除">' +
-          '<span class="profile-action-icon">' + renderRemoveIcon() + '</span>' +
+        '<span class="profile-post-views" aria-label="浏览量 ' + views + '">' +
+          '<svg class="ui-action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>' +
+          '<span>' + views + '</span>' +
+        '</span>' +
+        '<button class="profile-post-action profile-action-del" aria-label="删除帖子" onclick="event.stopPropagation();deletePost(' + post.id + ', this)" title="删除">' +
+          '<span class="profile-post-action-icon">' + renderRemoveIcon() + '</span>' +
         '</button>' +
       '</div>' +
     '</article>';
@@ -908,6 +965,7 @@ document.addEventListener('DOMContentLoaded', function() {
         '<div style="font-size:0.9rem;color:#6B7280;margin-bottom:8px;">' +
           '送给：<span style="color:#FF6B9D;">' + escapeHtml(song.to_whom || '') + '</span>' +
         '</div>' +
+        (song.status === 'rejected' ? '<div style="font-size:0.85rem;color:#B42318;background:#FFF1F0;border-radius:8px;padding:8px 10px;margin-bottom:8px;">拒绝理由：' + escapeHtml(song.reject_reason || '暂未提供具体理由，请联系管理员。') + '</div>' : '') +
         (song.message ? '<div style="font-size:0.9rem;padding:10px;background:#FFF5F7;border-radius:8px;margin-bottom:8px;">' + escapeHtml(song.message) + '</div>' : '') +
         '<div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;color:#9CA3AF;">' +
           '<span>点歌人：' + escapeHtml(senderName) + '</span>' +
@@ -992,6 +1050,12 @@ document.addEventListener('DOMContentLoaded', function() {
     loadUserInfo();
     loadTabData(false);
     loadNotificationCount();
+    if (requestedTab && currentTab !== 'posts') {
+      setTimeout(function() { var section = document.querySelector('.profile-tabs-section'); if (section) section.scrollIntoView({ block: 'start', behavior: getMotionSafeScrollBehavior() }); }, 0);
+    }
+    if (new URLSearchParams(location.search).get('feedback') === '1') {
+      setTimeout(function() { window.toggleFeedbackForm(); var button = document.getElementById('feedbackToggleBtn'); if (button) button.scrollIntoView({ block: 'center' }); }, 0);
+    }
   }
 
   var editProfileBtn = document.getElementById('editProfileBtn');
@@ -1292,7 +1356,8 @@ async function toggleLike(postId, btn) {
       var count = btn.querySelector('span:last-child');
       if (data.data.liked) {
         btn.classList.add('liked');
-        icon.textContent = '❤️';
+        if (icon) icon.innerHTML = renderProfileHeartIcon(true);
+        btn.setAttribute('aria-pressed', 'true');
         if (data.data.likes_count !== undefined) {
           count.textContent = data.data.likes_count;
         }
@@ -1303,7 +1368,8 @@ async function toggleLike(postId, btn) {
         cacheLikeStatus(postId, true);
       } else {
         btn.classList.remove('liked');
-        icon.textContent = '🤍';
+        if (icon) icon.innerHTML = renderProfileHeartIcon(false);
+        btn.setAttribute('aria-pressed', 'false');
         if (data.data.likes_count !== undefined) {
           count.textContent = data.data.likes_count;
         }
@@ -1349,9 +1415,11 @@ async function toggleFavorite(postId, btn) {
     if (data.code === 200) {
       var icon = btn.querySelector('.action-icon, .profile-action-icon');
       if (data.data.favorited) {
+        btn.setAttribute('aria-pressed', 'true');
         btn.classList.add('favorited');
         if (icon) icon.innerHTML = renderBookmarkIcon(true);
       } else {
+        btn.setAttribute('aria-pressed', 'false');
         btn.classList.remove('favorited');
         if (icon) icon.innerHTML = renderBookmarkIcon(false);
       }
@@ -1408,6 +1476,36 @@ window.retryProfileNotifications = function() {
   loadNotifications(false);
 };
 
+window.openProfileNotification = function(event, item) {
+  if (event) event.stopPropagation();
+  if (!item) return;
+  if (event && event.target.closest('.notification-actions')) return;
+  var relatedType = item.getAttribute('data-related-type');
+  var relatedId = item.getAttribute('data-related-id');
+  if (!relatedType || !relatedId) return;
+  if (item.classList.contains('unread')) {
+    fetch('/api/notifications/' + encodeURIComponent(item.dataset.id) + '/read', {
+      method: 'PUT', keepalive: true, headers: { Authorization: 'Bearer ' + getToken() }
+    }).catch(function() {});
+    item.classList.remove('unread');
+  }
+  if (relatedType === 'post') {
+    window.location.href = window.CampusWallNavigation
+      ? window.CampusWallNavigation.notificationHref({ related_type: relatedType, related_id: relatedId, type: item.getAttribute('data-notification-type') })
+      : '/post/' + encodeURIComponent(relatedId);
+    return;
+  }
+  if (relatedType === 'song') {
+    var songsTab = document.querySelector('.profile-tab[data-tab="songs"]');
+    if (songsTab) songsTab.click();
+  }
+  if (relatedType === 'feedback') {
+    var feedbackToggle = document.getElementById('feedbackToggleBtn');
+    if (feedbackToggle && document.getElementById('feedbackInlineForm').style.display === 'none') feedbackToggle.click();
+    if (feedbackToggle) feedbackToggle.scrollIntoView({ block: 'center', behavior: getMotionSafeScrollBehavior() });
+  }
+};
+
 function renderNotifications(notifications, append) {
   var notificationsContainer = document.getElementById('tabContent');
   if (!notificationsContainer) return;
@@ -1445,7 +1543,12 @@ function renderNotifications(notifications, append) {
       ? '<button class="btn-read" onclick="markAsRead(' + notification.id + ', this)">已读</button>'
       : '<span class="notification-read-state">已读</span>';
     
-    html += '<div class="notification-item ' + unreadClass + '" data-id="' + notification.id + '">' +
+    var relatedType = notification.related_type || '';
+    var relatedId = notification.related_id == null ? '' : String(notification.related_id);
+    var relatedAttrs = relatedType && relatedId
+      ? ' data-related-type="' + escapeHtml(relatedType) + '" data-related-id="' + escapeHtml(relatedId) + '" data-notification-type="' + escapeHtml(notification.type || '') + '" role="button" tabindex="0" onclick="openProfileNotification(event, this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();openProfileNotification(event,this)}"'
+      : '';
+    html += '<div class="notification-item ' + unreadClass + '" data-id="' + notification.id + '"' + relatedAttrs + '>' +
       '<div class="notification-icon ' + iconClass + '">' + icon + '</div>' +
       '<div class="notification-content">' +
         '<div class="notification-title">' + escapeHtml(notification.title) + '</div>' +
@@ -1708,8 +1811,7 @@ window.toggleFeedbackForm = function() {
 window.loadFeedbackHistory = function() {
   var container = document.getElementById('fbHistory');
   if (!container) return;
-  fetch('/api/feedback/my', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') } })
-    .then(function(r) { return r.json(); })
+  authFetch('/api/feedback/my')
     .then(function(d) {
       if (d.code !== 200 || !d.data || d.data.length === 0) {
         container.innerHTML = '<div style="text-align:center;padding:8px;color:var(--text-light);font-size:0.8rem;">暂无反馈记录</div>';

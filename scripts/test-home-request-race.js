@@ -150,10 +150,43 @@ async function testLoadMoreRemainsSerialized() {
   assert.strictEqual(sandbox.totalLoaded, 11, '加载更多应只累计一次');
 }
 
+async function testHotSnapshotRefresh() {
+  const { sandbox, postList } = createHarness();
+  const requests = [];
+  sandbox.authFetch = url => { const request = deferred(); requests.push({ url, ...request }); return request.promise; };
+  sandbox.pageInitialized = true;
+  sandbox.currentSort = 'hot';
+  sandbox.hasMore = true;
+  const first = sandbox.loadPosts(false);
+  const firstResponse = responseWithPosts(Array.from({ length: 10 }, (_, i) => i + 1), true);
+  firstResponse.data.hot_snapshot = 'snapshot-A';
+  requests[0].resolve(firstResponse);
+  await first;
+  assert.equal(sandbox.currentHotSnapshot, 'snapshot-A');
+  const next = sandbox.loadPosts(true);
+  assert.match(requests[1].url, /offset=10/);
+  assert.match(requests[1].url, /hot_snapshot=snapshot-A/, '翻页必须带上首屏快照');
+  requests[1].resolve({ code: 409, error: 'hot_snapshot_expired' });
+  await next;
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(requests.length, 3, '快照失效时自动从第一页恢复');
+  assert.match(requests[2].url, /offset=0/);
+  assert.doesNotMatch(requests[2].url, /hot_snapshot=/);
+  const refreshed = responseWithPosts([90, 91], false);
+  refreshed.data.hot_snapshot = 'snapshot-B';
+  requests[2].resolve(refreshed);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.match(postList.innerHTML, /90/);
+  assert.doesNotMatch(postList.innerHTML, /data-post-id="1"/, '刷新必须替换旧列表而非追加');
+  assert.equal(sandbox.currentHotSnapshot, 'snapshot-B');
+  assert.equal(sandbox.totalLoaded, 2);
+}
+
 (async () => {
   await testLatestRequestWins();
   await testLoadMoreRemainsSerialized();
-  console.log('[home-request-race] 通过：最新筛选响应优先，旧响应隔离，加载更多仍保持串行');
+  await testHotSnapshotRefresh();
+  console.log('[home-request-race] 通过：最新筛选优先、串行加载与热榜快照失效后重载');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

@@ -10,7 +10,7 @@ const { performance } = require('perf_hooks');
 
 const CACHE = 'public, max-age=300, stale-while-revalidate=86400';
 const MARKER = '# campus-wall-public-assets';
-const STATIC_ASSET_LOCATION = '^/(?:css|js|admin/(?:css|js))/.+\\.(?:css|js)$|^/admin(?:/|/index\\.html)?$';
+const STATIC_ASSET_LOCATION = '^/(?:css|js|admin/(?:css|js))/.+\\.(?:css|js)$';
 const HEADER_NAMES = ['cache-control', 'surrogate-control', 'age', 'eo-cache-status', 'content-type'];
 
 function parse(source) {
@@ -127,7 +127,9 @@ async function configure({ root, frontend, reportFile, revision, apply = false }
   const adminCssPath = '/admin/css/admin.css';
   const adminJsPath = '/admin/js/admin.js?v=2026101501';
   const adminPagePath = '/admin/';
-  const cachePaths = [cssPath, jsPath, adminCssPath, adminJsPath, adminPagePath];
+  const cachePaths = [cssPath, jsPath, adminCssPath, adminJsPath];
+  const pagePaths = [adminPagePath, '/admin/index.html'];
+  const probePaths = [...cachePaths, ...pagePaths, '/api/health'];
   const requiredFiles = ['css/style.css', 'js/app.js', 'js/theme-mode.js', 'admin/index.html', 'admin/css/admin.css', 'admin/js/admin.js'];
   if (!requiredFiles.every(file => fs.existsSync(path.join(staticRoot, file)))) {
     report.reason = 'static_directory_incomplete'; return save();
@@ -135,7 +137,7 @@ async function configure({ root, frontend, reportFile, revision, apply = false }
   const binary = ['/www/server/nginx/sbin/nginx', '/usr/sbin/nginx', '/usr/local/nginx/sbin/nginx']
     .find(file => fs.existsSync(file));
   if (!binary) { report.reason = 'nginx_not_found'; return save(); }
-  report.originBefore = await Promise.all([...cachePaths, '/api/health'].map(async resource => ({ path: resource, ...await probe(domain, resource, true) })));
+  report.originBefore = await Promise.all(probePaths.map(async resource => ({ path: resource, ...await probe(domain, resource, true) })));
   async function probeEdge() {
     report.edge = [];
     for (const resource of cachePaths) {
@@ -145,10 +147,14 @@ async function configure({ root, frontend, reportFile, revision, apply = false }
         && /hit/i.test(result.headers?.['eo-cache-status'] || '')))) report.state = 'edge_cache_hit';
     else report.reason = report.edge.every(result => result.error) ? 'edge_probe_unreachable' : 'edge_cache_not_confirmed';
   }
-  if (report.originBefore.slice(0, cachePaths.length).every(result => result.status === 200
-      && /\bpublic\b/.test(result.headers['cache-control'] || '')
-      && /max-age=[1-9]\d*/.test(result.headers['cache-control'] || '')
-      && !/no-cache|no-store/.test(result.headers['cache-control'] || ''))) {
+  const assetsReady = report.originBefore.slice(0, cachePaths.length).every(result => result.status === 200
+    && /\bpublic\b/.test(result.headers['cache-control'] || '')
+    && /max-age=[1-9]\d*/.test(result.headers['cache-control'] || '')
+    && !/no-cache|no-store/.test(result.headers['cache-control'] || ''));
+  const adminPagesReady = report.originBefore.slice(cachePaths.length, cachePaths.length + pagePaths.length).every(result => result.status === 200
+    && /no-cache/.test(result.headers['cache-control'] || '')
+    && /no-cache/.test(result.headers['surrogate-control'] || ''));
+  if (assetsReady && adminPagesReady) {
     report.origin = report.originBefore; report.state = 'origin_cache_ready';
     await probeEdge();
     return save();
@@ -262,10 +268,15 @@ async function configure({ root, frontend, reportFile, revision, apply = false }
     report.reloaded = command(binary, ['-s', 'reload']).status === 0;
     if (!report.reloaded) throw new Error('nginx_reload_failed');
     await new Promise(resolve => setTimeout(resolve, 600));
-    report.origin = await Promise.all([...cachePaths, '/api/health'].map(async resource => ({ path: resource, ...await probe(domain, resource, true) })));
+    report.origin = await Promise.all(probePaths.map(async resource => ({ path: resource, ...await probe(domain, resource, true) })));
     if (!report.origin.slice(0, cachePaths.length).every(result => result.status === 200
         && result.headers['cache-control'] === CACHE && result.headers['surrogate-control'] === CACHE)) {
       throw new Error('origin_cache_not_confirmed');
+    }
+    if (!report.origin.slice(cachePaths.length, cachePaths.length + pagePaths.length).every(result => result.status === 200
+        && /no-cache/.test(result.headers['cache-control'] || '')
+        && /no-cache/.test(result.headers['surrogate-control'] || ''))) {
+      throw new Error('admin_html_cache_not_confirmed');
     }
     report.changed = revised !== actual || !oldInclude || oldInclude.toString() !== include;
     report.state = 'origin_cache_ready';

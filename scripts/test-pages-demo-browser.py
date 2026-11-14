@@ -62,16 +62,12 @@ def main():
                 assert '演示歌曲' in page.locator('body').inner_text()
                 assert '/school_wall/10' not in page.locator('body').inner_text()
 
-                page.goto(url + 'messages.html')
-                page.locator('.conversation-item').first.click()
-                page.locator('#message-textarea').fill('演示私信回归')
-                page.locator('#btn-send').click()
-                page.locator('.message-bubble').get_by_text('演示私信回归').wait_for()
-
                 page.goto(url + 'admin/')
                 page.locator('#stat-total-posts').get_by_text('6', exact=True).wait_for()
-                page.locator('#overview-pending-posts button').first.click()
-                page.wait_for_timeout(150)
+                page.locator('.stat-more[data-panel="posts"]').first.click()
+                approve = page.locator('#panel-posts [data-action-name="approvePost"]')
+                approve.first.click()
+                approve.first.wait_for(state='detached')
                 result = page.evaluate('async () => (await (await fetch("/api/posts?category=全部")).json()).data.total')
                 assert result == 6, 'admin approval must update the local feed'
                 page.goto(url)
@@ -79,10 +75,10 @@ def main():
                 assert page.locator('.post-card').count() == 6
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'page overflow'
                 page.locator('#themeSwitch').click()
-                assert page.locator('html').get_attribute('data-theme') == 'dark'
+                page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
                 assert not errors, errors
                 assert not unsafe, unsafe
-                print(json.dumps({'width': width, 'checks': ['feed', 'filter', 'navigation', 'comment', 'song', 'message', 'approval', 'persistence', 'dark', 'isolation'], 'status': 'passed'}))
+                print(json.dumps({'width': width, 'checks': ['feed', 'filter', 'navigation', 'comment', 'song', 'approval', 'persistence', 'dark', 'isolation'], 'status': 'passed'}))
                 page.context.close()
         finally:
             browser.close()

@@ -13,6 +13,9 @@ let connectionCount = 0;
 let releaseCount = 0;
 let releasedConnections = 0;
 let expiredWechatRegCodesCleanupCount = 0;
+let postViewRetentionValue;
+let postViewRetentionReadFailure = false;
+let postViewDeleteCount = 0;
 const imageOldTime = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
 const videoOldTime = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
 const mediaRows = [
@@ -48,6 +51,14 @@ const fakeConnection = function() {
       if (sql.includes('RELEASE_LOCK')) {
         releaseCount += 1;
         return [[{ released: 1 }]];
+      }
+      if (sql.includes('SELECT config_value FROM settings')) {
+        if (postViewRetentionReadFailure) throw new Error('settings read failed');
+        return [postViewRetentionValue === undefined ? [] : [{ config_value: postViewRetentionValue }]];
+      }
+      if (sql.includes('DELETE FROM post_views')) {
+        postViewDeleteCount += 1;
+        return [{ affectedRows: 0 }];
       }
       if (sql.includes('DELETE FROM wechat_reg_codes')) {
         expiredWechatRegCodesCleanupCount += 1;
@@ -139,6 +150,8 @@ async function main() {
   assert.strictEqual(first, second, '同一实例的重入调用应复用正在执行的 promise');
   const result = await first;
   assert.strictEqual(result.skipped, false);
+  assert.strictEqual(result.views, 0, '默认保留策略应执行浏览记录清理');
+  assert.strictEqual(result.viewsSkipped, false, '默认保留策略不能被视为跳过');
   assert.strictEqual(result.expiredWechatRegCodes, 2, '过期微信注册码应在维护任务中清理');
   assert.strictEqual(expiredWechatRegCodesCleanupCount, 1, '清理任务应执行一次过期注册码清理');
   assert.strictEqual(connectionCount, 2, '同一实例重入时只能获取一个数据库连接');
@@ -151,11 +164,84 @@ async function main() {
   assert.strictEqual(fs.existsSync(referenced), true, '已发布帖子图片不能清理');
   assert.strictEqual(fs.existsSync(approvedVideo), true, '已发布帖子视频不能清理');
 
+  postViewRetentionValue = JSON.stringify({ enabled: false, days: 120 });
+  const disabled = await cleanup.cleanupExpiredData();
+  assert.strictEqual(disabled.views, 0, '关闭策略时不得删除浏览记录');
+  assert.strictEqual(disabled.viewsSkipped, true, '关闭策略应标记为跳过');
+  assert.strictEqual(connectionCount, 3);
+  assert.strictEqual(releaseCount, 3);
+  assert.strictEqual(releasedConnections, 3);
+
+  const changedDays = [];
+  let changedDaysRead = 0;
+  let changedDaysDelete = 0;
+  const changingConfigDb = {
+    async execute(sql, params) {
+      if (sql.includes('SELECT config_value FROM settings')) {
+        changedDaysRead += 1;
+        return [[{ config_value: JSON.stringify({ enabled: true, days: 7 }) }]];
+      }
+      if (sql.includes('DELETE FROM post_views')) {
+        changedDays.push(params[0]);
+        changedDaysDelete += 1;
+        return [{ affectedRows: changedDaysDelete === 1 ? 1000 : 0 }];
+      }
+      throw new Error(`unexpected cleanup SQL: ${sql}`);
+    }
+  };
+  const changedDaysResult = await cleanup.cleanupExpiredPostViews(
+    changingConfigDb,
+    { enabled: true, days: 30, valid: true }
+  );
+  assert.deepStrictEqual(changedDays, [30, 7], '每批清理前应重新读取最新保留天数');
+  assert.strictEqual(changedDaysResult.deleted, 1000);
+
+  let stopConfigRead = 0;
+  let stopDeleteCount = 0;
+  const stopAfterDisableDb = {
+    async execute(sql, params) {
+      if (sql.includes('SELECT config_value FROM settings')) {
+        stopConfigRead += 1;
+        return [[{ config_value: JSON.stringify({ enabled: false, days: 30 }) }]];
+      }
+      if (sql.includes('DELETE FROM post_views')) {
+        stopDeleteCount += 1;
+        assert.strictEqual(params[0], 30);
+        return [{ affectedRows: 1000 }];
+      }
+      throw new Error(`unexpected cleanup SQL: ${sql}`);
+    }
+  };
+  const stopped = await cleanup.cleanupExpiredPostViews(
+    stopAfterDisableDb,
+    { enabled: true, days: 30, valid: true }
+  );
+  assert.strictEqual(stopped.deleted, 1000, '关闭策略前已完成的批次应计入结果');
+  assert.strictEqual(stopped.skipped, true, '下一批读取到关闭策略后应停止');
+  assert.strictEqual(stopConfigRead, 1);
+  assert.strictEqual(stopDeleteCount, 1);
+
+  let invalidInitialDeleteCount = 0;
+  const invalidInitial = await cleanup.cleanupExpiredPostViews({
+    async execute(sql) {
+      if (sql.includes('DELETE FROM post_views')) invalidInitialDeleteCount += 1;
+      return [{ affectedRows: 1000 }];
+    }
+  }, { enabled: false, days: 30, valid: true });
+  assert.deepStrictEqual(invalidInitial, { deleted: 0, skipped: true }, '直接调用清理函数也必须先保护关闭策略');
+  assert.strictEqual(invalidInitialDeleteCount, 0, '关闭策略不得执行删除 SQL');
+
+  postViewRetentionReadFailure = true;
+  const readFailed = await cleanup.cleanupExpiredData();
+  assert.strictEqual(readFailed.views, 0, '读取保留配置失败时不得删除浏览记录');
+  assert.strictEqual(readFailed.viewsSkipped, true, '读取保留配置失败时应标记为跳过');
+  assert.strictEqual(postViewDeleteCount, 1, '配置读取失败不得执行额外的浏览记录删除');
+
   lockAcquired = false;
   const skipped = await cleanup.cleanupExpiredData();
   assert.strictEqual(skipped.skipped, true, '其他实例持锁时本实例应跳过');
-  assert.strictEqual(connectionCount, 3);
-  assert.strictEqual(releasedConnections, 3);
+  assert.strictEqual(connectionCount, 5);
+  assert.strictEqual(releasedConnections, 5);
   console.log('Cleanup service tests passed');
 }
 

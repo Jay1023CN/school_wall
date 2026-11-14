@@ -90,6 +90,19 @@ router.put('/read-all', auth, async (req, res) => {
   }
 });
 
+router.delete('/', auth, async (req, res) => {
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM notifications WHERE user_id = ?',
+      [req.user.id]
+    );
+    res.json({ code: 200, message: '已清空所有通知', data: { deleted: result.affectedRows || 0 } });
+  } catch (err) {
+    console.error('清空通知失败:', err && (err.code || err.message) || 'unknown error');
+    res.json({ code: 500, message: '清空失败' });
+  }
+});
+
 router.delete('/:id', auth, async (req, res) => {
   try {
     await pool.execute(

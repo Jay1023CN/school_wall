@@ -4,6 +4,7 @@ const router = express.Router();
 const { pool } = require('../config/database');
 const mpDraftService = require('../services/mp-draft');
 const { createMpSyncJobs, ensureMpSyncSchema } = require('../services/mp-sync-jobs');
+const mpPostSyncs = require('../services/mp-post-syncs');
 const { generateCoverPrompt } = require('../services/cover-prompt');
 const { escapeHtml } = require('../services/html-utils');
 const { auth, isStaff, superAdminOnly, requirePermission } = require('../middleware/auth');
@@ -259,6 +260,9 @@ router.get('/hot-posts', async (req, res) => {
     if (hours < 0) hours = 24;
     if (hours > 24 * 30) hours = 24 * 30;
     const limit = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 }).limit;
+    const syncedPostCondition = req.query.excludeSynced === '1'
+      ? 'AND NOT EXISTS (SELECT 1 FROM mp_post_syncs s WHERE s.post_id = p.id)'
+      : '';
 
     let timeCondition = '';
     let params = [limit];
@@ -280,6 +284,7 @@ router.get('/hot-posts', async (req, res) => {
       LEFT JOIN comments c ON c.post_id = p.id
       WHERE p.status = 'approved' AND p.is_deleted = 0
         ${timeCondition}
+        ${syncedPostCondition}
       GROUP BY p.id
       ORDER BY (p.likes_count * 2 + COUNT(DISTINCT c.id) * 3 + COALESCE(p.views, 0) * 0.1) DESC
       LIMIT ?
@@ -794,7 +799,7 @@ function generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories,
 
   if (dailySongs && dailySongs.length > 0) {
     html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#FFF0F5;padding:14px;">';
-    html += '<div style="font-size:13px;color:#A2376C;font-weight:700;margin-bottom:10px;">🎵 每日歌曲推荐</div>';
+    html += '<div style="font-size:13px;color:#A2376C;font-weight:700;margin-bottom:10px;">🎵 一首歌的时间</div>';
     for (var si = 0; si < dailySongs.length; si++) {
       var s = dailySongs[si];
       html += '<div style="border-top:' + (si > 0 ? '1px dashed #FFD1DC;' : 'none;') + ';padding:10px 0;">';
@@ -825,7 +830,7 @@ function generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories,
     try { if (p.images) { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) allImgs = parsed; } } catch(e) {}
     var coverImgs = '';
     for (var ii = 0; ii < allImgs.length; ii++) {
-      coverImgs += (ii > 0 ? '<div style="border-top:1px dashed #eee;margin:8px 0;"></div>' : '') + '<img src="' + mpEscape(allImgs[ii]) + '" style="width:100%;" alt="帖子配图">';
+      coverImgs += '<div style="margin:12px auto;text-align:center;"><img src="' + mpEscape(allImgs[ii]) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
     }
     var videoHtml = buildPostVideoHTML(p);
     var safeTitle = (p.title || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -862,7 +867,7 @@ function generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories,
   html += '<div style="font-size:13px;color:#DDA0DD;margin-bottom:16px;">同学正在发生的事，等你来聊</div>';
   html += '<table align="center" style="margin:0 auto;"><tr><td style="background:linear-gradient(135deg,#FF69B4,#FFB6C1);padding:4px;border-radius:16px;">';
   html += '<table style="width:100%;background:#fff;border-radius:12px;"><tr><td style="padding:12px;">';
-  html += '<img src="https://campus.example.com/images/gzh.png" style="width:200px;display:block;border-radius:6px;margin:0 auto;height:auto;" alt="校园墙二维码">';
+  html += '<img src="https://campus.example.com/images/gzh.jpg" style="width:200px;display:block;border-radius:6px;margin:0 auto;height:auto;" alt="校园墙二维码">';
   html += '</td></tr></table>';
   html += '</td></tr></table>';
   html += '<p style="color:#bbb;font-size:12px;margin:14px 0 4px 0;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</p>';
@@ -989,7 +994,7 @@ router.post('/generate-content', async (req, res) => {
         try { postImages = JSON.parse(post.images || '[]'); } catch (e) {}
         if (!Array.isArray(postImages)) postImages = [];
         const coverImg = postImages.map(function(src) {
-          return '<img src="' + mpEscape(src) + '" style="width:100%;margin:10px 0;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">';
+          return '<div style="margin:12px auto;text-align:center;"><img src="' + mpEscape(src) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
         }).join('');
         const videoHtml = buildPostVideoHTML(post);
         const titleInfo = mpDraftService.generateArticleTitle({ type: 'post', post: post, dateInfo: dateInfo });
@@ -1327,6 +1332,7 @@ async function processMpSyncJob(input) {
   const job = input.job;
   const context = input.context;
   const payload = job.payload || {};
+  const postIds = Array.isArray(payload.postIds) ? payload.postIds : [];
   const dailySongIds = Array.isArray(payload.dailySongIds) ? payload.dailySongIds : [];
   let preparedArticle = payload.preparedArticle || null;
   let progress = job.progress || {};
@@ -1361,6 +1367,10 @@ async function processMpSyncJob(input) {
     await context.markDraftCreated(mediaId, result);
   }
 
+  if (postIds.length) {
+    await mpPostSyncs.recordSyncedPosts(pool, postIds, job.id, result.media_id || (job.result && job.result.media_id));
+  }
+
   if (dailySongIds.length) {
     try {
       const markResult = await markDailySongsPublished(pool, dailySongIds);
@@ -1390,10 +1400,12 @@ async function processMpSyncJob(input) {
 }
 
 router.post('/sync-draft', requirePermission('songs:review'), async (req, res) => {
-  const { article, dailySongIds } = req.body || {};
+  const { article, dailySongIds, postIds } = req.body || {};
   if (!article || typeof article !== 'object') return res.json({ code: 400, message: '请先生成图文内容' });
   if (!article.title || !String(article.title).trim()) return res.json({ code: 400, message: '文章标题不能为空' });
   if (!article.content || !String(article.content).trim()) return res.json({ code: 400, message: '文章正文不能为空' });
+  const normalizedPostIds = mpPostSyncs.normalizePostIds(postIds);
+  if (!normalizedPostIds.ok) return res.status(400).json({ code: 400, message: '公众号帖子参数无效' });
   const normalizedSongIds = normalizeDailySongIds(dailySongIds);
   if (!normalizedSongIds.ok) return res.status(400).json({ code: 400, message: '每日推歌参数无效' });
   if (normalizedSongIds.ids.length > 0 && (!req.user || req.user.role !== 'super_admin')) {
@@ -1417,6 +1429,16 @@ router.post('/sync-draft', requirePermission('songs:review'), async (req, res) =
         data: { sync_id: active.sync_id, processing: true, status: active.status }
       });
     }
+    if (normalizedPostIds.ids.length) {
+      const placeholders = normalizedPostIds.ids.map(() => '?').join(',');
+      const [eligiblePosts] = await pool.execute(
+        `SELECT id FROM posts WHERE status = 'approved' AND is_deleted = 0 AND id IN (${placeholders})`,
+        normalizedPostIds.ids
+      );
+      if (eligiblePosts.length !== normalizedPostIds.ids.length) {
+        return res.status(409).json({ code: 409, message: '部分帖子已不可公开推送，请刷新选帖并重新生成图文' });
+      }
+    }
     await getSyncableDailySongs(pool, normalizedSongIds.ids, article);
     const imageTags = article.content.match(/<img[^>]+src=["'][^"']+["'][^>]*>/g) || [];
     const imageCount = imageTags.filter(tag => {
@@ -1426,6 +1448,7 @@ router.post('/sync-draft', requirePermission('songs:review'), async (req, res) =
     const videoCount = (article.content.match(/<video\b[^>]*>[\s\S]*?<\/video>|<div\b[^>]*data-mp-video-placeholder=["']1["'][^>]*>[\s\S]*?<\/div>/gi) || []).length;
     const submission = await getMpSyncJobs().submit(req.user.id, {
       article: article,
+      postIds: normalizedPostIds.ids,
       dailySongIds: normalizedSongIds.ids,
       progress: {
         msg: '任务排队中',

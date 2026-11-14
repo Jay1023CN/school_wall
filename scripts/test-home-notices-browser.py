@@ -49,11 +49,17 @@ try:
                 section = page.locator('#homeNotices')
                 expect(section).to_be_visible()
                 expect(section.locator('details')).to_have_count(2)
-                expect(section.locator('.home-notice-preview').first).to_be_visible()
+                # 768px 及以下收起时只显示标题（mobile-fix.css），桌面显示摘要。
+                mobile = width <= 768
+                preview = section.locator('.home-notice-preview').first
+                if mobile:
+                    expect(preview).to_be_hidden()
+                else:
+                    expect(preview).to_be_visible()
+                    assert preview.evaluate('(el) => parseFloat(getComputedStyle(el).width) <= parseFloat(getComputedStyle(el).fontSize) * 44 + 1')
                 typography = section.locator('.home-notice-title').first.evaluate('(el) => ({family: getComputedStyle(el).fontFamily, weight: getComputedStyle(el).fontWeight})')
-                assert typography['family'].startswith('system-ui'), typography
-                assert typography['weight'] == '500', typography
-                assert section.locator('.home-notice-preview').first.evaluate('(el) => parseFloat(getComputedStyle(el).width) <= parseFloat(getComputedStyle(el).fontSize) * 44 + 1')
+                assert 'PingFang SC' in typography['family'], typography
+                assert typography['weight'] == '600', typography
                 expect(section.locator('.home-notice-pin')).to_have_count(1)
                 summary = section.locator('summary').first
                 summary.focus()
@@ -64,7 +70,10 @@ try:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f'overflow {width}/{theme}'
                 assert section.evaluate('(el) => el.getBoundingClientRect().right <= innerWidth')
                 page.keyboard.press('Enter')
-                expect(section.locator('.home-notice-preview').first).to_be_visible()
+                if mobile:
+                    expect(preview).to_be_hidden()
+                else:
+                    expect(preview).to_be_visible()
                 state['mode'] = 'error'
                 page.reload(wait_until='networkidle')
                 expect(page.locator('#homeNoticeRetry')).to_be_visible()

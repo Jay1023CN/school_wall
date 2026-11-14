@@ -158,7 +158,7 @@
             } catch (e) {
                 showToast('❌ 网络错误', 'error');
             }
-            btn.disabled = false; btn.textContent = '确认发放';
+            btn.disabled = false; btn.textContent = '确认调整';
         }
 
         async function loadPointsLog(p) {

@@ -399,43 +399,9 @@ body.mode-teacher .profile-tab.active {
   background: #2f6f68;
   border-color: #2f6f68;
   box-shadow: var(--shadow-secondary);
-}
-body.mode-teacher .messages-container {
-  border-color: rgba(201,148,62,.28);
-  background: #fffdf8;
-  box-shadow: 0 14px 34px rgba(83,69,43,.12);
-}
-body.mode-teacher .messages-sidebar {
-  background: linear-gradient(180deg, #f3eadb, #f8f2e8);
-  border-right-color: rgba(201,148,62,.25);
-}
-body.mode-teacher .messages-main { background: #f7f1e6; }
-body.mode-teacher .messages-header-bar,
-body.mode-teacher .message-input-area,
-body.mode-teacher .modal-card { background: #fffdf8; border-color: var(--border-light); }
-body.mode-teacher .sidebar-top-actions,
-body.mode-teacher .messages-header-bar,
-body.mode-teacher .message-input-area { border-color: rgba(201,148,62,.23); }
-body.mode-teacher .btn-new-conversation,
-body.mode-teacher .btn-send { background: linear-gradient(135deg, #b94b45, #d66d5d); box-shadow: var(--shadow-primary); }
-body.mode-teacher .conversation-item { background: rgba(255,253,248,.8); border-color: transparent; }
-body.mode-teacher .conversation-item:hover { border-color: rgba(47,111,104,.28); background: #edf5f0; }
-body.mode-teacher .conversation-item.active { border-color: rgba(185,75,69,.48); background: #f9e9df; }
-body.mode-teacher .conversation-partner span,
-body.mode-teacher .partner-name,
-body.mode-teacher .modal-title { color: #2f514d; }
-body.mode-teacher .conversation-time,
-body.mode-teacher .conversation-last-message,
-body.mode-teacher .partner-status { color: #78847b; }
-body.mode-teacher .conversation-unread { background: var(--primary); }
+}body.mode-teacher .modal-card{ background: #fffdf8; border-color: var(--border-light); }body.mode-teacher .sidebar-top-actions{ border-color: rgba(201,148,62,.23); }body.mode-teacher .modal-title{ color: #2f514d; }
 body.mode-teacher .btn-action { color: var(--secondary); border-color: rgba(47,111,104,.25); }
-body.mode-teacher .btn-action:hover { background: #eaf3ef; }
-body.mode-teacher .message-item.sent .message-bubble { background: linear-gradient(135deg, #2f6f68, #4b8b80); }
-body.mode-teacher .message-item.received .message-bubble { background: #fffdf8; color: #2f514d; border-color: rgba(201,148,62,.25); }
-body.mode-teacher .message-textarea,
-body.mode-teacher .modal-search-input { background: #fbf7ef; border-color: var(--border-color); color: var(--text-primary); }
-body.mode-teacher .message-textarea:focus,
-body.mode-teacher .modal-search-input:focus { border-color: var(--secondary); box-shadow: 0 0 0 4px rgba(47,111,104,.1); }
+body.mode-teacher .btn-action:hover { background: #eaf3ef; }body.mode-teacher .modal-search-input{ background: #fbf7ef; border-color: var(--border-color); color: var(--text-primary); }body.mode-teacher .modal-search-input:focus{ border-color: var(--secondary); box-shadow: 0 0 0 4px rgba(47,111,104,.1); }
 body.mode-teacher.radio-page {
   background: radial-gradient(circle at 12% 8%, rgba(201,148,62,.1), transparent 24rem), #f7f1e6 !important;
 }
@@ -579,12 +545,11 @@ body.mode-teacher .login-link a { color: #a44942; }
 
 body.mode-teacher button:not(:disabled),
 body.mode-teacher a.btn-login,
-body.mode-teacher a.btn-register { -webkit-tap-highlight-color: rgba(185,75,69,.15); }
-body.mode-teacher .btn-primary:active,
+body.mode-teacher a.btn-register { -webkit-tap-highlight-color: rgba(185,75,69,.15); }body.mode-teacher .btn-primary:active,
+
 body.mode-teacher .btn-submit:active,
-body.mode-teacher .btn-comment-submit:active,
-body.mode-teacher .btn-new-conversation:active,
-body.mode-teacher .btn-send:active { transform: translateY(1px); box-shadow: 0 3px 10px rgba(185,75,69,.18); }
+
+body.mode-teacher .btn-comment-submit:active{ transform: translateY(1px); box-shadow: 0 3px 10px rgba(185,75,69,.18); }
 body.mode-teacher .hearts-container,
 body.mode-teacher .deco-corner { display: none !important; }
 
@@ -623,28 +588,16 @@ body.mode-teacher .deco-corner { display: none !important; }
 [data-theme="dark"] body.mode-teacher .quick-card-text { color: #e8d4a7; }
 [data-theme="dark"] body.mode-teacher .comment-input,
 [data-theme="dark"] body.mode-teacher .input,
-[data-theme="dark"] body.mode-teacher .textarea { background: #22312f; color: var(--text-primary); }
-[data-theme="dark"] body.mode-teacher .messages-container,
-[data-theme="dark"] body.mode-teacher .modal-card,
-[data-theme="dark"] body.mode-teacher .messages-header-bar,
-[data-theme="dark"] body.mode-teacher .message-input-area { background: #273735; }
-[data-theme="dark"] body.mode-teacher .messages-sidebar { background: #22312f; }
-[data-theme="dark"] body.mode-teacher .messages-main { background: #1d2928; }
-[data-theme="dark"] body.mode-teacher .conversation-item { background: rgba(39,55,53,.8); }
-[data-theme="dark"] body.mode-teacher .conversation-item.active { background: #3d3030; }
-[data-theme="dark"] body.mode-teacher .conversation-partner span,
-[data-theme="dark"] body.mode-teacher .partner-name,
-[data-theme="dark"] body.mode-teacher .modal-title { color: #e8d4a7; }
+[data-theme="dark"] body.mode-teacher .textarea { background: #22312f; color: var(--text-primary); }[data-theme="dark"] body.mode-teacher .modal-card{ background: #273735; }[data-theme="dark"] body.mode-teacher .modal-title{ color: #e8d4a7; }
 [data-theme="dark"] body.mode-teacher .agreement-card,
 [data-theme="dark"] body.mode-teacher .privacy-card,
 [data-theme="dark"] body.mode-teacher .reset-card { background: rgba(39,55,53,.92); }
 [data-theme="dark"] body.mode-teacher .agreement-content,
 [data-theme="dark"] body.mode-teacher .privacy-content,
 [data-theme="dark"] body.mode-teacher .reset-desc,
-[data-theme="dark"] body.mode-teacher .form-group label { color: #bdc9bd; }
-[data-theme="dark"] body.mode-teacher .form-group input,
-[data-theme="dark"] body.mode-teacher .message-textarea,
-[data-theme="dark"] body.mode-teacher .modal-search-input { background: #22312f; }
+[data-theme="dark"] body.mode-teacher .form-group label { color: #bdc9bd; }[data-theme="dark"] body.mode-teacher .form-group input,
+
+[data-theme="dark"] body.mode-teacher .modal-search-input{ background: #22312f; }
 
 @media (max-width: 600px) {
   body.mode-teacher.home-page .main-content::before {

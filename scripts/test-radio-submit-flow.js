@@ -14,7 +14,7 @@ assert(database.includes("TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABL
 assert(database.includes('DROP FOREIGN KEY') && database.includes('legacySongSlotForeignKeys'), '数据库启动迁移必须移除旧 song_slots 外键');
 assert(songsRoute.includes('WHERE sd.id = ? AND sd.is_active = 1 AND ts.is_active = 1') && songsRoute.includes('actualSlotId'), '点歌接口必须在事务中依据有效日期验证新版时段 ID');
 assert(radioSource.includes('var songSubmitInFlight = false') && radioSource.includes('if (songSubmitInFlight) return;'), '重复触发提交时必须只允许一个请求');
-assert(radioSource.includes('async function(e)') && radioSource.includes('songSubmitInFlight = false;') && radioSource.includes("submitBtn.textContent = '提交点歌';"), '提交请求结束后必须恢复状态');
-assert(radioHtml.includes('/js/radio.js?v=2026102001'), '点歌脚本版本号必须更新以刷新移动端缓存');
+assert(radioSource.includes('async function(e)') && radioSource.includes('songSubmitInFlight = false;') && radioSource.includes('updateSubmitAvailability();'), '提交请求结束后必须按实际名额恢复状态');
+assert(/\/js\/radio\.js\?v=[0-9a-f]+/.test(radioHtml), '点歌脚本必须使用资源版本');
 
 console.log('[radio-submit-flow] 通过：旧外键迁移、事务校验、单次提交保护、终态恢复及缓存版本均符合预期');

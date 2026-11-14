@@ -14,7 +14,8 @@ const pageNames = [
 pageNames.forEach((pageName) => {
   const page = read(`frontend/${pageName}`);
   // 登录页的站点配置逻辑已拆到可缓存的专属脚本，页面与脚本合并后再做共享请求校验。
-  const source = pageName === 'login.html' ? `${page}\n${read('frontend/js/login-page.js')}` : page;
+  const extraScript = { 'login.html': 'login-page.js', 'index.html': 'home-inline.js' }[pageName];
+  const source = extraScript ? `${page}\n${read('frontend/js/' + extraScript)}` : page;
   const siteInfoFetches = source.match(/fetch\(\s*['"]\/api\/site-info['"]/g) || [];
   assert.strictEqual(siteInfoFetches.length, 1, `${pageName} 应只有一个站点配置请求入口`);
   assert(source.includes('var siteInfoRequest = window.CampusWallSiteInfoPromise;'), `${pageName} 应优先复用共享站点配置 Promise`);

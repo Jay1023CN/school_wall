@@ -16,7 +16,7 @@ function boundedInteger(value, fallback, min, max) {
 // Keep the default pool modest on shared, low-memory hosts. Deployments can
 // raise either limit through the existing environment variables when metrics
 // show that database concurrency is the bottleneck.
-const CONNECTION_LIMIT = boundedInteger(process.env.DB_CONNECTION_LIMIT, 10, 1, 100);
+const CONNECTION_LIMIT = boundedInteger(process.env.DB_CONNECTION_LIMIT, 5, 1, 100);
 const QUEUE_LIMIT = boundedInteger(process.env.DB_QUEUE_LIMIT, 100, 1, 10000);
 
 function isDuplicateSchemaError(error) {
@@ -257,6 +257,7 @@ async function initDB() {
         likes_count INT DEFAULT 0,
         comments_count INT DEFAULT 0,
         status ENUM('pending', 'approved', 'rejected') DEFAULT 'approved',
+        reject_reason VARCHAR(500) DEFAULT NULL COMMENT '审核拒绝理由',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -713,7 +714,8 @@ async function initDB() {
       ['video_url', 'VARCHAR(500) DEFAULT NULL COMMENT \'帖子视频路径\''],
       ['video_poster', 'VARCHAR(500) DEFAULT NULL COMMENT \'视频首帧封面路径\''],
       ['poll_type', 'ENUM(\'single\', \'multiple\') DEFAULT NULL COMMENT \'投票类型\''],
-      ['poll_expires_at', 'DATETIME DEFAULT NULL COMMENT \'投票截止时间\'']
+      ['poll_expires_at', 'DATETIME DEFAULT NULL COMMENT \'投票截止时间\''],
+      ['reject_reason', 'VARCHAR(500) DEFAULT NULL COMMENT \'审核拒绝理由\'']
     ];
     for (const [columnName, definition] of postColumns) {
       const [columns] = await connection.query('SHOW COLUMNS FROM posts LIKE ?', [columnName]);
@@ -1012,91 +1014,11 @@ async function initDB() {
       }
     }
 
-    try {
-      await connection.execute(`
-        CREATE TABLE IF NOT EXISTS conversations (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          user1_id INT NOT NULL COMMENT '用户1ID',
-          user2_id INT NOT NULL COMMENT '用户2ID',
-          last_message_at TIMESTAMP NULL COMMENT '最后消息时间',
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-          UNIQUE KEY unique_conversation (user1_id, user2_id),
-          INDEX idx_user1 (user1_id),
-          INDEX idx_user2 (user2_id),
-          INDEX idx_last_message (last_message_at),
-          FOREIGN KEY (user1_id) REFERENCES users(id) ON DELETE CASCADE,
-          FOREIGN KEY (user2_id) REFERENCES users(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='私信会话'
-      `);
-      console.log('✅ conversations 表已创建');
-    } catch (e) {
-      if (e.code !== 'ER_TABLE_EXISTS_ERR') throw e;
-    }
-
     const migrateFields = [
-      "ALTER TABLE user_notify_settings ADD COLUMN notify_follow_post TINYINT(1) DEFAULT 1 COMMENT '关注的人发帖' AFTER notify_feedback_reply",
-      "ALTER TABLE user_notify_settings ADD COLUMN notify_message TINYINT(1) DEFAULT 1 COMMENT '收到私信' AFTER notify_follow_post",
-      "ALTER TABLE conversations ADD COLUMN user1_dnd TINYINT(1) DEFAULT 0 COMMENT '用户1免打扰' AFTER updated_at",
-      "ALTER TABLE conversations ADD COLUMN user2_dnd TINYINT(1) DEFAULT 0 COMMENT '用户2免打扰' AFTER user1_dnd",
-      "ALTER TABLE conversations ADD COLUMN user1_cleared_at TIMESTAMP NULL COMMENT '用户1清空时间' AFTER user2_dnd",
-      "ALTER TABLE conversations ADD COLUMN user2_cleared_at TIMESTAMP NULL COMMENT '用户2清空时间' AFTER user1_cleared_at",
-      "ALTER TABLE conversations ADD COLUMN user1_hidden_at TIMESTAMP NULL COMMENT '用户1删除会话时间' AFTER user2_cleared_at",
-      "ALTER TABLE conversations ADD COLUMN user2_hidden_at TIMESTAMP NULL COMMENT '用户2删除会话时间' AFTER user1_hidden_at"
+      "ALTER TABLE user_notify_settings ADD COLUMN notify_follow_post TINYINT(1) DEFAULT 1 COMMENT '关注的人发帖' AFTER notify_feedback_reply"
     ];
     for (const migrationSql of migrateFields) {
       await executeIgnoringDuplicate(connection, migrationSql);
-    }
-
-    try {
-      await connection.execute(`
-        CREATE TABLE IF NOT EXISTS messages (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          conversation_id INT NOT NULL COMMENT '会话ID',
-          sender_id INT NOT NULL COMMENT '发送者ID',
-          content TEXT NOT NULL COMMENT '消息内容',
-          is_read TINYINT(1) DEFAULT 0 COMMENT '是否已读',
-          read_at TIMESTAMP NULL COMMENT '阅读时间',
-          deleted_at TIMESTAMP NULL COMMENT '删除时间（软删除）',
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          INDEX idx_conversation (conversation_id),
-          INDEX idx_sender (sender_id),
-          INDEX idx_created (created_at),
-          INDEX idx_is_read (is_read),
-          FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
-          FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='私信消息'
-      `);
-      console.log('✅ messages 表已创建');
-    } catch (e) {
-      if (e.code !== 'ER_TABLE_EXISTS_ERR') throw e;
-    }
-
-    const [messageIndexes] = await connection.query(
-      'SHOW INDEX FROM `messages` WHERE Key_name = ?', ['idx_messages_conversation_deleted_created']
-    );
-    if (messageIndexes.length === 0) {
-      await executeIgnoringDuplicate(connection,
-        'ALTER TABLE `messages` ADD INDEX `idx_messages_conversation_deleted_created` (`conversation_id`, `deleted_at`, `created_at`)');
-    }
-
-    try {
-      await connection.execute(`
-        CREATE TABLE IF NOT EXISTS blocked_users (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          user_id INT NOT NULL COMMENT '屏蔽者ID',
-          blocked_user_id INT NOT NULL COMMENT '被屏蔽者ID',
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          UNIQUE KEY unique_block (user_id, blocked_user_id),
-          INDEX idx_user (user_id),
-          INDEX idx_blocked (blocked_user_id),
-          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-          FOREIGN KEY (blocked_user_id) REFERENCES users(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户黑名单'
-      `);
-      console.log('✅ blocked_users 表已创建');
-    } catch (e) {
-      if (e.code !== 'ER_TABLE_EXISTS_ERR') throw e;
     }
 
     try {

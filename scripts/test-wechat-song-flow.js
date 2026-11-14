@@ -11,6 +11,10 @@ let dailyRows = [];
 let dailyInsertParams = [];
 let lastPostInsertSql = '';
 let postInsertAffectedRows = 1;
+let postInsertId = 321;
+let postReviewEnabled = true;
+const backgroundTasks = [];
+const pendingPostEmailCalls = [];
 const fakePool = {
   execute: async function(sql, params) {
     if (sql.startsWith('SELECT step, song_name, artist, intro, display_name FROM wechat_song_recs')) {
@@ -23,7 +27,7 @@ const fakePool = {
     if (sql.startsWith('SELECT intro FROM wechat_song_recs')) {
       return session ? [[{ intro: session.intro || '' }]] : [[]];
     }
-    if (sql.startsWith('SELECT step, title, content, polished_content, images FROM wechat_submit_sessions')) {
+    if (sql.startsWith('SELECT step, title, content, images FROM wechat_submit_sessions')) {
       return [submitSession ? [Object.assign({}, submitSession)] : []];
     }
     if (sql.startsWith('SELECT id, nickname, username FROM users WHERE openid')) return [users];
@@ -53,11 +57,21 @@ const fakePool = {
     }
     if (sql.startsWith('SELECT id FROM daily_song_recs')) return [dailyRows];
     if (sql.startsWith('UPDATE daily_song_recs')) return [{ affectedRows: 1 }];
+    if (sql.startsWith('UPDATE wechat_submit_sessions SET content = ?, step = "awaiting_confirm"')) {
+      submitSession.content = params[0];
+      submitSession.step = 'awaiting_confirm';
+      return [{ affectedRows: 1 }];
+    }
+    if (sql.startsWith('UPDATE wechat_submit_sessions SET polished_content = NULL, step = "awaiting_image"')) {
+      submitSession.polished_content = null;
+      submitSession.step = 'awaiting_image';
+      return [{ affectedRows: 1 }];
+    }
     if (sql.startsWith('SELECT title, content, images FROM wechat_submit_sessions')) return [submitSession ? [Object.assign({}, submitSession)] : []];
-    if (sql.startsWith('SELECT config_value FROM settings')) return [[{ config_value: 'true' }]];
+    if (sql.startsWith('SELECT config_value FROM settings')) return [[{ config_value: postReviewEnabled ? 'true' : 'false' }]];
     if (sql.startsWith('INSERT INTO posts')) {
       lastPostInsertSql = sql;
-      return [{ affectedRows: postInsertAffectedRows }];
+      return [{ affectedRows: postInsertAffectedRows, insertId: postInsertId }];
     }
     if (sql.startsWith('DELETE FROM wechat_song_recs')) {
       session = null;
@@ -76,10 +90,18 @@ Module._load = function(request, parent, isMain) {
   if (request === '../config/database') return { pool: fakePool };
   if (request === './ai') return {
     searchSongInfo: async function() { searchCalls += 1; return searchResult; },
-    generateSongIntro: async function() { return null; },
-    searchSongLyrics: async function() { return null; }
+    searchSongLyrics: async function(song, artist, options) {
+      assert.strictEqual(options.useModel, false, '推歌查歌词不得调用模型');
+      return null;
+    }
   };
   if (request === './wechat') return {};
+  if (request === './email') return {
+    notifyAdminsNewPost: async function() { pendingPostEmailCalls.push(Array.from(arguments)); }
+  };
+  if (request === './async-utils') return {
+    runBackgroundTask: function(label, task) { backgroundTasks.push({ label, task }); }
+  };
   return originalLoad.call(this, request, parent, isMain);
 };
 let flow;
@@ -90,6 +112,28 @@ try {
 }
 
 (async function() {
+  submitSession = { step: 'awaiting_content', title: '投稿标题' };
+  const preview = await flow.handleSubmitFlow('openid', '投稿原文');
+  assert.ok(preview.text.includes('投稿原文') && preview.text.includes('确认'));
+  assert.strictEqual(submitSession.step, 'awaiting_confirm');
+  const imagePrompt = await flow.handleSubmitFlow('openid', '确认');
+  assert.ok(imagePrompt.text.includes('图片'));
+  assert.strictEqual(submitSession.step, 'awaiting_image');
+  const cancelled = await flow.handleSubmitFlow('openid', '不发了');
+  assert.ok(cancelled.text.includes('已取消'));
+  assert.strictEqual(submitSession, null);
+  assert.strictEqual(lastPostInsertSql, '');
+
+  submitSession = { step: 'awaiting_polish_choice', title: '旧投稿', content: '旧投稿原文' };
+  const legacyPreview = await flow.handleSubmitFlow('openid', '要');
+  assert.ok(legacyPreview.text.includes('旧投稿原文') && legacyPreview.text.includes('确认'));
+  submitSession = { step: 'awaiting_polish', title: '旧投稿', content: '旧投稿原文', polished_content: '过期模型回复' };
+  await flow.handleSubmitFlow('openid', '确认');
+  assert.strictEqual(submitSession.content, '旧投稿原文');
+  assert.strictEqual(submitSession.polished_content, null);
+  assert.strictEqual(submitSession.step, 'awaiting_image');
+  submitSession = null;
+
   session = { step: 'song_artist', song_name: '测试曲', artist: null, intro: null, display_name: null };
   searchCalls = 0;
   const blankArtist = await flow.handleSongFlow('openid', '   ');
@@ -167,6 +211,25 @@ try {
   assert.ok(published.text.includes('署名：投稿昵称'), '投稿成功提示应展示实际署名');
   assert.ok(lastPostInsertSql.includes('is_anonymous, created_at') && lastPostInsertSql.includes(', 0, NOW()'), '投稿 INSERT 应显式写入 is_anonymous=0');
   assert.strictEqual(submitSession, null, '投稿成功后应清理投稿会话');
+  assert.strictEqual(backgroundTasks.length, 1, '成功投稿应在后台安排管理员邮件，不等待邮件发送');
+  assert.strictEqual(pendingPostEmailCalls.length, 0, '投稿回复返回前不应同步发送邮件');
+  const pendingEmailTask = backgroundTasks.shift();
+  assert.strictEqual(pendingEmailTask.label, '微信新帖子管理员提醒邮件');
+  await pendingEmailTask.task();
+  assert.deepStrictEqual(pendingPostEmailCalls[0], [321, '投稿标题', '投稿昵称', '投稿内容'], '新帖提醒应带上帖子 ID、标题、署名和正文');
+
+  postReviewEnabled = false;
+  submitSession = { step: 'awaiting_image', title: '直接发布', content: '公开内容', images: '[]' };
+  users = [{ id: 10, nickname: '投稿昵称', username: 'submit-account' }];
+  postInsertId = 322;
+  const autoPublished = await flow.handleSubmitFlow('openid', '确认发布');
+  assert.ok(autoPublished.text.includes('帖子已直接发布'), '关闭审核时仍应正常完成投稿');
+  assert.strictEqual(backgroundTasks.length, 1, '直接发布也应安排新帖子提醒');
+  const publishedEmailTask = backgroundTasks.shift();
+  await publishedEmailTask.task();
+  assert.deepStrictEqual(pendingPostEmailCalls[1], [322, '直接发布', '投稿昵称', '公开内容'], '直接发布提醒应带上帖子信息');
+  assert.strictEqual(pendingPostEmailCalls.length, 2, '待审核与直接发布的帖子都应发送提醒');
+  postReviewEnabled = true;
 
   submitSession = { step: 'awaiting_image', title: '解绑投稿', content: '内容', images: '[]' };
   users = [{ id: 10, nickname: '投稿昵称', username: 'submit-account' }];

@@ -46,10 +46,9 @@ function renderRepliesHtml(commentId, replies) {
   var html = '';
   replies.forEach(function(reply) {
     var replyAuthorName = reply.is_anonymous ? '匿名用户' : (reply.author_name || '未知用户');
-    var replyContent = escapeHtml(reply.content || '').replace(/\n/g, '<br>');
-    replyContent = replyContent.replace(/@(\S+)/g, function(match, username) {
-      return '<span class="mentioned-user">@' + escapeHtml(username) + '</span>';
-    });
+    var replyContent = window.CampusLinks
+      ? window.CampusLinks.renderComment(reply.content, { host: location.hostname })
+      : escapeHtml(reply.content || '').replace(/\n/g, '<br>');
     var replyAuthorId = reply.author_id || reply.user_id;
     var isReplyOwner = reply.can_delete === true || (currentUser && (replyAuthorId === currentUser.id || replyAuthorId === currentUser._id));
     var isReplyLiked = reply.is_liked || false;

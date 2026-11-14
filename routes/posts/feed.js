@@ -1,14 +1,24 @@
 const express = require('express');
 const { pool } = require('../../config/database');
-const { optionalAuth } = require('../../middleware/auth');
+const { optionalAuth, isStaffRole } = require('../../middleware/auth');
 const { getPagination } = require('../../services/pagination');
+const { supportsResolution } = require('../../services/post-resolutions');
+const { createHotRanking, SnapshotExpiredError } = require('../../services/hot-post-ranking');
 const { canViewIpRegion, getTimeAgo, normalizePostVideoPosterUrl, normalizePostVideoUrl, ORDER_BY_MAP } = require('./shared');
 
 const router = express.Router();
+const hotRanking = createHotRanking(pool);
+
+function canReviewPosts(user) {
+  return !!(user && (user.role === 'super_admin' || (user.permissions || []).includes('posts:review')));
+}
 
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const { offset, category, sort = 'latest', keyword, user_id } = req.query;
+    const { offset, category, sort = 'latest', keyword, user_id, resolution } = req.query;
+    if (resolution !== undefined && resolution !== 'open') {
+      return res.status(400).json({ code: 400, message: '无效的处理结果筛选' });
+    }
     const pagination = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 });
     const requestedOffset = Number.parseInt(offset, 10);
     const finalOffset = Number.isFinite(requestedOffset) && requestedOffset >= 0
@@ -18,6 +28,9 @@ router.get('/', optionalAuth, async (req, res) => {
 
     let whereClause = 'p.status = "approved" AND p.is_deleted = 0';
     const params = [];
+    if (resolution === 'open') {
+      whereClause += " AND p.category IN ('help', 'lost_found') AND pr.post_id IS NULL";
+    }
 
     if (category && category !== '全部') {
       whereClause += ' AND p.category = ?';
@@ -35,26 +48,38 @@ router.get('/', optionalAuth, async (req, res) => {
       whereClause += ' AND p.is_anonymous = 0';
     }
 
-    let orderBy = ORDER_BY_MAP.latest;
-    if (ORDER_BY_MAP[sort]) orderBy = ORDER_BY_MAP[sort];
-
-    const [[posts], [countResult]] = await Promise.all([
-      pool.execute(`
+    const selectPosts = `
         SELECT p.id, p.title, p.content, p.images, p.video_url, p.video_poster, p.is_anonymous, p.category,
                p.likes_count, p.comments_count, p.views, p.created_at, p.ip_region, p.user_id as ip_region_owner_id, p.is_pinned,
-               p.poll_type,
+               p.poll_type, pr.outcome AS resolution_outcome, pr.resolved_at,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.id END as author_id,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role
         FROM posts p
+        LEFT JOIN post_resolutions pr ON pr.post_id = p.id
         LEFT JOIN users u ON p.user_id = u.id
-        WHERE ${whereClause}
-        ORDER BY ${orderBy}
-        LIMIT ? OFFSET ?
-      `, [...params, finalLimit, finalOffset]),
-      pool.execute(`SELECT COUNT(*) as total FROM posts p WHERE ${whereClause}`, params)
-    ]);
+        WHERE ${whereClause}`;
+    let posts, countResult, hotPage;
+    if (sort === 'hot') {
+      hotPage = await hotRanking.page({ whereClause, params, filterKey: JSON.stringify([whereClause, params]),
+        snapshot: typeof req.query.hot_snapshot === 'string' ? req.query.hot_snapshot : undefined,
+        offset: finalOffset, limit: finalLimit });
+      if (hotPage.ids.length) {
+        const placeholders = hotPage.ids.map(() => '?').join(',');
+        [posts] = await pool.execute(`${selectPosts} AND p.id IN (${placeholders})`, [...params, ...hotPage.ids]);
+        if (!hotRanking.isPageCurrent(hotPage, posts)) throw new SnapshotExpiredError();
+        const positions = new Map(hotPage.ids.map((id, index) => [id, index]));
+        posts.sort((a, b) => positions.get(Number(a.id)) - positions.get(Number(b.id)));
+      } else posts = [];
+      countResult = [{ total: hotPage.total }];
+    } else {
+      const orderBy = Object.prototype.hasOwnProperty.call(ORDER_BY_MAP, sort) ? ORDER_BY_MAP[sort] : ORDER_BY_MAP.latest;
+      [[posts], [countResult]] = await Promise.all([
+        pool.execute(`${selectPosts} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, finalLimit, finalOffset]),
+        pool.execute(`SELECT COUNT(*) as total FROM posts p LEFT JOIN post_resolutions pr ON pr.post_id = p.id WHERE ${whereClause}`, params)
+      ]);
+    }
 
     if (posts.length > 0) {
       const postIds = posts.map(p => p.id);
@@ -183,10 +208,14 @@ router.get('/', optionalAuth, async (req, res) => {
         posts: processedPosts,
         total: countResult[0].total,
         page: Math.floor(finalOffset / finalLimit) + 1,
-        totalPages: Math.ceil(countResult[0].total / finalLimit)
+        totalPages: Math.ceil(countResult[0].total / finalLimit),
+        ...(hotPage ? { hot_snapshot: hotPage.snapshot, has_more: finalOffset + processedPosts.length < hotPage.total } : {})
       }
     });
   } catch (err) {
+    if (err instanceof SnapshotExpiredError) {
+      return res.status(409).json({ code: 409, error: 'hot_snapshot_expired', message: '热门列表已更新，请重新加载' });
+    }
     console.error('获取帖子列表错误:', err);
     res.json({ code: 500, message: '服务器错误' });
   }
@@ -194,17 +223,25 @@ router.get('/', optionalAuth, async (req, res) => {
 
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
+    let detailVisibility = "p.status = 'approved'";
+    const detailParams = [req.params.id];
+    if (req.user) {
+      detailVisibility += ' OR p.user_id = ?';
+      detailParams.push(req.user.id);
+    }
+    if (canReviewPosts(req.user)) detailVisibility += " OR p.status <> 'approved'";
     const [posts] = await pool.execute(`
-      SELECT p.*,
+      SELECT p.*, pr.outcome AS resolution_outcome, pr.resolved_at,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.id END as author_id,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role,
              p.user_id as actual_user_id
       FROM posts p
+      LEFT JOIN post_resolutions pr ON pr.post_id = p.id
       LEFT JOIN users u ON p.user_id = u.id
-      WHERE p.id = ? AND p.status = 'approved' AND p.is_deleted = 0
-    `, [req.params.id]);
+      WHERE p.id = ? AND p.is_deleted = 0 AND (${detailVisibility})
+    `, detailParams);
 
     if (posts.length === 0) {
       return res.json({ code: 404, message: '帖子不存在' });
@@ -213,6 +250,8 @@ router.get('/:id', optionalAuth, async (req, res) => {
     const post = posts[0];
     const actualPostUserId = post.actual_user_id;
     const isPostAuthor = !!(req.user && req.user.id === actualPostUserId);
+    post.can_manage_resolution = isPostAuthor && post.status === 'approved' && supportsResolution(post.category);
+    if (!(isPostAuthor || canReviewPosts(req.user))) delete post.reject_reason;
     if (!canViewIpRegion(req, actualPostUserId)) delete post.ip_region;
     delete post.user_id;
     delete post.ip_address;

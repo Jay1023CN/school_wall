@@ -1,8 +1,8 @@
 const express = require('express');
 const { pool } = require('../../config/database');
-const { auth } = require('../../middleware/auth');
+const { auth, isStaffRole } = require('../../middleware/auth');
 const { getIpRegion, getClientIp } = require('../../services/ip-lookup');
-const { notifyFollowPost, notifyAdminNewPostPending } = require('../../services/email');
+const { notifyFollowPost, notifyAdminsNewPost } = require('../../services/email');
 const { pushPost } = require('../../services/baidu-push');
 const { adjustUserPoints } = require('../../services/gamification');
 const { runBackgroundTask } = require('../../services/async-utils');
@@ -104,17 +104,10 @@ router.post('/', auth, async (req, res) => {
         pool.execute('UPDATE posts SET ip_region = ? WHERE id = ?', [region, createdPostId]).catch(() => {});
       });
 
-    if (needReview) {
-      var postId = createdPostId;
-      var posterNickname = req.user.nickname || req.user.username;
-      var postTitle = titleValue;
-      var postContent = contentValue;
-      setImmediate(function() {
-        notifyAdminNewPostPending(postId, postTitle, posterNickname, postContent).catch(function(e) {
-          console.error('通知管理员审核失败:', e.message);
-        });
+      var notificationPosterNickname = finalIsAnonymous ? '匿名同学' : (req.user.nickname || req.user.username);
+      runBackgroundTask('新帖子管理员提醒邮件', function() {
+        return notifyAdminsNewPost(createdPostId, titleValue, notificationPosterNickname, contentValue);
       });
-    }
 
     if (!finalIsAnonymous && postStatus !== 'rejected') {
       var postId = createdPostId;
@@ -206,7 +199,7 @@ router.put('/:id', auth, async (req, res) => {
     const { title, content, category, images, video_url, video_poster, is_anonymous, pollOptions, pollType } = req.body;
     const writeResult = await runWriteTransaction(pool, req, 'posts.update', async connection => {
       const [posts] = await connection.execute(
-        'SELECT user_id, title, content, is_anonymous, is_deleted, poll_type FROM posts WHERE id = ? FOR UPDATE',
+        'SELECT user_id, title, content, category, is_anonymous, is_deleted, poll_type FROM posts WHERE id = ? FOR UPDATE',
         [req.params.id]
       );
       if (posts.length === 0) return { status: 404, body: { code: 404, message: '帖子不存在' } };
@@ -269,13 +262,18 @@ router.put('/:id', auth, async (req, res) => {
       }
       if (video_poster !== undefined) { updateFields.push('video_poster = ?'); updateValues.push(nextVideoPoster); }
       if (is_anonymous !== undefined) { updateFields.push('is_anonymous = ?'); updateValues.push(wantsAnonymous(is_anonymous) ? 1 : 0); }
-      updateFields.push('status = ?', 'updated_at = ?');
+      // Any author edit invalidates the previous moderation decision. The post
+      // must re-enter the existing review flow and never keep a stale reason.
+      updateFields.push('status = ?', 'reject_reason = NULL', 'updated_at = ?');
       updateValues.push(postStatus, new Date(), req.params.id);
       const [updated] = await connection.execute(
         `UPDATE posts SET ${updateFields.join(', ')} WHERE id = ? AND is_deleted = 0`,
         updateValues
       );
       if (!updated.affectedRows) return { status: 404, body: { code: 404, message: '帖子已被其他操作删除' } };
+      if (category !== undefined && category !== post.category) {
+        await connection.execute('DELETE FROM post_resolutions WHERE post_id = ?', [req.params.id]);
+      }
 
       if (replacePoll) {
         await connection.execute('DELETE FROM poll_votes WHERE option_id IN (SELECT id FROM poll_options WHERE post_id = ?)', [req.params.id]);
@@ -309,7 +307,7 @@ router.put('/:id', auth, async (req, res) => {
 router.get('/:id/edit', auth, async (req, res) => {
   try {
     const [posts] = await pool.execute(
-      'SELECT id, title, content, category, images, video_url, video_poster, is_anonymous, user_id, poll_type, poll_expires_at FROM posts WHERE id = ? AND is_deleted = 0',
+      'SELECT id, title, content, category, images, video_url, video_poster, is_anonymous, user_id, poll_type, poll_expires_at, status, reject_reason FROM posts WHERE id = ? AND is_deleted = 0',
       [req.params.id]
     );
 
@@ -343,7 +341,9 @@ router.get('/:id/edit', auth, async (req, res) => {
         video_poster: normalizePostVideoPosterUrl(post.video_poster),
         is_anonymous: post.is_anonymous === 1,
         poll_options: pollOptions,
-        poll_type: post.poll_type || 'single'
+         poll_type: post.poll_type || 'single',
+         status: post.status,
+         reject_reason: post.reject_reason || null
       }
     });
   } catch (err) {

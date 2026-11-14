@@ -149,7 +149,8 @@ async function fetchQQLyrics(songName, artist) {
 
 var GLM_API_KEY = process.env.GLM_API_KEY || '';
 var GLM_MODEL = process.env.GLM_MODEL || 'glm-4.6v-flash';
-var GLM_API_URL = process.env.GLM_API_URL || 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const ZHIPU_CHAT_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+var GLM_API_URL = process.env.GLM_API_URL || ZHIPU_CHAT_API_URL;
 var GLM_TIMEOUT_MS = parsePositiveInt(process.env.GLM_TIMEOUT_MS, 10000);
 var GLM_THINKING = ['enabled', 'disabled'].includes(process.env.GLM_THINKING) ? process.env.GLM_THINKING : 'disabled';
 var QWEN_API_KEY = process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY || '';
@@ -190,8 +191,8 @@ function getGLMMessages(systemPrompt, messages) {
   return result;
 }
 
-function getGLMRequestOptions() {
-  var endpoint = new URL(GLM_API_URL);
+function getGLMRequestOptions(apiUrl = GLM_API_URL) {
+  var endpoint = new URL(apiUrl);
   if (endpoint.protocol !== 'https:') {
     throw new Error('GLM_API_URL 必须使用 HTTPS');
   }
@@ -268,16 +269,18 @@ function getResponseText(json) {
   return getTextFromMessage(json.choices[0].message).trim();
 }
 
-function callGLMOnce(systemPrompt, messages, maxTokens) {
+function callGLMOnce(systemPrompt, messages, maxTokens, {
+  signal, model = GLM_MODEL, thinking = GLM_THINKING, apiUrl = GLM_API_URL
+} = {}) {
   var body = JSON.stringify({
-    model: GLM_MODEL,
+    model,
     messages: getGLMMessages(systemPrompt, messages),
     max_tokens: maxTokens || 300,
     temperature: 0.7,
-    thinking: { type: GLM_THINKING },
+    thinking: { type: thinking },
     stream: false
   });
-  var options = getGLMRequestOptions();
+  var options = getGLMRequestOptions(apiUrl);
 
   return new Promise(function(resolve, reject) {
     var req = https.request(Object.assign({}, options, {
@@ -287,7 +290,8 @@ function callGLMOnce(systemPrompt, messages, maxTokens) {
         'Authorization': 'Bearer ' + GLM_API_KEY,
         'Content-Length': Buffer.byteLength(body)
       },
-      timeout: GLM_TIMEOUT_MS
+      timeout: GLM_TIMEOUT_MS,
+      signal
     }), function(res) {
       var data = '';
       res.setEncoding('utf8');
@@ -347,7 +351,7 @@ async function callGLM(systemPrompt, messages, maxTokens, options) {
   }
 }
 
-function callOpenAICompatibleOnce(provider, systemPrompt, messages, maxTokens) {
+function callOpenAICompatibleOnce(provider, systemPrompt, messages, maxTokens, signal) {
   var body = JSON.stringify({
     model: provider.model,
     messages: getTextOnlyMessages(systemPrompt, messages),
@@ -365,7 +369,8 @@ function callOpenAICompatibleOnce(provider, systemPrompt, messages, maxTokens) {
         'Authorization': 'Bearer ' + provider.apiKey,
         'Content-Length': Buffer.byteLength(body)
       },
-      timeout: provider.timeoutMs
+      timeout: provider.timeoutMs,
+      signal
     }), function(res) {
       var data = '';
       res.setEncoding('utf8');
@@ -597,34 +602,31 @@ async function saveHistory(openid, userText, aiReply) {
   }
 }
 
+const WECHAT_QUESTION_PROMPT = '你是“墙墙”，示例学校校园墙的微信助手。请用简体中文、自然亲切的口吻直接回答，优先给可执行的下一步；普通问题控制在100字以内，不输出思考过程、Markdown标题或模板化客套话。\n\n服务指引：想投稿回复“投稿”；校园广播点歌打开 https://campus.example.com/radio；推荐歌曲到公众号回复“推歌”。严格区分“点歌”（校园广播审核，具体播放时间不另行通知）和“推歌”（公众号歌曲推荐）。只使用当前对话和已确认的站点信息；不确定时明确说不知道，不编造时间、规则、人物或链接。';
+
+function cleanModelAnswer(text) {
+  const reply = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  if (!reply) throw new Error('AI 回复为空');
+  return reply;
+}
+
 async function getAIReply(text, openid) {
-  var systemPrompt = '你是“校园助手”，示例学校校园墙的微信助手。请用简体中文、自然亲切的口吻直接回答，优先给可执行的下一步；普通问题控制在100字以内，不输出思考过程、Markdown标题或模板化客套话。\n\n服务指引：想投稿回复“投稿”；校园广播点歌打开 https://campus.example.com/radio；推荐歌曲到公众号回复“推歌”。严格区分“点歌”（校园广播审核，具体播放时间不另行通知）和“推歌”（公众号歌曲推荐）。只使用当前对话和已确认的站点信息；不确定时明确说不知道，不编造时间、规则、人物或链接。';
+  const history = openid ? await getHistory(openid) : [];
+  const messages = history.concat([{ role: 'user', content: [{ type: 'text', text }] }]);
+  const generation = await callTextWithFallback(WECHAT_QUESTION_PROMPT, messages);
+  const reply = cleanModelAnswer(generation.text);
+  if (openid) await saveHistory(openid, text, reply);
+  return reply;
+}
 
-  var history = [];
-  if (openid) {
-    history = await getHistory(openid);
-  }
-  var messages = history.concat([{ role: 'user', content: [{ type: 'text', text: text }] }]);
-
-  if (!getHunyuanProvider() && !GLM_API_KEY && !getQwenFallbackProvider()) {
-    return 'AI 服务尚未配置，请联系管理员设置 CloudBase 混元、GLM 或 DASHSCOPE_API_KEY。';
-  }
-  try {
-    var generation = await callTextWithFallback(systemPrompt, messages);
-    var reply = generation.text;
-    reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-    if (reply) {
-      if (openid) await saveHistory(openid, text, reply);
-      return reply;
-    }
-  } catch (err) {
-    if (err.providerCode === '1305' || err.statusCode === 429) {
-      return '当前模型访问量较大，请稍后再试。';
-    }
-    return 'AI 服务暂时不可用，请稍后再试。';
-  }
-
-  return 'AI 服务返回空内容，请稍后再试。';
+async function answerWechatQuestion(text, signal, history = []) {
+  signal.throwIfAborted();
+  const messages = [...history, { role: 'user', content: [{ type: 'text', text }] }];
+  if (!GLM_API_KEY) throw new Error('公众号问答需要配置 GLM_API_KEY');
+  const answer = await callGLMOnce(WECHAT_QUESTION_PROMPT, messages, 180, {
+    signal, model: 'glm-4.7-flash', thinking: 'disabled', apiUrl: ZHIPU_CHAT_API_URL
+  });
+  return cleanModelAnswer(answer);
 }
 
 async function getAIImageReply(prompt, imageBase64, openid) {
@@ -669,8 +671,8 @@ function getRuleReply(text) {
   if (/绑定|微信/i.test(t)) {
     return '🔗 微信绑定教程\n\n打开 https://campus.example.com → 登录 → 个人中心 → 绑定微信 → 扫码即可~\n绑定后能收到评论和点赞通知哦~';
   }
-  if (/学校|校园/i.test(t)) {
-    return '🏫 学校信息请查看站点公告。\n🌐 校园墙：https://campus.example.com';
+  if (/学校|校址/i.test(t)) {
+    return '🏫 示例学校\n📍 地址见站点公告\n🌐 校园墙：https://campus.example.com';
   }
   if (/真棒|厉害|大佬|牛逼/i.test(t)) {
     return '😄 谢谢夸奖！有什么需要帮忙的尽管说~';
@@ -882,7 +884,7 @@ async function searchSongInfo(songName, artist, options) {
   return null;
 }
 
-async function searchSongLyrics(songName, artist) {
+async function searchSongLyrics(songName, artist, { useModel = true } = {}) {
 
   var rawLyrics = '';
   try {
@@ -896,6 +898,8 @@ async function searchSongLyrics(songName, artist) {
       if (!(rawLyrics && rawLyrics.length > 10)) rawLyrics = '';
     } catch(e) {}
   }
+
+  if (!useModel) return rawLyrics;
 
   if (!rawLyrics) {
     try {
@@ -964,4 +968,4 @@ async function aiGenerateLyrics(songName, artist) {
   return '';
 }
 
-module.exports = { getAIReply, getAIImageReply, generateChapter, generateChapterStream, generateSongIntro, searchSongInfo, searchSongLyrics };
+module.exports = { getAIReply, answerWechatQuestion, getAIImageReply, generateChapter, generateChapterStream, generateSongIntro, searchSongInfo, searchSongLyrics };

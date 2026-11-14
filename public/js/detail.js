@@ -19,7 +19,19 @@ window.recordPostView = function(postId) {
   }).catch(function() {});
 };
 
+function setDetailNoindex(enabled) {
+  var tag = document.querySelector('meta[name="robots"][data-detail-noindex]');
+  if (enabled && !tag) {
+    tag = document.createElement('meta');
+    tag.name = 'robots';
+    tag.content = 'noindex, nofollow';
+    tag.setAttribute('data-detail-noindex', '');
+    document.head.appendChild(tag);
+  } else if (!enabled && tag) tag.remove();
+}
+
 function updatePostMetaTags(post) {
+  setDetailNoindex(post.status !== 'approved');
   var title = post.title || '帖子详情';
   var content = (post.content || '').replace(/<[^>]+>/g, '').trim();
   var desc = content.length > 120 ? content.substring(0, 120) + '...' : content;
@@ -33,6 +45,23 @@ function updatePostMetaTags(post) {
   if (ogTitle) ogTitle.setAttribute('content', title + ' - 校园墙');
   var ogDesc = document.querySelector('meta[property="og:description"]');
   if (ogDesc) ogDesc.setAttribute('content', desc);
+  if (post.status === 'approved' && /^\d+$/.test(String(post.id))) {
+    var url = window.location.origin + '/post/' + Number(post.id);
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      canonical.setAttribute('href', url);
+      document.head.appendChild(canonical);
+    }
+    var ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      ogUrl.setAttribute('content', canonical.href);
+      document.head.appendChild(ogUrl);
+    }
+  }
 }
 
 
@@ -153,9 +182,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
   updateNavbar();
 
-  postId = window.location.pathname.split('/').pop();
+  var pathMatch = window.location.pathname.match(/^\/post\/(\d+)\/?$/);
+  var legacyId = /^\/post-detail(?:\.html)?\/?$/.test(window.location.pathname)
+    ? new URLSearchParams(window.location.search).get('id') : null;
+  var requestedId = pathMatch ? pathMatch[1] : legacyId;
+  var numericId = /^\d+$/.test(String(requestedId || '')) ? Number(requestedId) : NaN;
+  postId = Number.isSafeInteger(numericId) && numericId > 0 ? String(numericId) : null;
   var postData = null;
   var isSubmittingComment = false;
+  var commentDraftOwner = (getCurrentUser() || {}).id || 'guest';
+  var commentDraftKey = 'comment_draft:' + commentDraftOwner + ':' + postId;
+  var guestCommentDraftKey = 'comment_draft:guest:' + postId;
+  function saveCommentDraft() {
+    var input = document.getElementById('commentInput');
+    if (!input) return;
+    try {
+      if (!input.value) sessionStorage.removeItem(commentDraftKey);
+      else sessionStorage.setItem(commentDraftKey, JSON.stringify({ content: input.value, savedAt: Date.now() }));
+    } catch (_) {}
+  }
+  var draftInput = document.getElementById('commentInput');
+  if (draftInput) {
+    try {
+      var savedDraft = JSON.parse(sessionStorage.getItem(commentDraftKey) || sessionStorage.getItem(guestCommentDraftKey) || 'null');
+      if (savedDraft && Date.now() - savedDraft.savedAt < 24 * 60 * 60 * 1000) {
+        draftInput.value = String(savedDraft.content || '').slice(0, 500);
+        saveCommentDraft();
+      }
+      if (commentDraftOwner !== 'guest') sessionStorage.removeItem(guestCommentDraftKey);
+    } catch (_) {}
+    draftInput.addEventListener('input', saveCommentDraft);
+    window.addEventListener('pagehide', saveCommentDraft);
+  }
 
   if (!postId) {
     showToast('帖子不存在', 'error');
@@ -205,6 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function renderDetailError(message) {
+    setDetailNoindex(true);
     var detailEl = document.getElementById('postDetail');
     if (!detailEl) return;
     detailEl.innerHTML = '<div class="detail-state detail-state-error" role="alert">' +
@@ -267,9 +326,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var imagesHtml = '';
     if (images.length > 0) {
-      imagesHtml = '<div class="detail-images">';
+      imagesHtml = '<div class="detail-images' + (images.length === 1 ? ' image-count-1' : '') + '">';
       images.forEach(function(img) {
-        imagesHtml += '<img class="detail-image" src="' + escapeHtml(img) + '" onclick="previewImage(\'' + escapeHtml(img).replace(/'/g, "\\'") + '\')" loading="lazy">';
+        imagesHtml += '<img class="detail-image" src="' + escapeHtml(img) + '" onclick="previewDetailImage(\'' + escapeHtml(img).replace(/'/g, "\\'") + '\')" loading="lazy">';
       });
       imagesHtml += '</div>';
     }
@@ -295,8 +354,13 @@ document.addEventListener('DOMContentLoaded', function() {
     var authorCardClass = (!post.is_anonymous && post.author_id) ? ' user-card-trigger' : '';
     var authorCardAttr = (!post.is_anonymous && post.author_id) ? ' data-user-id="' + post.author_id + '" style="cursor:pointer;"' : '';
     
+    var reviewNotice = post.status && post.status !== 'approved'
+      ? '<aside class="detail-review-notice" role="status"><strong>' + (post.status === 'rejected' ? '帖子未通过审核' : '帖子正在等待审核') + '</strong><p>' + escapeHtml(post.reject_reason || (post.status === 'rejected' ? '暂未提供具体理由，可修改后重新提交。' : '当前仅你和有权限的管理员可查看。')) + '</p></aside>'
+      : '';
+    var commentComposer = document.querySelector('.comment-input-wrapper');
+    if (commentComposer) commentComposer.hidden = !!reviewNotice;
     detailEl.innerHTML =
-      titleHtml +
+      reviewNotice + titleHtml +
       '<div class="detail-author">' +
         '<img class="author-avatar' + authorCardClass + '"' + authorCardAttr + ' src="' + escapeHtml(authorAvatar) + '">' +
         '<div class="author-info">' +
@@ -306,7 +370,7 @@ document.addEventListener('DOMContentLoaded', function() {
         actionBtnHtml +
       '</div>' +
       '<div class="detail-content">' + contentHtml + '</div>' +
-      imagesHtml + videoHtml +
+      imagesHtml + videoHtml + window.PostResolution.panel(post) +
   '<div class="detail-actions">' +
     '<button class="action-btn ' + (isLiked ? 'liked' : '') + '" id="btnLike">' +
       '<span class="action-icon">' + (isLiked ? '❤️' : '🤍') + '</span>' +
@@ -326,6 +390,7 @@ document.addEventListener('DOMContentLoaded', function() {
         '</button>' +
       '</div>';
 
+    window.PostResolution.bind(post);
     renderLikesList(post.likes_list, post.is_liked);
 
     if (post.poll_options && post.poll_options.length > 0) {
@@ -425,6 +490,7 @@ document.addEventListener('DOMContentLoaded', function() {
     currentCommentSort = sort;
     document.querySelectorAll('.comment-sort-bar .sort-btn').forEach(function(btn) {
       btn.classList.toggle('active', btn.dataset.sort === sort);
+      btn.setAttribute('aria-pressed', btn.dataset.sort === sort ? 'true' : 'false');
     });
     loadCommentsWithSort(sort);
   };
@@ -488,10 +554,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var html = '';
     replies.forEach(function(reply) {
       var replyAuthorName = reply.is_anonymous ? '匿名用户' : (reply.author_name || '未知用户');
-      var replyContent = escapeHtml(reply.content || '').replace(/\n/g, '<br>');
-      replyContent = replyContent.replace(/@(\S+)/g, function(match, username) {
-        return '<span class="mentioned-user">@' + escapeHtml(username) + '</span>';
-      });
+      var replyContent = renderCommentText(reply.content);
       var replyAuthorId = reply.author_id || reply.user_id;
       var isReplyOwner = reply.can_delete === true || (currentUser && (replyAuthorId === currentUser.id || replyAuthorId === currentUser._id));
       var isReplyLiked = reply.is_liked || false;
@@ -555,6 +618,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   };
 
+  function renderCommentText(text, mentionData) {
+    if (window.CampusLinks) return window.CampusLinks.renderComment(text, { host: location.hostname, mentionData: !!mentionData });
+    var html = escapeHtml(text || '').replace(/\n/g, '<br>');
+    return html.replace(/@(\S+)/g, function(match, username) {
+      return '<span class="mentioned-user"' + (mentionData ? ' data-username="' + username + '"' : '') + '>@' + username + '</span>';
+    });
+  }
+
   function renderComments(comments, totalCount) {
     var commentListEl = document.getElementById('commentList');
     var commentEmptyEl = document.getElementById('commentEmpty');
@@ -585,10 +656,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var cIpRegion = comment.ip_region ? ' · 📍' + escapeHtml(comment.ip_region) : '';
       var cRevealedHint = isRevealed ? '<span class="comment-revealed-hint" style="font-size:0.7rem;color:#FF6B9D;background:rgba(255,107,157,0.08);padding:1px 8px;border-radius:10px;margin-top:4px;display:inline-block;">🔍 此匿名者身份仅你（帖子作者）可见</span>' : '';
 
-      var cContent = escapeHtml(comment.content || '').replace(/\n/g, '<br>');
-      cContent = cContent.replace(/@(\S+)/g, function(match, username) {
-        return '<span class="mentioned-user" data-username="' + escapeHtml(username) + '">@' + escapeHtml(username) + '</span>';
-      });
+      var cContent = renderCommentText(comment.content, true);
 
       var cAuthorId = comment.actual_user_id || comment.user_id || comment.author_id;
       var isCommentOwner = comment.can_delete === true || (currentUser && (cAuthorId === currentUser.id || cAuthorId === currentUser._id));
@@ -777,6 +845,11 @@ document.addEventListener('DOMContentLoaded', function() {
   };
 
   async function handleCommentSubmit() {
+    saveCommentDraft();
+    if (!isLoggedIn()) {
+      window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search + '#comments');
+      return;
+    }
     if (!requireLogin()) return;
     if (isSubmittingComment) return;
 
@@ -840,6 +913,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (data.code === 200) {
         showToast(currentReplyTo ? '回复成功' : '评论成功');
         input.value = '';
+        try { sessionStorage.removeItem(commentDraftKey); sessionStorage.removeItem(guestCommentDraftKey); } catch (_) {}
         mentionedUsersList.length = 0;
         hideMentionPopup();
         cancelReply();
@@ -1181,3 +1255,15 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
 });
+
+// 图片按屏幕宽度展开并允许纵向滚动，长截图中的文字可阅读。
+function previewDetailImage(src) {
+  previewImage(src);
+  var container = document.getElementById('lightbox-container');
+  var image = document.getElementById('lightbox-img');
+  if (container && image) {
+    container.style.display = 'block';
+    container.style.overflow = 'auto';
+    image.style.cssText += ';display:block;width:auto;height:auto;max-width:min(100%, 720px);max-height:none;object-fit:contain;margin:64px auto 96px;';
+  }
+}

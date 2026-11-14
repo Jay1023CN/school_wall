@@ -1,7 +1,8 @@
 const express = require('express');
 const https = require('https');
 const { pool } = require('../config/database');
-const { getChinaDate, toChinaDate } = require('../services/date');
+const { getChinaDate } = require('../services/date');
+const { createSitemapHandler } = require('../services/public-search');
 
 const router = express.Router();
 const SITE_URL = (process.env.SITE_URL || 'https://campus.example.com').replace(/\/+$/, '');
@@ -250,7 +251,12 @@ function fetchJson(url, timeoutMs) {
         if (response.statusCode < 200 || response.statusCode >= 300) {
           return reject(new Error(`HTTP ${response.statusCode}`));
         }
-        try { resolve(JSON.parse(body)); } catch (err) { reject(err); }
+        const trimmedBody = body.trim();
+        const contentType = String(response.headers['content-type'] || '').toLowerCase();
+        if (contentType.includes('text/html') || /^\s*<(?:!doctype|html|head|script)\b/i.test(trimmedBody)) {
+          return reject(new Error('上游天气服务返回了HTML挑战页'));
+        }
+        try { resolve(JSON.parse(trimmedBody)); } catch (err) { reject(new Error('上游天气服务返回了无效JSON')); }
       });
       response.on('error', reject);
     });
@@ -265,39 +271,7 @@ router.get('/ip', (req, res) => {
   res.json({ ip: ip.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') });
 });
 
-router.get('/sitemap.xml', async (req, res) => {
-  try {
-    const staticPages = [
-      { loc: `${SITE_URL}/`, priority: 1.0, changefreq: 'daily' },
-      { loc: `${SITE_URL}/radio`, priority: 0.9, changefreq: 'daily' },
-      { loc: `${SITE_URL}/feedback`, priority: 0.7, changefreq: 'monthly' },
-      { loc: `${SITE_URL}/agreement`, priority: 0.6, changefreq: 'monthly' },
-      { loc: `${SITE_URL}/privacy`, priority: 0.6, changefreq: 'monthly' }
-    ];
-    const [posts] = await pool.execute(
-      'SELECT id, updated_at FROM posts WHERE status = "approved" AND is_deleted = 0 ORDER BY updated_at DESC, id DESC LIMIT 50000'
-    );
-    const date = getChinaDate();
-    let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-    staticPages.forEach(page => {
-      xml += `  <url>\n    <loc>${escapeXml(page.loc)}</loc>\n    <lastmod>${date}</lastmod>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>\n  </url>\n`;
-    });
-    posts.forEach(post => {
-      const mod = toChinaDate(post.updated_at) || date;
-      xml += `  <url>\n    <loc>${escapeXml(`${SITE_URL}/post-detail.html?id=${post.id}`)}</loc>\n    <lastmod>${mod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
-    });
-    res.type('application/xml').send(`${xml}</urlset>`);
-  } catch (err) {
-    console.error('生成 sitemap 失败:', err.message);
-    res.status(500).send('Internal Server Error');
-  }
-});
-
-function escapeXml(value) {
-  return String(value).replace(/[<>&'\"]/g, char => ({
-    '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
-  }[char]));
-}
+router.get('/sitemap.xml', createSitemapHandler(pool, SITE_URL));
 
 router.invalidateSiteInfoCache = invalidateSiteInfoCache;
 

@@ -37,7 +37,7 @@ const pool = {
     if (sql.includes('SELECT id, username, nickname, avatar, role, created_at FROM users WHERE id = ?')) {
       return [[{ id: 8, username: 'public-user', nickname: '公开用户', avatar: '/avatar.png', role: 'user', created_at: new Date('2026-01-01') }]];
     }
-    if (sql.includes('AS post_count') && sql.includes('AS comment_count')) {
+    if (sql.includes('(SELECT COUNT(*) FROM posts p')) {
       profilePostCountFilterChecked = sql.includes('p.is_anonymous = 0');
       profileCommentCountFilterChecked = sql.includes('c.is_anonymous = 0');
       profileLikesFilterChecked = sql.includes('p.is_anonymous = 0');
@@ -61,7 +61,7 @@ const pool = {
       publicProfilePostsFilterChecked = sql.includes('p.is_anonymous = 0');
       return [[]];
     }
-    if (sql.includes('SELECT COUNT(*) as total FROM posts p WHERE')) return [[{ total: 0 }]];
+    if (sql.includes('SELECT COUNT(*) as total FROM posts p')) return [[{ total: 0 }]];
     if (sql.includes('FROM favorites f') && sql.includes('JOIN posts p')) {
       return [[{ id: 44, user_id: 99, is_anonymous: 1, title: '匿名帖', content: '正文', images: null, video_url: null, video_poster: null, ip_region: null }]];
     }
@@ -79,18 +79,20 @@ const pool = {
 const routePath = require.resolve('../routes/posts');
 const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
-  if (parent && (parent.filename === routePath || parent.filename.includes(path.join('routes', 'posts')))) {
-    if (request.endsWith('config/database')) return { pool };
-    if (request.endsWith('middleware/auth')) {
+  const postsRouteDir = path.join(__dirname, '..', 'routes', 'posts');
+  const isPostsRoute = parent && (parent.filename === routePath || parent.filename.startsWith(postsRouteDir + path.sep));
+  if (isPostsRoute) {
+    if (request.endsWith('/config/database')) return { pool };
+    if (request.endsWith('/middleware/auth')) {
       return { auth: (req, res, next) => { req.user = { id: 7, nickname: '测试用户' }; next(); }, optionalAuth: (req, res, next) => next(), isStaffRole: () => false };
     }
-    if (request.endsWith('services/task-lifecycle')) return { createIntervalTask: () => ({ start() {}, stop() {} }) };
-    if (request.endsWith('services/ip-lookup')) return { getIpRegion: async () => '', getClientIp: () => '127.0.0.1' };
-    if (request.endsWith('services/email')) return { notifyNewComment() {}, notifyNewLike() {}, notifyMention() {}, notifyFollowPost() {}, notifyAdminNewPostPending() {} };
-    if (request.endsWith('services/notification')) return { createNotification: async () => {} };
-    if (request.endsWith('services/baidu-push')) return { pushPost() {} };
-    if (request.endsWith('services/gamification')) return { adjustUserPoints: async () => {} };
-    if (request.endsWith('services/async-utils')) return { runBackgroundTask() {} };
+    if (request.endsWith('/services/task-lifecycle')) return { createIntervalTask: () => ({ start() {}, stop() {} }) };
+    if (request.endsWith('/services/ip-lookup')) return { getIpRegion: async () => '', getClientIp: () => '127.0.0.1' };
+    if (request.endsWith('/services/email')) return { notifyNewComment() {}, notifyNewLike() {}, notifyMention() {}, notifyFollowPost() {}, notifyAdminsNewPost() {}, notifyAdminNewPostPending() {} };
+    if (request.endsWith('/services/notification')) return { createNotification: async () => {} };
+    if (request.endsWith('/services/baidu-push')) return { pushPost() {} };
+    if (request.endsWith('/services/gamification')) return { adjustUserPoints: async () => {} };
+    if (request.endsWith('/services/async-utils')) return { runBackgroundTask() {} };
   }
   return originalLoad.call(this, request, parent, isMain);
 };

@@ -10,6 +10,11 @@ const SCHEMA_MIGRATIONS_TABLE_SQL = `
 
 const SCHEMA_CONTRACTS = Object.freeze([
   {
+    table: 'post_resolutions',
+    columns: { post_id: 'int', outcome: "enum('found','returned','solved')", resolved_at: 'datetime' },
+    indexes: [{ name: 'PRIMARY', columns: ['post_id'], unique: true }]
+  },
+  {
     table: 'schema_migrations',
     columns: { version: 'int', name: 'varchar(255)', applied_at: 'datetime' },
     indexes: [{ name: 'PRIMARY', columns: ['version'], unique: true }]
@@ -60,6 +65,14 @@ const SCHEMA_CONTRACTS = Object.freeze([
     table: 'mp_sync_queue_guard',
     columns: { id: 'tinyint', created_at: 'timestamp' },
     indexes: [{ name: 'PRIMARY', columns: ['id'], unique: true }]
+  },
+  {
+    table: 'mp_post_syncs',
+    columns: { post_id: 'int', sync_job_id: 'varchar(64)', media_id: 'varchar(512)', synced_at: 'datetime' },
+    indexes: [
+      { name: 'PRIMARY', columns: ['post_id'], unique: true },
+      { name: 'idx_mp_post_sync_job', columns: ['sync_job_id'] }
+    ]
   }
 ]);
 
@@ -128,6 +141,22 @@ const SCHEMA_MIGRATIONS = Object.freeze([
       const { MP_SYNC_SCHEMA_SQL } = require('../services/mp-sync-jobs');
       for (const sql of MP_SYNC_SCHEMA_SQL) await executor.execute(sql);
       await executor.execute('INSERT IGNORE INTO mp_sync_queue_guard (id) VALUES (1)');
+    }
+  },
+  {
+    version: 3,
+    name: 'track-mp-synced-posts',
+    async up(executor) {
+      const { MP_POST_SYNCS_SCHEMA_SQL } = require('../services/mp-post-syncs');
+      await executor.execute(MP_POST_SYNCS_SCHEMA_SQL);
+    }
+  },
+  {
+    version: 4,
+    name: 'post-resolution-results',
+    async up(executor) {
+      const { POST_RESOLUTIONS_SCHEMA_SQL } = require('../services/post-resolutions');
+      await executor.execute(POST_RESOLUTIONS_SCHEMA_SQL);
     }
   }
 ]);

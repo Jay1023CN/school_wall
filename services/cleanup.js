@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { pool } = require('../config/database');
 const { UPLOAD_BASE, resolveManagedImagePath } = require('./avatar-storage');
+const { getPostViewRetention } = require('./post-view-retention');
 
 const LOG_RETENTION_DAYS = 30;
 const TRASH_RETENTION_DAYS = 7;
@@ -9,6 +10,8 @@ const CLEANUP_HOUR = 3;
 const POST_IMAGE_RETENTION_DAYS = 7;
 const POST_VIDEO_RETENTION_DAYS = 30;
 const POST_UPLOAD_MIN_AGE_DAYS = POST_IMAGE_RETENTION_DAYS;
+const POST_VIEW_DELETE_BATCH_SIZE = 1000;
+const MAX_POST_VIEW_DELETE_BATCHES = 100;
 const POST_FILE = /^post_[^/\\]+\.(jpg|jpeg|png|gif|webp)$/i;
 const POST_VIDEO_FILE = /^video_[^/\\]+\.(mp4|webm|ogv)$/i;
 const CLEANUP_LOCK_NAME = String(process.env.CLEANUP_LOCK_NAME || 'campus_wall:cleanup:v1').slice(0, 64);
@@ -43,13 +46,9 @@ async function withCleanupLock(task) {
 async function runCleanupOnce() {
   try {
     return await withCleanupLock(async function(connection) {
-      const [[logsResult], [viewsResult], [pointsResult]] = await Promise.all([
+      const [[logsResult], [pointsResult]] = await Promise.all([
         connection.execute(
         'DELETE FROM admin_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)',
-        [LOG_RETENTION_DAYS]
-        ),
-        connection.execute(
-        'DELETE FROM post_views WHERE viewed_at < DATE_SUB(NOW(), INTERVAL ? DAY)',
         [LOG_RETENTION_DAYS]
         ),
         connection.execute(
@@ -57,6 +56,24 @@ async function runCleanupOnce() {
         [LOG_RETENTION_DAYS]
         )
       ]);
+      let viewsDeleted = 0;
+      let viewsSkipped = false;
+      try {
+        const retention = await getPostViewRetention(connection);
+        if (!retention.valid || !retention.enabled) {
+          viewsSkipped = true;
+          if (!retention.valid) {
+            console.warn('🧹 浏览记录保留配置损坏，本次跳过浏览记录清理');
+          }
+        } else {
+          const viewCleanup = await cleanupExpiredPostViews(connection, retention);
+          viewsDeleted = viewCleanup.deleted;
+          viewsSkipped = viewCleanup.skipped;
+        }
+      } catch (err) {
+        viewsSkipped = true;
+        console.error('🧹 读取浏览记录保留配置失败，本次跳过浏览记录清理:', err.message);
+      }
       const [expiredWechatRegCodes] = await connection.execute(
         'DELETE FROM wechat_reg_codes WHERE created_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)'
       );
@@ -64,8 +81,8 @@ async function runCleanupOnce() {
         console.log(`🧹 已清理 ${logsResult.affectedRows} 条过期操作日志`);
       }
 
-      if (viewsResult.affectedRows > 0) {
-        console.log(`🧹 已清理 ${viewsResult.affectedRows} 条过期浏览记录`);
+      if (viewsDeleted > 0) {
+        console.log(`🧹 已清理 ${viewsDeleted} 条过期浏览记录`);
       }
 
       if (pointsResult.affectedRows > 0) {
@@ -97,7 +114,8 @@ async function runCleanupOnce() {
       return {
         skipped: false,
         logs: logsResult.affectedRows,
-        views: viewsResult.affectedRows,
+        views: viewsDeleted,
+        viewsSkipped,
         points: pointsResult.affectedRows,
         expiredWechatRegCodes: expiredWechatRegCodes.affectedRows,
         trashPosts: trashPostsResult[0].affectedRows,
@@ -119,6 +137,42 @@ function cleanupExpiredData() {
     cleanupInFlight = null;
   });
   return cleanupInFlight;
+}
+
+async function cleanupExpiredPostViews(db, initialRetention) {
+  let deleted = 0;
+  let retention = typeof initialRetention === 'number'
+    ? { enabled: true, days: initialRetention, valid: true }
+    : initialRetention;
+  if (!retention || retention.valid !== true || retention.enabled !== true
+    || !Number.isInteger(retention.days) || retention.days < 1 || retention.days > 36500) {
+    return { deleted: 0, skipped: true };
+  }
+  for (let batch = 0; batch < MAX_POST_VIEW_DELETE_BATCHES; batch += 1) {
+    if (batch > 0) {
+      try {
+        retention = await getPostViewRetention(db);
+      } catch (err) {
+        console.error('🧹 读取最新浏览记录保留配置失败，停止后续浏览记录清理:', err.message);
+        return { deleted, skipped: true };
+      }
+      if (!retention.valid || !retention.enabled) {
+        if (!retention.valid) {
+          console.warn('🧹 浏览记录保留配置损坏，停止后续浏览记录清理');
+        }
+        return { deleted, skipped: true };
+      }
+    }
+    const [result] = await db.execute(
+      'DELETE FROM post_views WHERE viewed_at < DATE_SUB(NOW(), INTERVAL ? DAY) LIMIT ?',
+      [retention.days, POST_VIEW_DELETE_BATCH_SIZE]
+    );
+    const count = Number(result && result.affectedRows) || 0;
+    deleted += count;
+    if (count < POST_VIEW_DELETE_BATCH_SIZE) return { deleted, skipped: false };
+  }
+  console.warn(`🧹 浏览记录清理达到批次数上限（${MAX_POST_VIEW_DELETE_BATCHES}），下次任务继续`);
+  return { deleted, skipped: false };
 }
 
 function addReferencedPostImages(referenced, rows) {
@@ -501,5 +555,8 @@ module.exports = {
   POST_UPLOAD_MIN_AGE_DAYS,
   POST_IMAGE_RETENTION_DAYS,
   POST_VIDEO_RETENTION_DAYS,
+  POST_VIEW_DELETE_BATCH_SIZE,
+  MAX_POST_VIEW_DELETE_BATCHES,
+  cleanupExpiredPostViews,
   resolvePostMediaPath
 };

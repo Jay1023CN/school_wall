@@ -24,6 +24,13 @@ const fakePool = {
       })];
     }
     if (sql.includes('FROM user_notify_settings')) return [[]];
+    if (sql.includes('FROM users WHERE (role = "admin" OR role = "super_admin")')) {
+      return [[
+        { id: 1, email: 'admin@example.test', nickname: '管理员' },
+        { id: 2, email: 'ADMIN@example.test', nickname: '重复邮箱' },
+        { id: 3, email: 'super@example.test', nickname: '超级管理员' }
+      ]];
+    }
     if (sql.includes('FROM users WHERE role IN ("admin", "super_admin")')) {
       return [[
         { id: 1, email: 'admin@example.test', nickname: '管理员' },
@@ -64,6 +71,7 @@ async function main() {
   assert.notStrictEqual(transportOptions[0].tls?.rejectUnauthorized, false, 'SMTP 必须校验证书，避免中间人窃听');
 
   settings.smtp_host = 'smtp-rotated.example.test';
+  email.invalidateEmailTransporterCache();
   assert.strictEqual(await email.sendEmail('three@example.test', 'three', '<p>three</p>'), true);
   assert.strictEqual(createCount, 2, 'SMTP 配置变化后应创建新 transporter');
   assert.strictEqual(closeCount, 1, '无发送中的旧 transporter 应被关闭');
@@ -104,6 +112,15 @@ async function main() {
   assert(feedbackEmails[0].html.includes('&lt;故障&gt;') && feedbackEmails[0].html.includes('小明 &amp; 同学'));
   assert(feedbackEmails[0].html.includes('&lt;script&gt;') && !feedbackEmails[0].html.includes('<script>'));
   assert(feedbackEmails[0].html.includes('/admin'), '管理员邮件应指向反馈管理所在后台');
+
+  await email.notifyAdminsNewPost(99, '<新帖>', '<匿名同学>', '<script>alert(1)</script>');
+  const postEmails = sent.slice(8);
+  assert.deepStrictEqual(postEmails.map(message => message.to), ['admin@example.test', 'super@example.test'], '新帖子提醒应同时发送给管理员和超级管理员，重复邮箱只发一封');
+  assert(postEmails.every(message => message.subject.includes('有新帖子')));
+  assert(postEmails[0].html.includes('有同学发布了新帖子') && !postEmails[0].html.includes('待审核'), '新帖子邮件文案不应假设帖子需要审核');
+  assert(postEmails[0].html.includes('&lt;新帖&gt;') && postEmails[0].html.includes('&lt;匿名同学&gt;'));
+  assert(postEmails[0].html.includes('&lt;script&gt;') && !postEmails[0].html.includes('<script>'));
+  assert(postEmails[0].html.includes('前往后台查看'), '新帖子提醒应带管理后台入口');
   console.log('Email service tests passed');
 }
 

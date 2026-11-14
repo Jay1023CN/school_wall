@@ -34,10 +34,10 @@ assert(bootStyle.includes('.feed-state'), '帖子加载/错误状态必须有内
 assert(bootStyle.includes('.feed-state-retry'), '帖子失败重试按钮必须有内联样式');
 assert(bootStyle.includes('overscroll-behavior-y: auto'), '首页必须保留移动端原生纵向滚动');
 ['style', 'campus-ui-polish', 'responsive', 'mobile-fix', 'performance'].forEach((name) => {
-  const link = frontendHome.match(new RegExp('<link[^>]*href="/css/' + name + '\\.css(?:\\?v=\\d+)?"[^>]*>'));
+  const link = frontendHome.match(new RegExp('<link[^>]*href="/css/' + name + '\\.css(?:\\?v=[0-9a-f]+)?"[^>]*>'));
   assert(link && !link[0].includes('media="print"'), '关键布局样式不得延迟启用：' + name);
 });
-assert(/href="\/js\/home\.js\?v=\d+" as="script" fetchpriority="high"/.test(frontendHome), '首页正文脚本应提前下载');
+assert(/href="\/js\/home\.js\?v=[0-9a-f]+" as="script" fetchpriority="high"/.test(frontendHome), '首页正文脚本应提前下载');
 assert(read('frontend/css/style.css').includes('body.post-detail-page .main-content {\n  width: 100%;\n  max-width: 1120px;'), '详情页基础布局必须以桌面宽度为默认结构');
 
 assert(frontendHome.includes('class="teacher-theme-hero" aria-label="教师节主题寄语" hidden') && frontendHome.includes('class="teacher-theme-note"'), '教师节主题节点必须保留且默认隐藏');

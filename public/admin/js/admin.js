@@ -90,6 +90,7 @@
             const token = getToken();
             const headers = {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 ...options.headers
             };
             if (token) {
@@ -122,7 +123,21 @@
                     showToast('无操作权限', 'error');
                     return null;
                 }
-                return res;
+                const contentType = res.headers.get('content-type') || '';
+                if (contentType.toLowerCase().includes('application/json')) return res;
+
+                let message = '接口返回格式错误，请刷新重试';
+                try {
+                    const body = await res.clone().text();
+                    if (/^\s*</.test(body)) message = '接口返回了网页校验内容，请刷新重试';
+                } catch (_) {}
+                return new Response(JSON.stringify({
+                    code: res.status || 502,
+                    message: message
+                }), {
+                    status: res.status || 502,
+                    headers: { 'Content-Type': 'application/json' }
+                });
             } catch (err) {
                 showToast(err && err.name === 'AbortError' ? '请求超时，请重试' : '网络错误，请重试', 'error');
                 return null;
@@ -219,6 +234,14 @@
         }
 
         window.showToast = showToast;
+
+        const adminOperationsPanel = window.createAdminOperationsPanel({
+            authFetch,
+            showToast
+        });
+        const { loadDeploymentStatus, loadAdminReleaseNotes } = adminOperationsPanel;
+        window.loadDeploymentStatus = loadDeploymentStatus;
+        window.loadAdminReleaseNotes = loadAdminReleaseNotes;
 
         window.withLoading = async function(btn, fn) {
             if (btn.classList.contains('btn-loading')) return;
@@ -443,6 +466,7 @@
 
             document.getElementById('topbar-avatar').src = user.avatar || '/images/default-avatar.png';
             document.getElementById('topbar-username').textContent = user.nickname || user.username;
+            document.getElementById('overview-welcome').textContent = '欢迎回来，' + (user.nickname || user.username) + '！今天也把校园里的小事照顾好。';
             document.getElementById('dropdown-avatar').src = user.avatar || '/images/default-avatar.png';
             document.getElementById('dropdown-name').textContent = user.nickname || user.username;
             document.getElementById('dropdown-role').textContent = user.roleName || ROLE_NAMES[user.role] || '管理员';
@@ -453,7 +477,9 @@
         }
 
         function applyMenuPermissions() {
-            const menuLinks = document.querySelectorAll('.sidebar-link[data-permission], .sidebar-link[data-super-admin-only]');
+            const menuSections = Array.from(document.querySelectorAll('#sidebar-nav .nav-section'));
+            menuSections.forEach(section => { section.hidden = false; });
+            const menuLinks = document.querySelectorAll('.sidebar-link[data-permission], .sidebar-link[data-super-admin-only], #panel-overview [data-permission]');
             menuLinks.forEach(link => {
                 const perm = link.dataset.permission;
                 const superAdminOnly = link.dataset.superAdminOnly === 'true';
@@ -465,6 +491,9 @@
                 } else {
                     link.style.display = 'none';
                 }
+            });
+            menuSections.reverse().forEach(section => {
+                section.hidden = !Array.from(section.querySelectorAll('.sidebar-link')).some(link => link.style.display !== 'none');
             });
         }
 
@@ -484,7 +513,6 @@
             postviews: '浏览记录',
             settings: '系统设置',
             wechattest: '微信测试',
-            messages: '私信管理',
             stories: '连载小说',
             trash: '回收站',
             email: '邮件群发'
@@ -508,6 +536,7 @@
             const activePanel = document.getElementById('panel-' + panelName);
             if (activePanel) activePanel.classList.add('active');
             panelTitle.textContent = panelTitles[panelName] || '';
+            document.getElementById('overview-welcome').hidden = panelName !== 'overview';
 
             closeSidebar();
 
@@ -532,6 +561,8 @@
         const sidebar = document.getElementById('admin-sidebar');
         const sidebarOverlay = document.getElementById('sidebar-overlay');
         const mobileToggle = document.getElementById('admin-mobile-toggle');
+        const sidebarClose = document.getElementById('sidebar-close-btn');
+        const drawerMain = document.querySelector('.admin-main');
 
         function isMobileDrawerViewport() {
             return window.matchMedia('(max-width: 768px)').matches;
@@ -539,24 +570,46 @@
 
         function openSidebar() {
             if (!isMobileDrawerViewport()) return;
+            sidebar.inert = false;
             sidebar.classList.add('sidebar-open');
             sidebarOverlay.classList.add('show');
             mobileToggle.setAttribute('aria-expanded', 'true');
+            document.body.classList.add('admin-drawer-open');
+            drawerMain.inert = true;
+            sidebarClose.focus();
         }
 
         function closeSidebar() {
+            const wasOpen = sidebar.classList.contains('sidebar-open');
             sidebar.classList.remove('sidebar-open');
             sidebarOverlay.classList.remove('show');
             mobileToggle.setAttribute('aria-expanded', 'false');
+            document.body.classList.remove('admin-drawer-open');
+            drawerMain.inert = false;
+            if (wasOpen) {
+                const focusTarget = isMobileDrawerViewport() ? mobileToggle : document.getElementById('sidebar-collapse-btn');
+                focusTarget.focus();
+            }
+            sidebar.inert = isMobileDrawerViewport();
         }
 
         mobileToggle.addEventListener('click', openSidebar);
         sidebarOverlay.addEventListener('click', closeSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        sidebar.inert = isMobileDrawerViewport();
         window.addEventListener('resize', function() {
             if (!isMobileDrawerViewport()) closeSidebar();
+            else sidebar.inert = !sidebar.classList.contains('sidebar-open');
         });
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') closeSidebar();
+            if (event.key === 'Tab' && sidebar.classList.contains('sidebar-open') && isMobileDrawerViewport()) {
+                const stops = Array.from(sidebar.querySelectorAll('a[href],button:not([disabled])')).filter(el => el.getClientRects().length);
+                const first = stops[0];
+                const last = stops[stops.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
         });
 
         const sidebarCollapseBtn = document.getElementById('sidebar-collapse-btn');
@@ -565,10 +618,17 @@
         let sidebarCollapsed = false;
 
         sidebarCollapseBtn.addEventListener('click', function() {
+            if (isMobileDrawerViewport()) return;
             sidebarCollapsed = !sidebarCollapsed;
             adminSidebar.classList.toggle('sidebar-collapsed', sidebarCollapsed);
             adminMain.classList.toggle('main-expanded', sidebarCollapsed);
-            this.style.transform = sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+            this.setAttribute('aria-expanded', String(!sidebarCollapsed));
+            this.title = sidebarCollapsed ? '展开菜单' : '收起菜单';
+            this.setAttribute('aria-label', this.title);
+        });
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            const label = link.querySelector('.link-text');
+            if (label) link.title = label.textContent.trim();
         });
 
         const topbarUser = document.getElementById('topbar-user');
@@ -604,24 +664,82 @@
         });
 
         const searchInput = document.getElementById('topbar-search-input');
-        searchInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                const query = this.value.trim().toLowerCase();
-                if (!query) return;
-                const menuItems = document.querySelectorAll('.sidebar-link[data-panel]');
-                for (const item of menuItems) {
-                    const text = item.querySelector('.link-text').textContent.toLowerCase();
-                    if (text.includes(query)) {
-                        const panel = item.dataset.panel;
-                        if (item.style.display !== 'none') {
-                            switchPanel(panel);
-                            this.value = '';
-                            this.blur();
-                            break;
-                        }
-                    }
-                }
+        const searchPopup = document.getElementById('topbar-search-popup');
+        const searchResults = document.getElementById('topbar-search-results');
+        const searchEmpty = document.getElementById('topbar-search-empty');
+        let searchMatches = [];
+        let searchActive = -1;
+        function closeFunctionSearch() {
+            searchPopup.hidden = true;
+            searchInput.setAttribute('aria-expanded', 'false');
+            searchInput.removeAttribute('aria-activedescendant');
+            searchActive = -1;
+        }
+        function selectSearchResult(index) {
+            searchActive = index;
+            Array.from(searchResults.children).forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+            const option = searchResults.children[index];
+            if (option) {
+                searchInput.setAttribute('aria-activedescendant', option.id);
+                option.scrollIntoView({ block: 'nearest' });
             }
+        }
+        function openSearchResult(index) {
+            const link = searchMatches[index];
+            if (!link) return;
+            closeFunctionSearch();
+            searchInput.value = '';
+            searchInput.blur();
+            link.click();
+        }
+        function renderFunctionSearch() {
+            const query = searchInput.value.trim().toLowerCase();
+            if (!query) { closeFunctionSearch(); return; }
+            searchMatches = Array.from(document.querySelectorAll('#sidebar-nav .sidebar-link')).filter(link => {
+                if (!currentUser || link.style.display === 'none') return false;
+                if (link.dataset.superAdminOnly === 'true' && currentUser.role !== 'super_admin') return false;
+                if (link.dataset.permission && !hasPermission(link.dataset.permission)) return false;
+                const label = link.querySelector('.link-text')?.textContent.toLowerCase() || '';
+                return query.split(/\s+/).every(word => label.includes(word));
+            });
+            searchResults.replaceChildren();
+            searchMatches.forEach((link, index) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.tabIndex = -1;
+                option.id = 'function-search-option-' + index;
+                option.setAttribute('role', 'option');
+                option.textContent = link.querySelector('.link-text').textContent;
+                option.addEventListener('click', () => openSearchResult(index));
+                searchResults.appendChild(option);
+            });
+            searchEmpty.hidden = searchMatches.length > 0;
+            searchPopup.hidden = false;
+            searchInput.setAttribute('aria-expanded', 'true');
+            searchInput.removeAttribute('aria-activedescendant');
+            searchActive = -1;
+            if (searchMatches.length) selectSearchResult(0);
+        }
+        searchInput.addEventListener('input', renderFunctionSearch);
+        searchInput.addEventListener('focus', renderFunctionSearch);
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Escape') { closeFunctionSearch(); return; }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (searchPopup.hidden) renderFunctionSearch();
+                if (searchMatches.length) selectSearchResult((searchActive + (e.key === 'ArrowDown' ? 1 : -1) + searchMatches.length) % searchMatches.length);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (searchPopup.hidden) renderFunctionSearch();
+                openSearchResult(searchActive);
+            }
+        });
+        searchInput.closest('.topbar-search').addEventListener('focusout', function(e) {
+            if (!this.contains(e.relatedTarget)) closeFunctionSearch();
+        });
+        document.addEventListener('pointerdown', function(e) {
+            if (!searchInput.closest('.topbar-search').contains(e.target)) closeFunctionSearch();
         });
 
         function updateBellBadge() {
@@ -649,10 +767,12 @@
             bellBtn.addEventListener('click', function() {
                 const postsBadge = document.getElementById('badge-pending-posts');
                 const songsBadge = document.getElementById('badge-pending-songs');
+                const feedbacksBadge = document.getElementById('badge-pending-feedbacks');
 
                 const hasPendingPosts = postsBadge && postsBadge.style.display !== 'none' && parseInt(postsBadge.textContent) > 0;
                 const hasPendingSongs = songsBadge && songsBadge.style.display !== 'none' && parseInt(songsBadge.textContent) > 0;
 
+                const hasPendingFeedbacks = feedbacksBadge && Number(feedbacksBadge.dataset.count || feedbacksBadge.textContent) > 0 && hasPermission('feedbacks:manage');
                 if (hasPendingPosts) {
                     switchPanel('posts');
                     setTimeout(() => {
@@ -673,6 +793,10 @@
                             console.error('❌ 找不到待审核按钮');
                         }
                     }, 300);
+                } else if (hasPendingFeedbacks) {
+                    switchPanel('feedbacks');
+                    const pendingFilter = document.querySelector('#panel-feedbacks [data-status="pending"]');
+                    if (pendingFilter) pendingFilter.click();
                 } else {
                     showToast('暂无新通知', 'info');
                 }
@@ -728,18 +852,17 @@
                 case 'notices': loadNotices(); break;
                 case 'trash': loadTrash(); break;
                 case 'feedbacks': loadFeedbacks(); break;
-                case 'postviews': loadPostViews(); break;
+                case 'postviews': loadPostViews(); loadViewRetention(); break;
                 case 'settings': loadSettings(); break;
                 case 'email': loadEmailPanel(); break;
                 case 'wechattest': loadWechatTest(); break;
-                case 'messages': loadAdminMessages(); break;
                 case 'stories': loadStories().then(function() { loadPromptConfig(); }); break;
             }
         }
 
         async function loadOverview() {
             const statsRequest = authFetch('/api/admin/stats').then(res => res.json()).then(json => {
-                if (json.code !== 200) return;
+                if (json.code !== 200) throw new Error('stats unavailable');
                 const d = json.data;
                 document.getElementById('stat-total-users').textContent = d.totalUsers;
                 document.getElementById('stat-total-posts').textContent = d.totalPosts;
@@ -751,36 +874,55 @@
                 updateBadge('badge-pending-songs', d.pendingSongs);
                 updateBellBadge();
             }).catch(() => {
+                document.querySelectorAll('#panel-overview .stat-value').forEach(el => { el.textContent = '—'; });
                 showToast('加载统计数据失败', 'error');
             });
 
-            const postsRequest = (hasPermission('posts:review') ? authFetch('/api/admin/posts?status=pending&limit=5') : Promise.resolve(null)).then(res => res ? res.json() : null).then(json => {
-                if (!json || json.code !== 200) return;
-                const container = document.getElementById('overview-pending-posts');
-                if (json.data.posts.length > 0) {
-                    container.innerHTML = json.data.posts.map((p, i) => `
+            const mpPostsSection = document.getElementById('overview-mp-posts-section');
+            const mpPostsContainer = document.getElementById('overview-mp-posts');
+            const canOpenMpDraft = currentUser && currentUser.role === 'super_admin';
+            if (mpPostsSection) mpPostsSection.hidden = !canOpenMpDraft;
+            const mpPostsRequest = canOpenMpDraft
+                ? authFetch('/api/mp/hot-posts?hours=24&limit=5&excludeSynced=1').then(res => res.json()).then(json => {
+                    if (!mpPostsContainer) return;
+                    if (!json || json.code !== 200 || !Array.isArray(json.data)) {
+                        throw new Error(json && json.message ? json.message : '获取公众号候选帖子失败');
+                    }
+                    if (json.data.length > 0) {
+                        mpPostsContainer.innerHTML = json.data.map((p, i) => {
+                            const postId = Number(p.id);
+                            const postTitle = escapeHtml(p.title || '无标题');
+                            return `
                         <div class="overview-list-item">
                             <span class="item-index">${i + 1}</span>
                             <div class="item-content">
-                                <div class="item-title">${escapeHtml(p.title || '无标题')}</div>
-                                <div class="item-meta">${escapeHtml(p.nickname || p.username || '匿名')} · ${formatTime(p.created_at)}</div>
+                                <div class="item-title">${postTitle}</div>
+                                <div class="item-meta">${escapeHtml(p.author || '匿名同学')} · ${formatTime(p.created_at)}</div>
                             </div>
                             <div class="item-actions">
-                                <button class="btn btn-sm btn-primary" data-admin-action="admin-action" data-action-name="approvePost" data-id="${p.id}">通过</button>
-                                <button class="btn btn-sm btn-ghost" style="color: #DC2626;" data-admin-action="admin-action" data-action-name="rejectPost" data-id="${p.id}">拒绝</button>
+                                <a class="btn btn-sm btn-primary" href="/admin/mp-draft.html?postIds=${encodeURIComponent(postId)}" aria-label="将帖子：${postTitle}，带入公众号推送">带入推送</a>
                             </div>
                         </div>
-                    `).join('');
-                } else {
-                    container.innerHTML = '<div class="admin-empty"><span class="empty-emoji">🎉</span><span>暂无待审核帖子</span></div>';
-                }
-            }).catch(() => {});
+                    `;
+                        }).join('');
+                    } else {
+                        mpPostsContainer.innerHTML = AdminOverview.empty('mp-posts');
+                    }
+                }).catch(() => {
+                    if (mpPostsContainer) {
+                        mpPostsContainer.innerHTML = '<div class="admin-empty"><span class="empty-emoji">⚠️</span><span>公众号候选帖子暂时无法加载</span></div>';
+                    }
+                })
+                : Promise.resolve(null);
 
-            const songsRequest = (hasPermission('songs:review') ? authFetch('/api/admin/songs?status=pending&limit=50') : Promise.resolve(null)).then(res => res ? res.json() : null).then(json => {
-                if (!json || json.code !== 200) return;
+            const songsRequest = (hasPermission('songs:review') ? authFetch('/api/admin/songs?status=pending&limit=5') : Promise.resolve(null)).then(res => res ? res.json() : null).then(json => {
+                if (!json) return;
+                if (json.code !== 200) throw new Error('pending unavailable');
                 const container = document.getElementById('overview-pending-songs');
-                if (json.data.songs.length > 0) {
-                    container.innerHTML = json.data.songs.map((s, i) => `
+                const songs = Array.isArray(json.data && json.data.songs) ? json.data.songs.slice(0, 5) : [];
+                const total = Math.max(songs.length, Number(json.data && json.data.total) || 0);
+                if (songs.length > 0) {
+                    container.innerHTML = songs.map((s, i) => `
                         <div class="overview-list-item">
                             <span class="item-index">${i + 1}</span>
                             <div class="item-content">
@@ -793,12 +935,19 @@
                             </div>
                         </div>
                     `).join('');
+                    if (total > songs.length) {
+                        container.insertAdjacentHTML('beforeend', '<div class="overview-list-more">仅显示前 ' + songs.length + ' 首，剩余 ' + (total - songs.length) + ' 首请点击“查看更多”</div>');
+                    }
                 } else {
-                    container.innerHTML = '<div class="admin-empty"><span class="empty-emoji">🎉</span><span>暂无待审核点歌</span></div>';
+                    container.innerHTML = AdminOverview.empty('songs');
                 }
-            }).catch(() => {});
+            }).catch(() => { document.getElementById('overview-pending-songs').innerHTML = AdminOverview.error('songs'); });
 
-            await Promise.allSettled([statsRequest, postsRequest, songsRequest]);
+            const trendsRequest = authFetch('/api/admin/stats/trends').then(res => res.json()).then(json => {
+                if (json.code !== 200) throw new Error('trends unavailable');
+                AdminOverview.renderTrends(json.data);
+            }).catch(() => AdminOverview.trendsError());
+            await Promise.allSettled([statsRequest, mpPostsRequest, songsRequest, trendsRequest]);
         }
 
         function updateBadge(id, count) {
@@ -888,7 +1037,7 @@
                     <td><input type="checkbox" class="post-checkbox" value="${p.id}" data-admin-action="update-post-batch" style="accent-color:#FF6B9D;cursor:pointer;"></td>
                     <td data-label="ID">${Number(p.id) || ''}</td>
                     <td data-label="标题" style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.title || '无标题')}</td>
-                    <td data-label="作者">${escapeHtml(p.nickname || p.username || '匿名')}</td>
+                    <td data-label="作者"><span class="post-author-name">${escapeHtml(p.nickname || p.username || '匿名')}</span></td>
                     <td data-label="分类"><span class="tag tag-default">${categoryName(p.category)}</span></td>
                     <td data-label="状态">${statusBadge(p.status)}</td>
                     <td data-label="时间" style="white-space: nowrap; font-size: 0.8rem; color: var(--text-light);">${formatTime(p.created_at)}${p.ip_region ? '<br><span style="color:var(--text-secondary);font-size:0.75rem;">📍 ' + escapeHtml(p.ip_region) + '</span>' : ''}</td>
@@ -933,6 +1082,13 @@
             var ids = Array.from(document.querySelectorAll('.post-checkbox:checked')).map(cb => parseInt(cb.value));
             if (ids.length === 0) { showToast('请先选择帖子', 'warning'); return; }
             if (!confirm('确定' + (status === 'approved' ? '通过' : '拒绝') + '选中的 ' + ids.length + ' 条帖子？')) return;
+            var reason = '';
+            if (status === 'rejected') {
+                reason = prompt('请说明这批帖子未通过的原因：');
+                if (reason === null) return;
+                reason = reason.trim().slice(0, 500);
+                if (!reason) { showToast('请填写未通过原因', 'warning'); return; }
+            }
             var btn = document.getElementById(status === 'approved' ? 'post-batch-approve-btn' : 'post-batch-reject-btn');
             if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
             try {
@@ -940,12 +1096,13 @@
                 var res = await fetch('/api/admin/posts/batch-status', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-                    body: JSON.stringify({ ids, status })
+                    body: JSON.stringify({ ids, status, reason })
                 });
                 var json = await res.json();
                 if (json.code === 200) {
                     showToast(json.message, 'success');
                     loadPosts();
+                    window.refreshSidebarBadgesNow();
                 } else {
                     showToast('操作失败: ' + json.message, 'error');
                 }
@@ -2769,6 +2926,13 @@
         window.adminAction = async function(action, id, extra) {
             let url, options;
 
+            if (action === 'rejectPost') {
+                extra = prompt('请说明未通过的原因，方便作者修改：');
+                if (extra === null) return;
+                extra = extra.trim().slice(0, 500);
+                if (!extra) { showToast('请填写未通过原因', 'warning'); return; }
+            }
+
             if (action === 'rejectSong') {
                 extra = await chooseSongRejectReason();
                 if (extra === null) return;
@@ -2781,7 +2945,7 @@
                     break;
                 case 'rejectPost':
                     url = '/api/admin/posts/' + id + '/status';
-                    options = { method: 'PUT', body: JSON.stringify({ status: 'rejected' }) };
+                    options = { method: 'PUT', body: JSON.stringify({ status: 'rejected', reason: extra }) };
                     break;
                 case 'deletePost':
                     url = '/api/admin/posts/' + id;
@@ -3957,6 +4121,113 @@
 
         let postviewsPage = 1;
         let postviewsPostId = null;
+        let retentionSaved = null;
+        let retentionBusy = false;
+        const retentionForm = document.getElementById('postviews-retention');
+        const retentionEnabled = document.getElementById('retention-enabled');
+        const retentionDays = document.getElementById('retention-days');
+        const retentionSave = document.getElementById('retention-save');
+        const retentionStatus = document.getElementById('retention-status');
+        const retentionRetry = document.getElementById('retention-retry');
+
+        function retentionDirty() {
+            return retentionSaved && (retentionSaved.valid === false || retentionEnabled.checked !== retentionSaved.enabled || Number(retentionDays.value) !== retentionSaved.days);
+        }
+
+        function updateRetentionControls() {
+            const ready = Boolean(retentionSaved) && !retentionBusy;
+            retentionForm.setAttribute('aria-busy', String(retentionBusy));
+            retentionEnabled.disabled = !ready;
+            document.getElementById('retention-fields').disabled = !ready;
+            retentionDays.disabled = !ready || !retentionEnabled.checked;
+            retentionSave.disabled = !ready || !retentionDirty();
+            retentionSave.textContent = retentionBusy ? '处理中…' : '保存设置';
+            retentionForm.classList.toggle('is-enabled', Boolean(retentionSaved && retentionEnabled.checked));
+            retentionForm.classList.toggle('is-dirty', Boolean(retentionDirty()));
+        }
+
+        function showRetentionStatus(message, failed) {
+            retentionStatus.textContent = message;
+            retentionForm.classList.toggle('has-error', Boolean(failed));
+        }
+
+        function applyViewRetention(data) {
+            if (!data || typeof data.enabled !== 'boolean' || !Number.isInteger(data.days) || data.days < 1 || data.days > 36500) {
+                throw new Error('设置数据不完整，请重新读取');
+            }
+            retentionSaved = { enabled: data.enabled, days: data.days, valid: data.valid !== false };
+            retentionEnabled.checked = data.enabled;
+            retentionDays.value = data.days;
+            document.getElementById('retention-summary').textContent = data.enabled
+                ? '已开启 · 自动清理 ' + data.days + ' 天前的记录'
+                : '已关闭 · 浏览记录将持续保留';
+        }
+
+        async function loadViewRetention() {
+            // Switching panels must not overwrite an unsaved edit or race a save.
+            if (!retentionForm || retentionBusy || retentionDirty()) return;
+            retentionBusy = true;
+            retentionRetry.hidden = true;
+            showRetentionStatus('正在读取设置…');
+            updateRetentionControls();
+            try {
+                const res = await authFetch('/api/admin/post-views/retention');
+                if (!res) throw new Error('设置读取失败，请重试');
+                const json = await res.json();
+                if (json.code !== 200) throw new Error(json.message || '设置读取失败，请重试');
+                applyViewRetention(json.data);
+                showRetentionStatus(json.data.valid === false ? '原设置异常，自动清理已暂停。请确认天数和开关后重新保存。' : '修改后需保存；保存不会立即清理记录。', json.data.valid === false);
+            } catch (error) {
+                retentionSaved = null;
+                document.getElementById('retention-summary').textContent = '暂时无法读取当前设置';
+                showRetentionStatus(error.message || '设置读取失败，请重试', true);
+                retentionRetry.hidden = false;
+            } finally {
+                retentionBusy = false;
+                updateRetentionControls();
+            }
+        }
+
+        if (retentionForm) {
+            retentionForm.addEventListener('input', function() {
+                showRetentionStatus(retentionDirty() ? '有修改尚未保存' : '设置未改变');
+                updateRetentionControls();
+            });
+            retentionRetry.addEventListener('click', loadViewRetention);
+            retentionForm.addEventListener('submit', async function(event) {
+                event.preventDefault();
+                if (retentionBusy || !retentionSaved || !retentionDirty()) return;
+                const inputDays = Number(retentionDays.value);
+                const validDays = Number.isInteger(inputDays) && inputDays >= 1 && inputDays <= 36500;
+                const days = retentionEnabled.checked || validDays ? inputDays : retentionSaved.days;
+                if (!Number.isInteger(days) || days < 1 || days > 36500) {
+                    showRetentionStatus('请输入 1 到 36500 之间的整数天数', true);
+                    retentionDays.focus();
+                    return;
+                }
+                retentionBusy = true;
+                showRetentionStatus('正在保存…');
+                updateRetentionControls();
+                try {
+                    const res = await authFetch('/api/admin/post-views/retention', {
+                        method: 'PUT', body: JSON.stringify({ enabled: retentionEnabled.checked, days: days })
+                    });
+                    if (!res) throw new Error('未确认保存成功，请重试');
+                    const json = await res.json();
+                    if (json.code !== 200) throw new Error(json.message || '保存失败，请重试');
+                    applyViewRetention(json.data);
+                    showRetentionStatus(retentionSaved.enabled ? '已保存，下次自动清理时生效。' : '已保存，自动清理已关闭。');
+                } catch (error) {
+                    showRetentionStatus(error.message || '未确认保存成功，请重试', true);
+                } finally {
+                    retentionBusy = false;
+                    updateRetentionControls();
+                }
+            });
+            document.getElementById('postviews-search').addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); postviewsPage = 1; loadPostViews(); }
+            });
+        }
 
         async function loadPostViews(postId) {
             try {
@@ -4050,7 +4321,7 @@
         }
 
         window.clearOldPostViews = async function clearOldPostViews() {
-            const days = prompt('要清空多少天前的浏览记录？', '30');
+            const days = prompt('要清理多少天前的浏览记录？', String(retentionSaved ? retentionSaved.days : 30));
             if (days === null) return;
             const daysNum = Number(days.trim());
             if (!/^\d+$/.test(days.trim()) || daysNum < 1 || daysNum > 36500) {
@@ -4058,11 +4329,14 @@
                 return;
             }
 
+            if (!confirm('确认清理 ' + daysNum + ' 天前的浏览明细？帖子和累计浏览量不受影响，删除的明细无法恢复。')) return;
             try {
                 const res = await authFetch('/api/admin/post-views/old?days=' + daysNum, { method: 'DELETE' });
+                if (!res) return;
                 const json = await res.json();
                 if (json.code === 200) {
                     showToast(`已清空 ${json.data.deleted} 条记录`, 'success');
+                    postviewsPage = 1;
                     loadPostViews();
                 } else {
                     showToast(json.message || '操作失败', 'error');
@@ -4078,9 +4352,11 @@
 
             try {
                 const res = await authFetch('/api/admin/post-views/all', { method: 'DELETE' });
+                if (!res) return;
                 const json = await res.json();
                 if (json.code === 200) {
                     showToast('已清空所有浏览记录', 'success');
+                    postviewsPage = 1;
                     loadPostViews();
                 } else {
                     showToast(json.message || '操作失败', 'error');
@@ -4336,6 +4612,7 @@
                     showToast(json.message || '回复成功', 'success');
                     closeFeedbackModal();
                     loadFeedbacks();
+                    window.refreshSidebarBadgesNow();
                 } else {
                     showToast(json.message || '回复失败', 'error');
                 }
@@ -4494,147 +4771,6 @@
                 }
             } catch (err) {
                 showToast('加载系统设置失败', 'error');
-            }
-        }
-
-        async function loadDeploymentStatus(showFeedback) {
-            const stateEl = document.getElementById('deployment-state');
-            const revisionEl = document.getElementById('deployment-revision');
-            const detailEl = document.getElementById('deployment-version-detail');
-            const refreshBtn = document.getElementById('deployment-refresh-btn');
-            if (!stateEl || !revisionEl || !detailEl) return;
-            if (refreshBtn) refreshBtn.disabled = true;
-            stateEl.textContent = '读取中';
-            stateEl.className = 'tag tag-default';
-            try {
-                const response = await authFetch('/api/admin/deployment-status?ts=' + Date.now());
-                if (!response) throw new Error('请求失败');
-                const json = await response.json();
-                if (json.code !== 200) throw new Error(json.message || '读取失败');
-                const data = json.data || {};
-                const stateMap = {
-                    starting: { text: '准备部署', className: 'tag tag-blue' },
-                    success: { text: '部署成功', className: 'tag tag-green' },
-                    running: { text: '部署中', className: 'tag tag-blue' },
-                    failed: { text: '部署失败', className: 'tag tag-red' },
-                    unknown: { text: '暂无记录', className: 'tag tag-default' }
-                };
-                const display = stateMap[data.state] || stateMap.unknown;
-                stateEl.textContent = display.text;
-                stateEl.className = display.className;
-                revisionEl.textContent = data.revision ? data.revision.slice(0, 12) : '--';
-                revisionEl.title = data.revision || '';
-                let updatedText = '暂无部署时间';
-                if (data.updatedAt) {
-                    const parsed = new Date(data.updatedAt);
-                    if (!Number.isNaN(parsed.getTime())) updatedText = parsed.toLocaleString('zh-CN', { hour12: false });
-                }
-                detailEl.textContent = '应用版本 ' + (data.appVersion || '--') + ' · 最近更新 ' + updatedText + (data.exitCode === null || data.exitCode === undefined ? '' : ' · 退出码 ' + data.exitCode);
-                if (showFeedback) showToast('部署状态已刷新', 'success');
-            } catch (error) {
-                stateEl.textContent = '读取失败';
-                stateEl.className = 'tag tag-red';
-                revisionEl.textContent = '--';
-                detailEl.textContent = error.message || '部署状态读取失败';
-                if (showFeedback) showToast('部署状态读取失败', 'error');
-            } finally {
-                if (refreshBtn) refreshBtn.disabled = false;
-            }
-        }
-
-        function formatAdminReleaseDate(value) {
-            var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
-            if (!match) return '';
-            return Number(match[2]) + '月' + Number(match[3]) + '日';
-        }
-
-        function renderAdminReleaseNotes(notes) {
-            var container = document.getElementById('admin-release-notes');
-            if (!container) return;
-            container.textContent = '';
-
-            if (!notes.length) {
-                var empty = document.createElement('div');
-                empty.className = 'admin-release-notes-empty';
-                empty.textContent = '暂时还没有更新记录。';
-                container.appendChild(empty);
-                return;
-            }
-
-            function createAdminReleaseNote(note) {
-                var item = document.createElement('article');
-                item.className = 'admin-release-note';
-
-                var header = document.createElement('div');
-                header.className = 'admin-release-note-header';
-                var title = document.createElement('h3');
-                title.className = 'admin-release-note-title';
-                title.textContent = note.title;
-                var date = document.createElement('time');
-                date.className = 'admin-release-note-date';
-                date.dateTime = note.published_at;
-                date.textContent = formatAdminReleaseDate(note.published_at);
-                header.appendChild(title);
-                header.appendChild(date);
-
-                var summary = document.createElement('p');
-                summary.className = 'admin-release-note-summary';
-                summary.textContent = note.summary;
-
-                var changes = document.createElement('ul');
-                changes.className = 'admin-release-note-changes';
-                note.changes.forEach(function(change) {
-                    var changeItem = document.createElement('li');
-                    changeItem.textContent = change;
-                    changes.appendChild(changeItem);
-                });
-
-                item.appendChild(header);
-                item.appendChild(summary);
-                item.appendChild(changes);
-                return item;
-            }
-
-            container.appendChild(createAdminReleaseNote(notes[0]));
-            if (notes.length > 1) {
-                var older = document.createElement('details');
-                older.className = 'admin-release-notes-more';
-                var olderSummary = document.createElement('summary');
-                olderSummary.textContent = '查看更早的 ' + (notes.length - 1) + ' 条更新';
-                older.appendChild(olderSummary);
-                notes.slice(1).forEach(function(note) {
-                    older.appendChild(createAdminReleaseNote(note));
-                });
-                container.appendChild(older);
-            }
-        }
-
-        async function loadAdminReleaseNotes(showFeedback) {
-            var container = document.getElementById('admin-release-notes');
-            var refreshBtn = document.getElementById('admin-release-notes-refresh-btn');
-            if (!container) return;
-            if (refreshBtn) refreshBtn.disabled = true;
-            try {
-                var response = await authFetch('/api/admin/release-notes?ts=' + Date.now());
-                if (!response) throw new Error('请求失败');
-                var json = await response.json();
-                if (json.code !== 200) throw new Error(json.message || '读取失败');
-                var notes = json.data && Array.isArray(json.data.notes)
-                    ? json.data.notes.filter(function(note) {
-                        return note && typeof note.title === 'string' && typeof note.summary === 'string' && Array.isArray(note.changes);
-                    })
-                    : [];
-                renderAdminReleaseNotes(notes);
-                if (showFeedback) showToast('更新记录已刷新', 'success');
-            } catch (error) {
-                container.textContent = '';
-                var message = document.createElement('div');
-                message.className = 'admin-release-notes-empty';
-                message.textContent = error.message || '更新记录读取失败';
-                container.appendChild(message);
-                if (showFeedback) showToast('更新记录读取失败', 'error');
-            } finally {
-                if (refreshBtn) refreshBtn.disabled = false;
             }
         }
 
@@ -5184,117 +5320,6 @@
             btn.textContent = '✉️ 测试推送';
         }
 
-        async function loadAdminMessages() {
-            document.getElementById('msg-conversation-list').style.display = 'block';
-            document.getElementById('msg-detail-view').style.display = 'none';
-            var tbody = document.getElementById('msg-conv-tbody');
-            if (!tbody) return;
-            tbody.innerHTML = '<tr><td colspan="8"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>';
-            try {
-                var resp = await authFetch('/api/admin/messages');
-                if (!resp) return;
-                var json = await resp.json();
-                if (json.code !== 200) { tbody.innerHTML = '<tr><td colspan="8"><div class="admin-empty"><span class="empty-emoji">😢</span>加载失败</div></td></tr>'; return; }
-                var convs = json.data.conversations;
-                var messageCount = convs.reduce(function(total, conv) { return total + (Number(conv.total_msgs) || 0); }, 0);
-                document.getElementById('msg-count').textContent = convs.length;
-                document.getElementById('msg-message-count').textContent = messageCount;
-                document.getElementById('msg-list-summary').textContent = '共 ' + convs.length + ' 个会话';
-                if (!convs.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="admin-empty"><span class="empty-emoji">💬</span>暂无私信记录</div></td></tr>'; return; }
-                tbody.innerHTML = convs.map(function(c) {
-                    var cleared = '';
-                    if (c.user1_cleared_at) cleared += '<span class="cleared-badge">' + escapeHtml(c.u1_name || c.u1_username || '用户') + ' 已清空</span> ';
-                    if (c.user2_cleared_at) cleared += '<span class="cleared-badge">' + escapeHtml(c.u2_name || c.u2_username || '用户') + ' 已清空</span> ';
-                    if (!cleared) cleared = '<span style="color:#bbb;font-size:12px;">正常</span>';
-                    return '<tr>' +
-                        '<td>' + c.id + '</td>' +
-                        '<td>' + escapeHtml(c.u1_name || c.u1_username) + '</td>' +
-                        '<td>' + escapeHtml(c.u2_name || c.u2_username) + '</td>' +
-                        '<td class="msg-last-message">' + escapeHtml(c.last_msg || '无') + '</td>' +
-                        '<td>' + c.total_msgs + '</td>' +
-                        '<td>' + c.deleted_msgs + '</td>' +
-                        '<td>' + cleared + '</td>' +
-                        '<td><div class="msg-row-actions"><button class="btn-xs secondary" data-admin-action="view-message-conversation" data-id="' + c.id + '">查看</button>' +
-                        '<button class="btn-xs danger" data-admin-action="purge-message-conversation" data-id="' + c.id + '">清空</button></div></td>' +
-                        '</tr>';
-                }).join('');
-            } catch(e) {
-                tbody.innerHTML = '<tr><td colspan="8"><div class="admin-empty"><span class="empty-emoji">😢</span>加载失败: ' + escapeHtml(e.message) + '</div></td></tr>';
-            }
-        }
-
-        async function viewMsgConversation(convId) {
-            document.getElementById('msg-conversation-list').style.display = 'none';
-            document.getElementById('msg-detail-view').style.display = 'block';
-            var content = document.getElementById('msg-detail-content');
-            content.innerHTML = '<div class="loading-text"><span class="loading-spinner"></span>加载中...</div>';
-            try {
-                var resp = await authFetch('/api/admin/messages/' + convId + '/messages');
-                if (!resp) return;
-                var json = await resp.json();
-                if (json.code !== 200) { content.innerHTML = '<div class="admin-empty"><span class="empty-emoji">😢</span>加载失败</div>'; return; }
-                var msgs = json.data.messages;
-                var conv = json.data.conversation;
-                if (!conv) { content.innerHTML = '<div class="admin-empty"><span class="empty-emoji">😢</span>会话不存在</div>'; return; }
-                var html = '<div class="msg-thread-header"><div><span class="msg-thread-kicker">私信会话</span><strong>💬 ' + escapeHtml(conv.u1_name) + ' ↔ ' + escapeHtml(conv.u2_name) + '</strong></div><span class="msg-thread-count">共 ' + msgs.length + ' 条消息</span></div>';
-                html += '<div class="msg-thread-meta">';
-                if (conv.user1_cleared_at) html += ' &nbsp;|&nbsp; ' + escapeHtml(conv.u1_name) + ' 于 ' + new Date(conv.user1_cleared_at).toLocaleString() + ' 清空';
-                if (conv.user2_cleared_at) html += ' &nbsp;|&nbsp; ' + escapeHtml(conv.u2_name) + ' 于 ' + new Date(conv.user2_cleared_at).toLocaleString() + ' 清空';
-                html += '</div>';
-                msgs.forEach(function(m) {
-                    var isDeleted = !!m.deleted_at;
-                    var deletedClass = isDeleted ? 'deleted-msg' : '';
-                    html += '<div class="msg-item ' + deletedClass + '">';
-                    html += '<div class="msg-message-meta">';
-                    html += '<strong>' + escapeHtml(m.sender_name || m.sender_username || '用户' + m.sender_id) + '</strong>';
-                    html += ' · ' + new Date(m.created_at).toLocaleString();
-                    if (isDeleted) html += ' · <span style="color:#EF4444;">已软删除</span>';
-                    if (m.is_read) html += ' · 已读';
-                    html += '</div>';
-                    html += '<div class="msg-message-main"><div class="msg-bubble-wrap"><div class="msg-bubble ' + (m.sender_id === m.conversation_id ? 'sent' : 'received') + '">' + escapeHtml(m.content) + '</div></div>';
-                    html += '<div class="msg-delete-action"><button class="btn-xs danger" data-admin-action="perm-delete-message" data-id="' + m.id + '">永久删除</button></div></div>';
-                    html += '</div>';
-                });
-                content.innerHTML = html;
-            } catch(e) {
-                content.innerHTML = '<div class="admin-empty"><span class="empty-emoji">😢</span>加载失败: ' + escapeHtml(e.message) + '</div>';
-            }
-        }
-
-        function backToMsgList() {
-            document.getElementById('msg-conversation-list').style.display = 'block';
-            document.getElementById('msg-detail-view').style.display = 'none';
-        }
-
-        async function purgeMsgConversation(convId) {
-            if (!confirm('确定永久删除该会话的所有消息吗？不可恢复！')) return;
-            try {
-                var resp = await authFetch('/api/admin/conversations/' + convId + '/purge', { method: 'POST' });
-                if (!resp) return;
-                var json = await resp.json();
-                if (json.code === 200) { showToast('✅ 已清空', 'success'); loadAdminMessages(); }
-                else showToast(json.message || '失败', 'error');
-            } catch(e) { showToast('失败', 'error'); }
-        }
-
-        async function permDeleteMsg(msgId, btn) {
-            if (!confirm('确定永久删除此消息？不可恢复！')) return;
-            try {
-                var resp = await authFetch('/api/admin/messages/' + msgId, { method: 'DELETE' });
-                if (!resp) return;
-                var json = await resp.json();
-                if (json.code === 200) {
-                    showToast('✅ 已永久删除', 'success');
-                    if (btn) { var row = btn.closest('.msg-item'); if (row) row.classList.add('deleted-msg'); btn.disabled = true; btn.textContent = '已删除'; }
-                } else showToast(resp.message || '失败', 'error');
-            } catch(e) { showToast('失败', 'error'); }
-        }
-
-        window.viewMsgConversation = viewMsgConversation;
-        window.backToMsgList = backToMsgList;
-        window.purgeMsgConversation = purgeMsgConversation;
-        window.permDeleteMsg = permDeleteMsg;
-
         if (checkAuth()) {
             const defaultPanel = ROLE_DEFAULT_PANELS[currentUser.role] || 'overview';
 
@@ -5435,7 +5460,7 @@
                 + '</div>'
                 + '<p class="admin-ban-dialog__hint">如有疑问，请联系管理员申诉</p>'
                 + '<div class="admin-ban-dialog__contact">'
-                + '<span>📧 support@campus.example.com</span>'
+                + '<span>📧 admin@example.com</span>'
                 + '<button data-admin-action="copy-admin-email">📋复制</button>'
                 + '</div>'
                 + '<button class="admin-ban-dialog__close" data-admin-action="close-ban-notice">我知道了</button>'
@@ -5452,6 +5477,8 @@
             var status = target.getAttribute('data-status');
             var modalId = target.getAttribute('data-modal-id');
             switch (action) {
+                case 'overview-open': switchPanel(target.getAttribute('data-panel')); break;
+                case 'overview-retry': loadOverview(); break;
                 case 'admin-action': window.adminAction(status || target.getAttribute('data-action-name'), id); break;
                 case 'admin-action-close-modal':
                     window.adminAction(target.getAttribute('data-action-name'), id);
@@ -5499,7 +5526,6 @@
                 case 'toggle-prompt-config': if (window.togglePromptConfig) window.togglePromptConfig(); break;
                 case 'save-prompt-config': if (window.savePromptConfig) window.savePromptConfig(); break;
                 case 'story-generate-ai': if (window.storyGenerateByAI) window.storyGenerateByAI(); break;
-                case 'back-to-message-list': backToMsgList(); break;
                 case 'empty-trash': emptyTrash(); break;
                 case 'clear-old-postviews': window.clearOldPostViews(); break;
                 case 'clear-all-postviews': window.clearAllPostViews(); break;
@@ -5560,11 +5586,9 @@
                 case 'submit-feedback-reply': window.submitFeedbackReply(id); break;
                 case 'delete-email-log': window.deleteEmailLog(id); break;
                 case 'close-email-preview': var emailPreview = document.getElementById('email-preview-modal'); if (emailPreview) emailPreview.remove(); break;
-                case 'view-message-conversation': window.viewMsgConversation(id); break;
-                case 'purge-message-conversation': window.purgeMsgConversation(id); break;
                 case 'perm-delete-message': window.permDeleteMsg(id, target); break;
                 case 'copy-admin-email':
-                    navigator.clipboard.writeText('support@campus.example.com').then(function () { target.textContent = '✓已复制'; setTimeout(function () { target.textContent = '📋复制'; }, 2000); });
+                    navigator.clipboard.writeText('admin@example.com').then(function () { target.textContent = '✓已复制'; setTimeout(function () { target.textContent = '📋复制'; }, 2000); });
                     break;
                 case 'close-ban-notice': var banNotice = document.getElementById('ban-notice-overlay'); if (banNotice) banNotice.remove(); break;
                 default: return;

@@ -1,6 +1,6 @@
 // 首页自绘图标；SVG 内容来自本地受控符号表。
 function renderHomeIcon(name) {
-  return '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=2026102501#' + name + '"></use></svg>';
+  return '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#' + name + '"></use></svg>';
 }
 
 
@@ -13,9 +13,9 @@ var currentPage = 1;
 var currentCategory = '全部';
 var currentSort = 'latest';
 var currentKeyword = '';
+var currentResolutionOpen = false;
 var isLoading = false;
 var isLiking = false;
-var emptyStateEl = null;
 var skeletonShown = false;
 var pageInitialized = false;
 var totalLoaded = 0;
@@ -24,6 +24,7 @@ var HOME_PAGE_SIZE = 10;
 var loadMoreObserver = null;
 var loadMoreWrapperEl = null;
 var latestFeedRequestId = 0;
+var currentHotSnapshot = null;
 
 function getFeedPayload(data) {
   return data && data.data && typeof data.data === 'object' ? data.data : {};
@@ -86,12 +87,26 @@ function recordPostView(postId) {
 }
 
 var viewObserver = null;
+var viewObserveScrollPending = false;
+function observeNewCardsOnNextScroll() {
+  if (viewObserveScrollPending) return;
+  viewObserveScrollPending = true;
+  window.addEventListener('scroll', function() {
+    viewObserveScrollPending = false;
+    if (!viewObserver) return;
+    document.querySelectorAll('.post-card[data-id]:not([data-view-observed])').forEach(function(card) {
+      card.setAttribute('data-view-observed', 'true');
+      viewObserver.observe(card);
+    });
+  }, { passive: true, once: true });
+}
+
 function initViewObserver() {
+  if (!('IntersectionObserver' in window)) return;
   if (viewObserver) {
     viewObserver.disconnect();
   }
-
-  viewObserver = new IntersectionObserver(function(entries) {
+  var observer = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry) {
       if (entry.isIntersecting) {
         var postCard = entry.target.closest('.post-card[data-id]');
@@ -99,7 +114,7 @@ function initViewObserver() {
           var postId = postCard.dataset.id;
           if (postId) {
             recordPostView(postId);
-            viewObserver.unobserve(entry.target);
+            observer.unobserve(entry.target);
           }
         }
       }
@@ -108,25 +123,18 @@ function initViewObserver() {
     threshold: 0.5,
     rootMargin: '0px 0px -50px 0px'
   });
-
+  viewObserver = observer;
   document.querySelectorAll('.post-card[data-id]').forEach(function(card) {
     viewObserver.observe(card);
   });
+  observeNewCardsOnNextScroll();
 }
 
-window.addEventListener('scroll', function() {
-  if (viewObserver) {
-    document.querySelectorAll('.post-card[data-id]:not([data-view-observed])').forEach(function(card) {
-      card.setAttribute('data-view-observed', 'true');
-      viewObserver.observe(card);
-    });
-  }
-}, { passive: true });
-
-async function loadPosts(append) {
+async function loadPosts(append, hotRetry) {
   if (!hasMore) return false;
 
   if (append && isLoading) return false;
+  if (!append) currentHotSnapshot = null;
 
   var requestId = ++latestFeedRequestId;
   isLoading = true;
@@ -145,6 +153,8 @@ async function loadPosts(append) {
   try {
     var url = '/api/posts?limit=10&offset=' + totalLoaded + '&category=' + encodeURIComponent(currentCategory) + '&sort=' + currentSort;
     if (currentKeyword) url += '&keyword=' + encodeURIComponent(currentKeyword);
+    if (currentResolutionOpen && window.PostResolution.supports(currentCategory)) url += '&resolution=open';
+    if (append && currentSort === 'hot' && currentHotSnapshot) url += '&hot_snapshot=' + encodeURIComponent(currentHotSnapshot);
     var data = await authFetch(url);
 
     if (requestId !== latestFeedRequestId) return false;
@@ -152,8 +162,19 @@ async function loadPosts(append) {
     isLoading = false;
     hideSkeleton();
 
+    if (data && data.code === 409 && data.error === 'hot_snapshot_expired' && currentSort === 'hot' && (hotRetry || 0) < 2) {
+      totalLoaded = 0;
+      hasMore = true;
+      currentHotSnapshot = null;
+      window.setTimeout(function() {
+        if (requestId === latestFeedRequestId) loadPosts(false, (hotRetry || 0) + 1);
+      }, 0);
+      return false;
+    }
+
     if (data && data.code === 200) {
       var payload = getFeedPayload(data);
+      if (currentSort === 'hot') currentHotSnapshot = payload.hot_snapshot || null;
       var posts = Array.isArray(payload.posts) ? payload.posts : [];
 
       if (posts.length === 0) {
@@ -358,7 +379,8 @@ function renderPostCard(post) {
       var cTitles = comment.is_anonymous ? '' : getUserTitlesHtml(comment.author_titles);
       var cClass = !comment.is_anonymous && comment.author_id ? ' user-card-trigger' : '';
       var cAttr = !comment.is_anonymous && comment.author_id ? ' data-user-id="' + comment.author_id + '" style="cursor:pointer;"' : '';
-      commentItems.push('<div class="comment-preview-item"><span class="comment-preview-author' + cClass + '"' + cAttr + '>' + escapeHtml(cAuthor) + cRole + cTitles + '</span><span class="comment-preview-text">' + escapeHtml(comment.content) + '</span></div>');
+      var cBadges = cRole || cTitles ? '<div class="comment-preview-badges' + cClass + '"' + cAttr + '>' + cRole + cTitles + '</div>' : '';
+      commentItems.push('<div class="comment-preview-item"><div class="comment-preview-meta"><span class="comment-preview-author' + cClass + '"' + cAttr + '>' + escapeHtml(cAuthor) + '</span>' + cBadges + '</div><div class="comment-preview-text">' + escapeHtml(comment.content) + '</div></div>');
     });
     if (commentsCount > post.preview_comments.length) {
       commentItems.push('<div class="comment-preview-more">查看全部 ' + commentsCount + ' 条评论</div>');
@@ -382,7 +404,7 @@ function renderPostCard(post) {
     '<div class="post-content">' + (post.is_pinned ? '<span style="margin-right:4px;">📌</span>' : '') + convertContentWithLinks(post.content) + '</div>' +
     imageHtml +
     videoHtml +
-    pollPreviewHtml +
+    window.PostResolution.badge(post) + pollPreviewHtml +
     commentsPreviewHtml +
     '<div class="post-actions">' +
       '<button type="button" class="action-btn ' + (isLiked ? 'liked' : '') + '" aria-label="' + (isLiked ? '取消点赞' : '点赞') + '" aria-pressed="' + (isLiked ? 'true' : 'false') + '" title="' + (isLiked ? '取消点赞' : '点赞') + '" onclick="event.stopPropagation();toggleLike(' + safePostId + ',this)">' +
@@ -676,6 +698,7 @@ function saveHomeState() {
     var state = {
       keyword: kw,
       category: currentCategory || '全部',
+      resolutionOpen: currentResolutionOpen,
       sort: currentSort || 'latest',
       scrollY: window.scrollY || window.pageYOffset || 0,
       timestamp: Date.now()
@@ -698,6 +721,13 @@ function getSavedHomeState() {
 
 window.addEventListener('pagehide', saveHomeState);
 window.addEventListener('beforeunload', saveHomeState);
+window.addEventListener('pageshow', function(event) {
+  if (event.persisted && pageInitialized) {
+    totalLoaded = 0;
+    hasMore = true;
+    loadPosts(false);
+  }
+});
 
 document.addEventListener('DOMContentLoaded', function() {
   emptyStateEl = document.getElementById('emptyState');
@@ -713,6 +743,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var searchClear = document.getElementById('searchClear');
 
   if (savedState) {
+    currentResolutionOpen = savedState.resolutionOpen === true;
     if (savedState.keyword) {
       currentKeyword = savedState.keyword;
       if (searchInput) searchInput.value = savedState.keyword;
@@ -738,8 +769,10 @@ document.addEventListener('DOMContentLoaded', function() {
         var allBtns = document.querySelectorAll('.sort-btn');
         for (var j = 0; j < allBtns.length; j++) {
           allBtns[j].classList.remove('active');
+          allBtns[j].setAttribute('aria-pressed', 'false');
         }
         sortBtn.classList.add('active');
+        sortBtn.setAttribute('aria-pressed', 'true');
       }
     }
     if (savedState.scrollY && savedState.scrollY > 0) {
@@ -747,6 +780,22 @@ document.addEventListener('DOMContentLoaded', function() {
       targetScrollY = savedState.scrollY;
     }
   }
+
+  var resolutionFilter = document.getElementById('resolutionFilter');
+  var resolutionOpen = document.getElementById('resolutionOpen');
+  function updateResolutionFilter() {
+    var supported = window.PostResolution.supports(currentCategory);
+    if (!supported) currentResolutionOpen = false;
+    if (resolutionFilter) resolutionFilter.hidden = !supported;
+    if (resolutionOpen) resolutionOpen.checked = currentResolutionOpen;
+  }
+  updateResolutionFilter();
+  if (resolutionOpen) resolutionOpen.addEventListener('change', function() {
+    currentResolutionOpen = resolutionOpen.checked;
+    totalLoaded = 0;
+    hasMore = true;
+    loadPosts(false);
+  });
 
   if (!shouldRestoreScroll) {
     window.scrollTo(0, 0);
@@ -781,6 +830,7 @@ document.addEventListener('DOMContentLoaded', function() {
       tag.setAttribute('aria-pressed', 'true');
 
       currentCategory = tag.getAttribute('data-category') || tag.textContent.trim();
+      updateResolutionFilter();
       totalLoaded = 0;
       hasMore = true;
       loadPosts(false);
@@ -796,8 +846,10 @@ document.addEventListener('DOMContentLoaded', function() {
       var allBtns = sortContainer.querySelectorAll('.sort-btn');
       for (var i = 0; i < allBtns.length; i++) {
         allBtns[i].classList.remove('active');
+        allBtns[i].setAttribute('aria-pressed', 'false');
       }
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
 
       currentSort = btn.getAttribute('data-sort') || 'latest';
       totalLoaded = 0;
@@ -1022,7 +1074,23 @@ function initPullToRefresh() {
     checkinCard.className = 'side-card glass-effect' + (window.innerWidth <= 768 ? ' mobile-checkin-card' : '');
     checkinCard.id = 'sideCheckin';
     checkinCard.setAttribute('aria-busy', 'true');
-    checkinCard.innerHTML = '<div class="checkin-card-heading"><div class="side-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"></rect><path d="M7.5 3v4M16.5 3v4M3.5 10.5h17M8 15.5l2.5 2.5 5-5"></path></svg></div><div class="checkin-card-copy"><div class="side-card-title">每日签到</div><div class="checkin-card-subtitle">每天一点，慢慢积累</div></div></div><div class="side-card-body" id="checkinBody"><div class="checkin-loading" role="status">正在读取签到状态…</div></div>';
+    checkinCard.innerHTML = '<div class="checkin-card-heading">' +
+      '<div class="side-card-icon" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M8 2v4M16 2v4"></path>' +
+          '<rect x="3" y="4" width="18" height="18" rx="4"></rect>' +
+          '<path d="M3 10h18"></path>' +
+          '<path d="m9 16 2 2 4-4"></path>' +
+        '</svg>' +
+      '</div>' +
+      '<div class="checkin-card-copy">' +
+        '<div class="side-card-title">每日签到</div>' +
+        '<div class="checkin-card-subtitle">打卡领积分</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="side-card-body" id="checkinBody">' +
+      '<div class="checkin-loading" role="status">正在读取签到状态…</div>' +
+    '</div>';
     if (target === desktopSideGroup) {
       target.insertBefore(checkinCard, target.firstElementChild);
     } else {
@@ -1049,20 +1117,30 @@ function initPullToRefresh() {
       if (!body) return;
       var card = document.getElementById('sideCheckin');
       if (card) card.setAttribute('aria-busy', 'false');
+
+      var streakCount = Math.max(0, Number(data.streak) || 0);
       var streakHtml = data.checked_in
-        ? '<div class="checkin-status-row"><span class="checkin-streak">连续 <strong>' + data.streak + '</strong> 天</span><span class="checkin-done">已签到</span></div>'
-        : '<div class="checkin-action-row"><span class="checkin-streak">连续 <strong>' + data.streak + '</strong> 天</span><button class="btn-checkin" onclick="doCheckin()">签到</button></div>';
-      var goalHtml = data.streak_goal
-        ? '<div class="checkin-encouragement">' + escapeHtml(data.streak_goal.message) + '</div>'
-        : '';
-      var titleHtml = data.next_checkin_title
-        ? '<div class="checkin-title-goal">' + escapeHtml(data.next_checkin_title.message) + '</div>'
-        : '';
+        ? '<div class="checkin-status-row"><div class="checkin-streak"><span class="checkin-flame">🔥</span>连续 <strong>' + streakCount + '</strong> 天</div><span class="checkin-done"><svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>已签到</span></div>'
+        : '<div class="checkin-action-row"><div class="checkin-streak"><span class="checkin-flame">🔥</span>连续 <strong>' + streakCount + '</strong> 天</div><button type="button" class="btn-checkin" onclick="doCheckin()"><svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13" aria-hidden="true"><path d="M10 2a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H3a1 1 0 110-2h6V3a1 1 0 011-1z"/></svg>签到</button></div>';
+
       var targetDays = data.streak_goal && Number(data.streak_goal.target_days);
-      var progressHtml = targetDays > 0
-        ? '<progress class="checkin-progress" max="' + targetDays + '" value="' + Math.min(targetDays, Math.max(0, Number(data.streak) || 0)) + '" aria-label="连续签到目标：' + targetDays + '天"></progress>'
-        : '';
-      body.innerHTML = streakHtml + '<div class="checkin-goals">' + progressHtml + goalHtml + titleHtml + '</div>';
+      var progressHtml = '';
+      if (targetDays > 0) {
+        var pct = Math.min(100, Math.max(0, Math.round((streakCount / targetDays) * 100)));
+        progressHtml = '<div class="checkin-progress-wrap">' +
+          '<div class="checkin-progress-track"><div class="checkin-progress-bar" style="width:' + pct + '%;"></div></div>' +
+          '<div class="checkin-progress-meta"><span>目标 ' + targetDays + ' 天</span><span>' + streakCount + '/' + targetDays + '</span></div>' +
+        '</div>';
+      }
+
+      var goalHtml = '';
+      if (data.streak_goal && data.streak_goal.days_remaining > 0) {
+        goalHtml = '<div class="checkin-goal-pill" title="' + escapeHtml(data.streak_goal.message) + '"><span class="checkin-pill-icon">🎯</span><span class="checkin-pill-text"><span class="checkin-short-text">还差 ' + data.streak_goal.days_remaining + ' 天达成</span><span class="checkin-full-text">再签 ' + data.streak_goal.days_remaining + ' 天达成目标</span></span></div>';
+      } else if (data.next_checkin_title && data.next_checkin_title.days_remaining > 0) {
+        goalHtml = '<div class="checkin-goal-pill checkin-title-pill" title="' + escapeHtml(data.next_checkin_title.message) + '"><span class="checkin-pill-icon">' + escapeHtml(data.next_checkin_title.icon || '🎖️') + '</span><span class="checkin-pill-text"><span class="checkin-short-text">解锁「' + escapeHtml(data.next_checkin_title.title_name) + '」</span><span class="checkin-full-text">' + data.next_checkin_title.days_remaining + ' 天解锁「' + escapeHtml(data.next_checkin_title.title_name) + '」</span></span></div>';
+      }
+
+      body.innerHTML = streakHtml + '<div class="checkin-goals">' + progressHtml + goalHtml + '</div>';
     }).catch(function() {
       renderCheckinError('网络不稳定，请稍后重试');
     });

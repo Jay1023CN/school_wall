@@ -89,6 +89,8 @@ async function testVersionedRunner() {
   assert(ddl.includes('UNIQUE KEY unique_reservation') && ddl.includes('idx_reservations_slot_date_status'), '预约表缺少唯一约束/查询索引');
   assert(ddl.includes('fk_slot_reservations_user') && ddl.includes('fk_slot_reservations_slot'), '预约表缺少用户/时段外键');
   assert(ddl.includes('CREATE TABLE IF NOT EXISTS api_write_requests'), '缺少写请求迁移');
+  assert(ddl.includes('CREATE TABLE IF NOT EXISTS post_resolutions'), '缺少帖子处理结果迁移');
+  assert(ddl.includes("outcome ENUM('found', 'returned', 'solved')") && ddl.includes('fk_post_resolutions_post'), '结果表必须限定状态并关联原帖');
   assert(ddl.includes('scope VARCHAR(80)') && ddl.includes('request_key VARCHAR(128) CHARACTER SET ascii'), '写请求表字段不完整');
   assert(ddl.includes('payload_hash CHAR(64) CHARACTER SET ascii') && ddl.includes('response_body JSON'), '写请求表响应字段不完整');
   assert(ddl.includes('CREATE TABLE IF NOT EXISTS notification_outbox'), '缺少通知 outbox 迁移');
@@ -165,7 +167,7 @@ async function testVersionedRunner() {
   half.state.applied = [];
   half.state.failAt = null;
   await runSchemaMigrations(half);
-  assert.deepStrictEqual(half.state.applied, [1, 2], '半迁移重试必须补记两个版本');
+  assert.deepStrictEqual(half.state.applied, SCHEMA_MIGRATIONS.map(migration => migration.version), '半迁移重试必须补记所有版本');
 
   const failed = makeExecutor({ applied: [], failAt: 'CREATE TABLE IF NOT EXISTS api_write_requests' });
   await assert.rejects(() => runSchemaMigrations(failed), /database unavailable/);
@@ -237,7 +239,7 @@ async function testStartupLockAndFailure() {
   require.cache[mysqlPath] = { id: mysqlPath, filename: mysqlPath, loaded: true, exports: fakeMysql };
   delete require.cache[databasePath];
   const database = require(databasePath);
-  assert.strictEqual(poolOptions.connectionLimit, 10, '连接池默认 connectionLimit 必须为 10');
+  assert.strictEqual(poolOptions.connectionLimit, 5, '连接池默认 connectionLimit 必须为 5');
   assert.strictEqual(poolOptions.queueLimit, 100, '连接池默认 queueLimit 必须有界为 100');
   assert.strictEqual(poolOptions.connectTimeout, 10000, '连接池 connectTimeout 必须为 10 秒');
 

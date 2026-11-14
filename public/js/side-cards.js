@@ -51,7 +51,7 @@
     '    </div>' +
     '    <div class="side-card glass-effect" id="sideWeather">' +
     '      <div class="side-card-icon">⛅</div>' +
-    '      <div class="side-card-title">天气</div>' +
+    '      <div class="side-card-title">当地天气</div>' +
     '      <div class="weather-main">' +
     '        <span class="weather-temp" id="weatherTemp">--°</span>' +
     '        <span class="weather-icon" id="weatherIcon">🌤️</span>' +
@@ -309,7 +309,7 @@
       }
 
       function render(data) {
-        var city = data && data.city ? getCityName(data.city) : '本地';
+        var city = data && data.city ? getCityName(data.city) : '当地';
         var current = data.current;
         if (weatherTemp) weatherTemp.textContent = Math.round(current.temperature_2m) + '°';
         if (weatherIcon) weatherIcon.textContent = getWeatherIcon(current.weather_code);
@@ -321,7 +321,7 @@
       }
 
       function showDefault() {
-        if (weatherTitle) weatherTitle.textContent = '天气';
+        if (weatherTitle) weatherTitle.textContent = '当地天气';
         if (weatherTemp) weatherTemp.textContent = '--°';
         if (weatherIcon) weatherIcon.textContent = '🌤️';
         if (weatherCondition) weatherCondition.textContent = '暂不可用';

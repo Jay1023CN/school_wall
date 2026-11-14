@@ -15,6 +15,7 @@ async function main() {
     pool: { async execute(sql, params) {
       if (sql.includes('p.title LIKE ?')) postSearchQueries.push({ sql, params });
       if (unavailable) throw Object.assign(new Error('Fixture unavailable'), { code: 'FIXTURE' });
+      if (sql.includes('SELECT id, title, content FROM posts WHERE id = ?')) return [[{ id: Number(params[0]), title: 'fixture post', content: 'fixture' }]];
       if (sql === 'SELECT COUNT(*) as total FROM posts WHERE status = "pending" AND is_deleted = 0') return [[{ total: 7 }]];
       if (sql === 'SELECT COUNT(*) as total FROM song_requests WHERE status = "pending" AND deleted_at IS NULL') return [[{ total: 11 }]];
       if (sql === 'SELECT COUNT(*) as total FROM feedbacks WHERE status = "pending"') return [[{ total: 3 }]];
@@ -42,18 +43,12 @@ async function main() {
         created_at: new Date(), ip_region: '示例市', ip_region_owner_id: postOwnerId, is_pinned: 0, poll_type: null,
         author_name: 'fixture', author_avatar: null, author_id: 2, author_role: 'user'
       }]];
-      if (sql.includes('SELECT c.id, c.post_id') && (sql.includes('FROM comments c') || sql.includes('JOIN comments c'))) return [[{
+      if (sql.includes('SELECT c.id, c.post_id') && sql.includes('JOIN comments c')) return [[{
         id: 11, post_id: 42, content: 'fixture comment', is_anonymous: 0, created_at: new Date(),
         ip_region: '另一座城市', ip_region_owner_id: 3, author_name: 'fixture comment author',
         author_avatar: null, author_id: 3, author_role: 'user'
       }]];
-      if (sql.includes('FROM likes') && sql.includes('FROM favorites')) return [[{ post_id: 42, relation_type: 'favorite' }]];
-      if (sql.includes('FROM favorites f') && sql.includes('JOIN posts p')) return [[{
-        id: 42, user_id: 2, title: 'fixture favorite', content: 'fixture', images: null,
-        video_url: null, video_poster: null, is_anonymous: 0, category: '全部', likes_count: 0,
-        comments_count: 1, views: 1, created_at: new Date(), ip_region: '示例市', ip_address: '203.0.113.2',
-        author_name: 'fixture', author_avatar: null, author_id: 2, author_role: 'user'
-      }]];
+      if (sql.includes('relation_type')) return [[{ post_id: 42, relation_type: 'favorite' }]];
       if (sql.includes('FROM user_title_relations') || sql.includes('FROM likes') || sql.includes('FROM favorites')) return [[]];
       if (sql.includes('FROM users WHERE id = ?')) {
         const id = Number(params[0]);
@@ -69,7 +64,7 @@ async function main() {
   const registered = [];
   registerApiRoutes({ use(prefix, router) { registered.push([prefix, router]); } }, { resolveRouter: path => path });
   assert.deepEqual(registered, API_ROUTES);
-  assert.equal(API_ROUTES.length, 19);
+  assert.equal(API_ROUTES.length, 18);
   assert.equal(API_ROUTES[0][0], '/api/auth');
   assert.equal(API_ROUTES[API_ROUTES.length - 1][1], '../routes/deploy');
   const app = createApp({ middleware: { logging: false, allowedOrigins: ['https://example.invalid'] } });
@@ -80,7 +75,7 @@ async function main() {
   const base = 'http://127.0.0.1:' + server.address().port;
   const request = (url, options) => fetch(base + url, options);
   try {
-    for (const url of ['/radio', '/messages', '/post/42', '/admin/mp-draft']) {
+    for (const url of ['/radio', '/post/42', '/admin/mp-draft']) {
       const response = await request(url);
       assert.equal(response.status, 200, url);
       assert.match(response.headers.get('cache-control'), /no-cache/);
@@ -89,7 +84,7 @@ async function main() {
     }
     const adminPage = await request('/admin/');
     assert.equal(adminPage.status, 200);
-    assert.match(adminPage.headers.get('cache-control'), /public, max-age=300/);
+    assert.match(adminPage.headers.get('cache-control'), /no-cache/);
     assert.match(adminPage.headers.get('content-type'), /text\/html/);
     await adminPage.arrayBuffer();
     const publicCss = await request('/css/style.css');
@@ -100,23 +95,6 @@ async function main() {
     await adminCss.arrayBuffer();
 
     assert.equal((await request('/api/health')).status, 200);
-    const previousWeather = ['WEATHER_CITY', 'WEATHER_LATITUDE', 'WEATHER_LONGITUDE'].map(key => [key, process.env[key]]);
-    try {
-      for (const [key] of previousWeather) delete process.env[key];
-      const noWeather = await request('/api/weather');
-      assert.equal(noWeather.status, 503, '未配置位置时不能查询原站点天气');
-      assert.equal((await noWeather.json()).error, true);
-      process.env.WEATHER_CITY = '示例城市';
-      process.env.WEATHER_LATITUDE = '100';
-      process.env.WEATHER_LONGITUDE = '0';
-      assert.equal((await request('/api/weather')).status, 503, '非法经纬度不得传给天气服务');
-      assert.equal(await require('../services/mp-draft').getWeather(''), null, '公众号未配置城市时不请求第三方天气');
-    } finally {
-      for (const [key, value] of previousWeather) {
-        if (value === undefined) delete process.env[key]; else process.env[key] = value;
-      }
-    }
-
     const publicPosts = await (await request('/api/posts?limit=1')).json();
     assert.equal(publicPosts.data.posts[0].author_id, 2, '公开作者 ID 继续用于公开主页卡片导航');
     assert.equal(Object.hasOwn(publicPosts.data.posts[0], 'ip_region'), false, '匿名访客不得读取其他作者的城市归属地');

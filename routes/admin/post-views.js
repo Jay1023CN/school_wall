@@ -3,8 +3,51 @@ const { pool } = require('../../config/database');
 const { requirePermission } = require('../../middleware/auth');
 const { getPagination } = require('../../services/pagination');
 const { getErrorDetail } = require('../../services/async-utils');
+const {
+  RETENTION_SCHEDULE,
+  getPostViewRetention,
+  savePostViewRetention,
+  validateRetentionInput
+} = require('../../services/post-view-retention');
 
 const router = express.Router();
+
+router.get('/post-views/retention', requirePermission('post-views:view'), async (req, res) => {
+  try {
+    const retention = await getPostViewRetention();
+    res.json({
+      code: 200,
+      data: {
+        enabled: retention.enabled,
+        days: retention.days,
+        schedule: RETENTION_SCHEDULE,
+        ...(retention.valid === false ? { valid: false } : {})
+      }
+    });
+  } catch (err) {
+    console.error('获取浏览记录保留配置错误:', getErrorDetail(err));
+    res.json({ code: 500, message: '服务器错误' });
+  }
+});
+
+router.put('/post-views/retention', requirePermission('post-views:view'), async (req, res) => {
+  const config = validateRetentionInput(req.body);
+  if (!config) {
+    return res.json({ code: 400, message: 'enabled 必须为布尔值，days 必须为 1 到 36500 的整数' });
+  }
+  try {
+    const saved = await savePostViewRetention(config);
+    res.json({
+      code: 200,
+      message: '浏览记录保留策略已保存',
+      data: { enabled: saved.enabled, days: saved.days, schedule: RETENTION_SCHEDULE }
+    });
+  } catch (err) {
+    console.error('保存浏览记录保留配置错误:', getErrorDetail(err));
+    res.json({ code: 500, message: '服务器错误' });
+  }
+});
+
 router.get('/post-views', requirePermission('post-views:view'), async (req, res) => {
   try {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });

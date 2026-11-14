@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function() {
 
   if (!isLoggedIn()) {
-    window.location.href = '/login';
+    window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
     return;
   }
 
@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var charCount = document.getElementById('charCount');
   var contentTextarea = document.getElementById('postContent');
   var categorySelect = document.getElementById('postCategory');
+  var categoryTags = document.getElementById('postCategoryTags');
   var titleInput = document.getElementById('postTitle');
   var anonymousToggle = document.getElementById('anonymousToggle');
   var submitBtn = document.getElementById('submitBtn');
@@ -43,13 +44,49 @@ document.addEventListener('DOMContentLoaded', function() {
     onChange: function(value, length) {
       if (!charCount) return;
       charCount.textContent = String(length);
-      charCount.style.color = value.length > 2000 ? '#EF4444' : '';
+      charCount.style.color = value.length > 4500 ? '#EF4444' : '';
     }
   });
+
+  // contenteditable ignores maxlength; trim any keystroke that would exceed the
+  // same 5000-character limit used by serialization and server-side validation.
+  if (editorSurface && postEditor) {
+    editorSurface.addEventListener('input', function() {
+      var visibleText = editorSurface.textContent || '';
+      if (visibleText.length > 5000) postEditor.setValue(postEditor.getValue());
+    });
+  }
 
   window.showEmojiPicker = function() { if (postEditor) postEditor.showPicker(); };
   window.insertEmoji = function(emoji) { if (postEditor) postEditor.insertEmoji(emoji); };
   window.insertFormat = function(type) { if (postEditor) postEditor.format(type); };
+
+  function syncCategoryButtons() {
+    if (!categoryTags || !categorySelect) return;
+    categoryTags.querySelectorAll('.category-tag').forEach(function(button) {
+      var selected = button.getAttribute('data-value') === categorySelect.value;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+  }
+
+  function renderCategoryButtons() {
+    if (!categoryTags || !categorySelect) return;
+    var options = Array.from(categorySelect.options).filter(function(option) { return option.value; });
+    categoryTags.innerHTML = options.map(function(option) {
+      return '<button type="button" class="category-tag" data-value="' + escapeHtml(option.value) + '" aria-pressed="false">' + escapeHtml(option.textContent) + '</button>';
+    }).join('');
+    categoryTags.addEventListener('click', function(event) {
+      var button = event.target.closest('.category-tag');
+      if (!button) return;
+      categorySelect.value = button.getAttribute('data-value') || '';
+      categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+      syncCategoryButtons();
+    });
+    syncCategoryButtons();
+  }
+
+  renderCategoryButtons();
 
   loadPostData();
 
@@ -86,7 +123,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (titleInput) titleInput.value = post.title || '';
     if (postEditor) postEditor.setValue(post.content || '');
     else if (contentTextarea) contentTextarea.value = post.content || '';
-    if (categorySelect) categorySelect.value = post.category || '日常';
+    if (categorySelect) {
+      categorySelect.value = post.category || '日常';
+      syncCategoryButtons();
+    }
     if (anonymousToggle) anonymousToggle.checked = post.is_anonymous;
 
     if (charCount && contentTextarea) {
@@ -124,6 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
       categorySelect.dataset.bound = '1';
       categorySelect.addEventListener('change', function() {
         if (pollGroup) pollGroup.style.display = this.value === '投票' ? 'block' : 'none';
+        syncCategoryButtons();
       });
     }
   }
@@ -287,6 +328,13 @@ document.addEventListener('DOMContentLoaded', function() {
             return uploadBase64Image(base64);
           });
           var uploadedUrls = await Promise.all(uploadPromises);
+          if (uploadedUrls.some(function(url) { return !url; })) {
+            showToast('图片上传失败，请重试', 'error');
+            isSubmitting = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = '保存修改';
+            return;
+          }
           finalImages = finalImages.concat(uploadedUrls.filter(Boolean));
         }
         
@@ -349,7 +397,9 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       var response = await fetch(base64);
       var blob = await response.blob();
-      var file = new File([blob], 'image.jpg', { type: blob.type });
+      var extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' }[blob.type];
+      if (!extension) return null;
+      var file = new File([blob], 'image.' + extension, { type: blob.type });
       
       var formData = new FormData();
       formData.append('images', file);

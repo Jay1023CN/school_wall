@@ -1,6 +1,6 @@
 const express = require('express');
 const { pool } = require('../../config/database');
-const { auth, optionalAuth } = require('../../middleware/auth');
+const { auth, optionalAuth, isStaffRole } = require('../../middleware/auth');
 const { getIpRegion, getClientIp } = require('../../services/ip-lookup');
 const { notifyNewComment, notifyMention } = require('../../services/email');
 const { createNotification } = require('../../services/notification');

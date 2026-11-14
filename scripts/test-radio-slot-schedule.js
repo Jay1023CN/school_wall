@@ -7,7 +7,8 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const database = read('config/database.js');
-const admin = read('routes/admin.js') + '\n' + read('routes/admin/songs.js');
+const admin = read('routes/admin.js');
+const songsAdmin = read('routes/admin/songs.js');
 const slotsAdmin = read('routes/admin/slots.js');
 const scheduling = read('services/song-scheduling.js');
 const songs = read('routes/songs.js');
@@ -47,7 +48,7 @@ assert(!adminHtml.includes('manageSlotDates'), '时段列表不应再提供重�
 assert(!adminHtml.includes('id="slot-dates-modal"'), '日期管理弹窗应收拢到编辑日历，避免两处操作');
 assert(!adminHtml.includes('id="slot-date-input"'), '日期管理不应继续暴露手机难操作的 YYYY-MM-DD 输入');
 assert(!adminHtml.includes('openSongApprovalModal') && !adminHtml.includes('open-song-reschedule'), '审核不得要求选择排期或提供改期操作');
-assert(admin.includes('code: 410') && admin.includes('不再提供播放排期'), '旧客户端排期接口必须停止写入');
+assert(songsAdmin.includes('code: 410') && songsAdmin.includes('不再提供播放排期'), '旧客户端排期接口必须停止写入');
 assert.strictEqual(adminPageHtml, read('public/admin/index.html'), '后台审核页面镜像必须一致');
 assert.strictEqual(read('frontend/admin/css/admin.css'), read('public/admin/css/admin.css'), '后台样式镜像必须一致');
 

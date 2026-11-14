@@ -48,7 +48,7 @@ const song = generateArticleTitle({
     { song_name: '海阔天空', artist: 'Beyond' }
   ]
 });
-assert.strictEqual(song.title, '每日歌曲推荐｜《晴天》—周杰伦、《稻香》—周杰伦等3首');
+assert.strictEqual(song.title, '一首歌的时间｜《晴天》—周杰伦、《稻香》—周杰伦等3首');
 assert.match(song.digest, /晴天/);
 assert.strictEqual(song.meta.type, 'song');
 
@@ -58,8 +58,8 @@ const nextWeekSongs = generateArticleTitle({
   weekLabel: '9月14日—9月20日',
   songs: [{ song_name: '晴天', artist: '周杰伦' }]
 });
-assert.strictEqual(nextWeekSongs.title, '下周审核通过歌单｜9月14日—9月20日');
-assert.strictEqual(nextWeekSongs.digest, '下周审核通过 1 首点歌，具体播放时间不另行通知。');
+assert.strictEqual(nextWeekSongs.title, '下周点歌播放表｜9月14日—9月20日');
+assert.match(nextWeekSongs.digest, /^下周待播放 1 首点歌/);
 
 const fallback = generateArticleTitle({
   type: 'post',

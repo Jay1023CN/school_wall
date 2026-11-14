@@ -15,15 +15,17 @@ function testSourceContracts() {
   assert(/notifyNewFollower\([\s\S]*?myName,\s*followingId\s*\)/.test(follows), '新粉丝邮件必须传入收件人的用户 ID 以读取通知偏好');
   assert(!/setImmediate\(function\(\)\s*\{\s*pool\.execute\('UPDATE users SET points = points \+ 1/.test(follows), '关注积分不得脱离事务异步写入');
 
-  const messages = read('routes/messages.js');
-  assert(messages.includes('sendMessageNotification(senderId, recipientId, content, conversationId)'), '私信邮件必须携带会话 ID');
-  assert(messages.includes('user1_dnd') && messages.includes('user2_dnd') && messages.includes('recipient_dnd'), '私信邮件必须读取收件人一侧的会话免打扰设置');
-  assert(messages.includes('sendMessageNotification(userId, recipientId, content.trim(), conversationId)'), '发送消息后必须按当前会话检查邮件通知');
-
   const profile = read('routes/auth.js');
   assert(profile.includes('if (birthday !== undefined)') && profile.includes("birthday === null || birthday === '' ? null : validBirthday"), '明确清空生日时必须写入 NULL');
 
-  const posts = read('routes/posts.js') + '\n' + read('routes/posts/comments.js') + '\n' + read('routes/posts/feed.js');
+  const posts = [
+    'routes/posts.js',
+    'routes/posts/profiles.js',
+    'routes/posts/feed.js',
+    'routes/posts/write.js',
+    'routes/posts/comments.js',
+    'routes/posts/interactions.js'
+  ].map(read).join('\n');
   assert(posts.includes('delete post.user_id;') && posts.includes('delete post.ip_address;'), '公开帖子详情不得返回内部用户 ID 或原始 IP');
   assert(posts.includes('delete comment.user_id;') && posts.includes('delete comment.ip_address;'), '公开评论详情不得返回内部用户 ID 或原始 IP');
   assert(posts.includes("? '匿名同学'") && posts.includes('finalIsAnonymous ? \'（匿名评论）\''), '匿名评论提及通知不得暴露真实昵称');
@@ -94,7 +96,7 @@ async function testAuthFailureClassification() {
 (async function main() {
   testSourceContracts();
   await testAuthFailureClassification();
-  console.log('[interaction-consistency] 通过：关注、私信、登录、资料与匿名身份边界保持一致');
+  console.log('[interaction-consistency] 通过：关注、登录、资料与匿名身份边界保持一致');
 })().catch(function(error) {
   console.error('[interaction-consistency] 失败:', error.message);
   process.exitCode = 1;

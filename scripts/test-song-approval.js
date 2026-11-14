@@ -34,7 +34,7 @@ async function main() {
   const visible = hide(song);
   assert.deepStrictEqual(Object.keys(visible).sort(), ['id', 'song_name', 'status']);
   assert.strictEqual(song.play_date, '2099-01-01', '投影不得修改原记录');
-  assert.strictEqual((radio.match(/songs\.map\(hidePlaybackSchedule\)/g) || []).length, 3);
+  assert.strictEqual((radio.match(/songs(?:\.slice\(0, limit\))?\.map\(hidePlaybackSchedule\)/g) || []).length, 3);
 
   const routeSource = read('routes/mp-draft.js');
   let handler;

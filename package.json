@@ -4,7 +4,7 @@
   "description": "校园墙网站 + 广播站点歌系统",
   "main": "server.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.9.0"
   },
   "overrides": {
     "axios": "1.20.0",
@@ -14,16 +14,18 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "npm run test:song-approval && npm run test:ip-lookup && npm run test:admin-request-cache && npm run test:dependency-safety && npm run test:pagination && npm run test:reservation && npm run test:avatar && npm run test:upload-middleware && npm run test:auth-upload && npm run test:ai && npm run test:cleanup && npm run test:wechat-output && npm run test:wechat-song-flow && npm run test:daily-song-state && npm run check:routes && npm run test:email-service && npm run test:anonymous-policy && npm run test:feedback-notices && npm run test:interaction-consistency && npm run test:backend-architecture && npm run test:gamification-service && npm run test:home-first-paint && npm run test:home-request-race && npm run test:site-info-sharing && npm run test:responsive-boundary && npm run test:radio-layout && npm run test:mp-weekly-song-schedule && npm run test:radio-submit-flow && npm run test:detail-interactions && npm run test:post-media-editor && npm run test:mp-draft-modules && npm run test:mp-draft-flow && npm run test:admin-style-architecture && npm run test:release-notes && npm run test:runtime && npm run test:http && npm run test:song-maintenance && npm run test:radio-slot-schedule && npm run test:frontend-assets && npm run test:feedback-clarity && npm run test:schema-migrations && npm run test:write-transaction && npm run test:notification-outbox && npm run test:content-transactions && npm run test:mp-sync-jobs && npm run test:architecture-reliability && npm run test:reschedule-idempotency && npm run test:database-startup-check && npm run test:song-submit-http && npm run test:wechat-author-repair && npm run test:public-privacy",
+    "test": "npm run test:post-view-retention && npm run test:song-approval && npm run test:ip-lookup && npm run test:admin-request-cache && npm run test:dependency-safety && npm run test:pagination && npm run test:reservation && npm run test:avatar && npm run test:upload-middleware && npm run test:auth-upload && npm run test:ai && npm run test:cleanup && npm run test:wechat-output && npm run test:wechat-song-flow && npm run test:daily-song-state && npm run check:routes && npm run test:email-service && npm run test:anonymous-policy && npm run test:feedback-notices && npm run test:interaction-consistency && npm run test:backend-architecture && npm run test:gamification-service && npm run test:home-first-paint && npm run test:home-request-race && npm run test:site-info-sharing && npm run test:content-links && npm run test:responsive-boundary && npm run test:radio-layout && npm run test:mp-weekly-song-schedule && npm run test:radio-submit-flow && npm run test:detail-interactions && npm run test:post-media-editor && npm run test:mp-draft-modules && npm run test:mp-draft-flow && npm run test:admin-style-architecture && npm run test:release-notes && npm run test:runtime && npm run test:http && npm run test:song-maintenance && npm run test:radio-slot-schedule && npm run test:frontend-assets && npm run test:public-song-feed && npm run test:feedback-clarity && npm run test:schema-migrations && npm run test:write-transaction && npm run test:notification-outbox && npm run test:content-transactions && npm run test:mp-sync-jobs && npm run test:architecture-reliability && npm run test:reschedule-idempotency && npm run test:database-startup-check && npm run test:song-submit-http && npm run test:wechat-author-repair && npm run test:post-resolutions && npm run test:post-role-http && npm run test:review-visibility && npm run test:post-review-idempotency && npm run test:notifications && npm run test:weather-resilience && npm run test:profile-post-titles && npm run test:hot-post-ranking && npm run test:hot-posts-http && npm run test:public-search && npm run test:image-optimization && npm run test:public-privacy && npm run test:content-links",
+    "test:post-view-retention": "node scripts/test-post-view-retention.js",
     "test:admin-request-cache": "node scripts/test-admin-request-cache.js",
     "test:song-approval": "node scripts/test-song-approval.js",
     "test:ai": "node scripts/test-ai-provider.js",
     "test:avatar": "node scripts/test-avatar-storage.js",
+    "test:image-optimization": "node scripts/test-image-optimization.js && node scripts/test-image-upload-http.js && node scripts/test-mp-webp-upload.js",
     "test:upload-middleware": "node scripts/test-upload-middleware.js",
     "test:auth-upload": "node scripts/test-auth-upload.js",
     "test:dependency-safety": "node scripts/test-dependency-safety.js",
     "test:cleanup": "node scripts/test-cleanup.js",
-    "test:wechat-output": "node scripts/test-wechat-output.js",
+    "test:wechat-output": "node scripts/test-wechat-output.js && node scripts/test-wechat-callback.js",
     "test:wechat-song-flow": "node scripts/test-wechat-song-flow.js",
     "test:wechat-author-repair": "node scripts/test-wechat-author-repair.js",
     "test:email-service": "node scripts/test-email-service.js",
@@ -37,6 +39,7 @@
     "test:home-first-paint": "node scripts/test-home-first-paint.js",
     "test:home-request-race": "node scripts/test-home-request-race.js",
     "test:site-info-sharing": "node scripts/test-site-info-sharing.js",
+    "test:content-links": "node scripts/test-content-links.js",
     "test:responsive-boundary": "node scripts/test-responsive-boundary.js",
     "test:radio-layout": "node scripts/test-radio-layout.js",
     "test:radio-submit-flow": "node scripts/test-radio-submit-flow.js",
@@ -72,6 +75,17 @@
     "test:database-startup-check": "node scripts/test-database-startup-check.js",
     "test:song-submit-http": "node scripts/test-song-submit-http.js",
     "test:ip-lookup": "node scripts/test-ip-lookup.js",
+    "test:post-role-http": "node scripts/test-post-role-http.js",
+    "test:review-visibility": "node scripts/test-review-visibility-notifications.js",
+    "test:post-review-idempotency": "node scripts/test-admin-post-review-idempotency.js",
+    "test:notifications": "node scripts/test-notifications-static.js",
+    "test:weather-resilience": "node scripts/test-weather-resilience.js",
+    "test:post-resolutions": "node scripts/test-post-resolutions.js",
+    "test:public-song-feed": "node scripts/test-public-song-feed.js",
+    "test:profile-post-titles": "node scripts/test-profile-post-titles.js",
+    "test:hot-post-ranking": "node scripts/test-hot-post-ranking.js",
+    "test:hot-posts-http": "node scripts/test-hot-posts-http.js",
+    "test:public-search": "node scripts/test-public-search.js && node scripts/test-search-routing.js && node scripts/test-baidu-push.js",
     "build:demo": "node scripts/build-pages-demo.js",
     "admin:create": "node scripts/create-initial-admin.js",
     "test:public-privacy": "node scripts/test-public-privacy.js"
@@ -88,6 +102,7 @@
     "express-session": "^1.17.3",
     "helmet": "^8.2.0",
     "ip2region": "^2.3.0",
+    "ipaddr.js": "^1.9.1",
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.18.1",
     "lodash.set": "file:vendor/lodash-set-safe",
@@ -99,10 +114,11 @@
     "nodemailer": "^10.1.1",
     "pinia": "^2.1.0",
     "qrcode": "^1.5.4",
+    "sharp": "^0.35.5",
     "ssh2": "^1.17.0",
     "vue": "^3.4.0",
     "vue-router": "^4.2.0",
-    "ipaddr.js": "^1.9.1"
+    "xml2js": "^0.6.2"
   },
   "devDependencies": {
     "vite": "^6.4.3"

@@ -12,9 +12,6 @@
 
 | 作用 | 位置 | 说明 |
 | --- | --- | --- |
-| 公开标识检查 | `scripts/check-sensitive-files.js`、`scripts/test-public-privacy.js` | 校名、私有仓库链接和原站点图片回归；`npm run check:privacy` |
-| 通用站点图标 | `frontend/favicon.svg` → `public/favicon.svg` | 公开页面、搜索元数据和演示构建共用 |
-| 天气位置 | `routes/site.js`、`services/mp-draft.js`；`config/env.example` | 使用 `WEATHER_CITY`、`WEATHER_LATITUDE`、`WEATHER_LONGITUDE`，未配置时不请求天气 |
 | 服务入口 | `server.js`、`config/environment.js` | 环境配置与进程启动、退出 |
 | IP 与归属地 | `http/middleware.js` → `services/ip-lookup.js`；关联发帖、评论、登录和后台 IP 查询，专项 `scripts/test-ip-lookup.js` | 信任配置来自 `TRUST_PROXY`；离线库支持 IPv4/IPv6，失败不返回原始 IP |
 | HTTP 应用组装 | `app.js` → `http/middleware.js`、`http/static-pages.js`、`http/routes.js` | 中间件、静态页面与 API 挂载；构建应用不初始化数据库、不监听、不启动任务 |
@@ -23,27 +20,19 @@
 | 写入事务与幂等 | `services/write-transaction.js` | 业务写入与 `api_write_requests` 收据同事务；键和 payload 冲突返回 409 |
 | 数据库事务退出 | `services/database-transaction.js` | 回滚失败销毁连接，避免未知事务状态回池 |
 | 通知 outbox | `services/notification-outbox.js`、`jobs/index.js` | 反馈管理员通知在业务事务中登记，后台按租约、claim token 和退避重试；SMTP 至少一次，不证明收件箱到达 |
-| 公众号持久同步 | `services/mp-sync-jobs.js`、`routes/mp-draft.js` | `mp_sync_jobs` 队列、owner 锁、租约恢复与 `needs_review` 人工核对；未知微信结果不自动重发 |
+| 公众号持久同步 | `services/mp-sync-jobs.js`、`services/mp-post-syncs.js`、`routes/mp-draft.js` | `mp_sync_jobs` 队列与未知结果核对；`mp_post_syncs` 记录确认创建的草稿帖子，后台概览排除已同步项 |
 | 点歌状态转换 | `services/song-state-transitions.js`、`services/song-scheduling.js` | 在行锁和旧状态条件下完成审核状态转换，冲突统一返回 409 |
 | 后台任务入口 | `jobs/index.js`、`services/task-lifecycle.js`、`services/cleanup.js`、`services/mp-sync-jobs.js`、`services/notification-outbox.js` | 显式启停验证码、点赞、点歌、公众号同步、通知 outbox 和清理任务；数据库租约支持进程重启恢复；路由加载不创建维护定时器 |
 | 点歌维护分层 | `modules/songs/index.js` → `services/song-maintenance.js` → `repositories/song-maintenance.js` | HTTP 与后台任务共享服务实例；服务编排日期与归档规则，repository 执行 SQL |
 | 实际静态目录 | `public/` | `express.static` 当前提供的页面、CSS、JS |
 | 前端源码 | `frontend/` | 唯一静态源码；通过 `npm run sync:frontend` 生成 `public/` 镜像 |
 | 静态生成与检查 | `scripts/lib/frontend-assets.js`、`scripts/sync-frontend.js`、`scripts/check-frontend-mirror.js`、`scripts/build-static-site.js` | 共用文件规则；生成 `public/` 镜像和带哈希清单的 `dist/`；生产当前仍提供 `public/` |
-| 项目文档 | `docs/README.md`、`docs/PUBLIC_RELEASE.md` | 文档导航、目录整理与 GitHub 公开范围 |
-| 配置样例 | `config/env.example` → 根目录 `.env` | 不含真实凭据；实际环境加载见 `config/environment.js` |
+| 旧/备用模板 | `views/` | 不要默认视为当前渲染来源，需由调用链确认 |
 | 部署脚本 | `deploy.sh` | 部署和同步流程入口，修改部署时先读它 |
 | Nginx 静态缓存 | `deploy.sh` → `scripts/configure-static-cache.js` | 日常部署只核对源站与 CDN；管理员显式 `--apply` 时匹配本站域名与目录，备份、检查并按需恢复 Nginx 配置 |
 | 部署数据库预检 | `scripts/check-database-startup.js`、`scripts/test-database-startup-check.js` | 重启前初始化/核验 schema，失败报告仅包含结构错误码；关联 `/api/deploy-status` |
-| 本次发布验证 | `docs/PUBLIC_RELEASE.md` | 实际检查、功能提交、部署核对及未实测范围 |
 
-## GitHub 公开仓库入口
-
-| 功能 | 入口 |
-| --- | --- |
-| 静态演示 | `demo/` → `scripts/build-pages-demo.js` → `.github/workflows/pages-demo.yml`；说明 `docs/PAGES_DEMO.md`，回归 `scripts/test-pages-demo-browser.py` |
-| 初始管理员 | `scripts/create-initial-admin.js`；使用私有 `INITIAL_ADMIN_*` 环境变量，不覆盖已有账号 |
-| 自动检查 | `.github/workflows/ci.yml`；安装依赖、镜像、隐私、部署检查与全量测试 |
+文档导航：`docs/README.md`；本次公开快照与验证：`docs/PUBLIC_RELEASE.md`；配置样例：`config/env.example`。
 
 ## 功能入口地图
 
@@ -51,30 +40,48 @@
 
 | 功能 | 先看这些文件 | 后端入口 |
 | --- | --- | --- |
+| 搜索收录 | `http/static-pages.js`、`routes/site.js` → `services/public-search.js`；百度推送 `services/baidu-push.js`；部署入口 `scripts/configure-search-routing.js` | 根目录动态地图和公开帖子首屏，旧地图与旧链接兼容，专项 `npm run test:public-search` |
 | 首页/帖子流 | `frontend/index.html`、`frontend/js/home.js`、`frontend/js/app.js` | `routes/posts.js` 组装用户资料 `routes/posts/profiles.js`、帖子流 `routes/posts/feed.js`、发帖编辑 `routes/posts/write.js`、评论回复 `routes/posts/comments.js`、点赞投票与浏览 `routes/posts/interactions.js`；认证关联 `routes/auth.js` |
-| 首页自绘图标 | `frontend/css/home-icons.css`（图标及通知/退出无框样式）、`frontend/images/home-icons.svg`（自绘图标） | 保持原首页结构、侧栏及配色，仅通知/退出改为无图标方框的导航形式 |
+| 首页浏览观察 | `frontend/js/home.js`；专项 `npm run test:home-view-observer` | 每批加载后保留原有浏览计数，首次滚动处理新卡片，避免每次滚动扫描全列表 |
+| 首页热榜 | `frontend/js/home.js` → `routes/posts/feed.js` → `services/hot-post-ranking.js`；专项 `scripts/test-hot-post-ranking.js`、`scripts/test-hot-posts-http.js` | 五分钟进程内排序快照；帖子公开状态等变化时失效，单进程部署适用 |
+| 公共底部导航 | 含 `bottomTabBar` 的公开HTML → `frontend/css/bottom-navigation.css`、`frontend/js/app.js`；复用 `frontend/images/home-icons.svg` | 首页、点歌、投稿、我的四项平排；768px及以下显示 |
+| 公共顶部导航、主题与通知 | 公开HTML → `frontend/js/public-navigation.js`、`frontend/css/public-navigation.css`、`home-icons.css`；通知接口 `routes/notifications.js` | 自绘SVG、`frontend/js/glass-theme-toggle.js` 像素校园玻璃开关（校园屋顶、纸条、月光、液态透镜、整页随拖动变色与键盘）、主题圆形扩散及兼容降级、通知抽屉和关联跳转；个人中心使用通知标签；浏览器回归 `scripts/test-campus-ui-workflow-browser.py`，`WALL_BROWSER_EFFECTS=1` 专项检查动效与天气；`scripts/test-glass-theme-browser.py` 检查玻璃、端点停留与长按松手、纹理预算、键盘中断扩散、4% 键盘步进、触屏、减少动效停帧、离屏暂停及二维图形回退；`WALL_GLASS_CONTINUITY_ONLY=1` 仅运行连续性专项 |
+| 首页天气 | `frontend/index.html` 天气卡 → `routes/site.js` 的 `/weather` | HTML/无效数据防护、有界重试与超时、卡片内重试；专项 `npm run test:weather-resilience` |
+| 首页自绘图标 | `frontend/css/home-icons.css`（图标及通知/退出无框样式）、`frontend/images/home-icons.svg`（自绘图标）；浏览器回归 `scripts/test-home-layout-browser.py` | 保持原首页结构、侧栏及配色，仅通知/退出改为无图标方框的导航形式 |
+| 公共样式重复检查 | `frontend/css/style.css`、`frontend/css/mobile-fix.css` → `scripts/check-css-redundancy.js` | 仅检查相同媒体条件下完全相同的普通规则，保留最后一次级联位置；`npm run test:css` |
+| 全站排版与配色 | 所有公开 HTML 最后加载 `frontend/css/site-typography.css`（共用 `--ui-*` 色板、字体、顶栏/底栏、各页面板与主按钮、404 布局）；`frontend/css/radius-system.css` 统一卡片、面板、控件和标签圆角，并为支持的浏览器启用连续圆角；首页另加 `frontend/css/home-typography.css`（帖子流、筛选及分行评论预览）；镜像 `public/css/` | 仅视觉覆盖，不改结构；活动主题 `body.mode-*` 不受影响 |
 | 首页公告 | `frontend/index.html` → `frontend/js/home-notices.js`、`frontend/css/home-notices.css`；专项浏览器验证 `scripts/test-home-notices-browser.py` | `routes/notices.js`；公开读取置顶优先的最新 10 条公告，原生展开全文 |
 | 首页签到卡 | `frontend/js/home.js`、`frontend/css/campus-ui-polish.css`（签到卡视觉规则） | `routes/checkin.js`；关联 `desktopCheckinSlot`、`mobileCheckinSlot` 和宽屏侧栏 |
 | 正文首屏与活动主题 | 公开 HTML 的基础样式和资源预加载 → `frontend/js/theme-mode.js`；正文不等待活动主题，样式就绪后启用 | `routes/site.js`；共享站点配置与本地主题提示缓存 |
-| 帖子详情/回复 | `frontend/post-detail.html`、`frontend/js/detail.js`、`frontend/js/detail-replies.js` | `routes/posts/feed.js`、`routes/posts/comments.js`、`routes/posts/interactions.js` |
-| 电台/歌曲 | `frontend/radio.html`、`frontend/js/radio.js`、`frontend/css/radio-polish-enhanced.css` | `routes/songs.js` |
-| 管理后台 | `frontend/admin/index.html` → `frontend/admin/js/admin-request-cache.js`、`frontend/admin/js/admin.js` | `routes/admin.js` 组装后台模块：系统与概览 `routes/admin/system.js`、帖子 `routes/admin/posts.js`、账号 `routes/admin/users.js`、歌曲 `routes/admin/songs.js`、公告 `routes/admin/notices.js`、设置 `routes/admin/settings.js`、反馈 `routes/admin/feedbacks.js`、通知 `routes/admin/notifications.js`、日志 `routes/admin/logs.js`、浏览统计 `routes/admin/post-views.js`、积分称号 `routes/admin/gamification.js`、通信 `routes/admin/communications.js`、私信 `routes/admin/messages.js`；小说连载由 `routes/admin-stories.js` 处理 |
+| 求助与失物处理结果 | `frontend/js/post-resolution.js`、`frontend/css/post-resolution.css` 接入首页、详情及个人中心；`frontend/js/home.js` 保留分类内未解决筛选 | `routes/posts/resolutions.js` → `services/post-resolutions.js`；`post_resolutions` 由版本迁移建立，分类变更由 `routes/posts/write.js` 同事务清理；回归 `npm run test:post-resolutions` |
+| 帖子详情/回复 | `frontend/post-detail.html`、`frontend/js/detail.js`、`frontend/js/detail-replies.js` | `routes/posts/feed.js`、`routes/posts/comments.js`、`routes/posts/interactions.js`；角色分支回归 `scripts/test-post-role-http.js` |
+| 电台/歌曲 | `frontend/radio.html`、`frontend/js/radio.js`、`frontend/css/radio-typography.css`（全站排版之后加载） | `routes/songs.js`；公开歌单及热榜共用有效期筛选，热榜默认五首并分页；专项 `npm run test:public-song-feed` |
+| 后台数据概览 | `frontend/admin/index.html` → `frontend/admin/js/admin-overview.js`（趋势与状态展示）、`frontend/admin/css/admin-overview.css`、`frontend/admin/images/overview-empty.svg`；镜像位于 `public/admin/` | `routes/admin/system.js` 的 `/stats`、`/stats/trends`；保留 `stats:view` 权限，趋势使用七日聚合 |
+| 后台功能搜索 | `frontend/admin/index.html` → `frontend/admin/js/admin.js`，样式 `frontend/admin/css/admin-overview.css`；浏览器回归 `scripts/test-admin-function-search-browser.py` | 复用侧栏入口与角色权限，支持面板及独立页面跳转 |
+| 积分运营页面 | `frontend/admin/gamification.html` → `frontend/admin/css/gamification.css`、`frontend/admin/js/gamification.js`；后端 `routes/admin/gamification.js` | 签到概况、积分及签到排行、积分调整、日志与称号；仅最高管理员 |
+| 管理后台 | `frontend/admin/index.html` → `frontend/admin/js/admin-request-cache.js`、`admin.js`、`admin-operations.js` | `routes/admin.js` 组装后台模块：系统与概览 `routes/admin/system.js`、帖子 `routes/admin/posts.js`、账号 `routes/admin/users.js`、歌曲 `routes/admin/songs.js`、公告 `routes/admin/notices.js`、设置 `routes/admin/settings.js`、反馈 `routes/admin/feedbacks.js`、通知 `routes/admin/notifications.js`、日志 `routes/admin/logs.js`、浏览统计 `routes/admin/post-views.js`、积分称号 `routes/admin/gamification.js`、通信 `routes/admin/communications.js`；小说连载由 `routes/admin-stories.js` 处理。最高管理员可在概览查看 `/api/mp/hot-posts` 公开候选，并通过 `postIds` 直接带入 `frontend/admin/mp-draft.html` |
+| 浏览记录自动清理 | `frontend/admin/index.html`、`frontend/admin/js/admin.js`、`frontend/admin/css/admin-panels.css` → `routes/admin/post-views.js` → `services/post-view-retention.js`、`services/cleanup.js`；专项 `scripts/test-post-view-retention.js`、`scripts/test-post-view-retention-browser.py` | `settings.post_view_retention` 保存开关与天数，沿用每日及启动清理任务 |
 | 点歌审核与结果通知 | `frontend/admin/index.html`、`routes/admin/songs.js`、`services/email.js` | `config/database.js`、`settings.song_reject_reasons`、`song_requests.reject_reason`、`song_requests.approved_at`（本周审核歌单依据） |
-| 公众号整篇版式 | `frontend/admin/mp-draft.html` → `frontend/admin/js/mp-draft.js`、`frontend/admin/js/mp-draft-theme-visuals.js`（13 套版式展示配置与共用刊头）、`frontend/admin/css/mp-draft.css`（版式选择器）；镜像位于 `public/admin/` | 预览与同步共用文章 HTML；`routes/mp-draft.js`、`services/mp-draft.js` |
-| 每日歌曲独立页 | `frontend/admin/mp-draft.html`、`public/admin/mp-draft.html` | `routes/mp-draft.js`、`services/mp-draft.js` |
-| 微信公众号回调与绑定 | `frontend/profile.html`、`frontend/register.html` | `routes/wechat.js`、`services/wechat*.js`；回调为 `/api/wechat/callback` |
+| 公众号图片上传 | `services/mp-draft.js` → `services/image-optimization.js`；专项 `npm run test:image-optimization` | 图片异步读取、格式处理及永久素材请求共用，保留测试号与正式号的失败语义 |
+| 公众号整篇版式 | `frontend/admin/mp-draft.html` → `frontend/admin/js/mp-draft.js`（旧版文章布局）、`frontend/admin/js/mp-draft-preview-themes.js`（配色）、`frontend/admin/css/mp-draft.css`（版式选择器）；镜像位于 `public/admin/` | 预览与同步共用文章 HTML；`routes/mp-draft.js`、`services/mp-draft.js` |
+| 每日歌曲独立页 | `frontend/admin/mp-draft.html` → `frontend/admin/js/mp-draft-utils.js`、`mp-draft-ui.js`、`mp-draft-preview-themes.js`、`mp-draft.js`；静态副本同步到 `public/` | `routes/mp-draft.js`、`services/mp-draft.js` |
+| 微信公众号回调与绑定 | `frontend/profile.html`、`frontend/register.html` | `routes/wechat.js` → `services/wechat-reply.js`（关键词）及 `services/wechat-flows.js`（原文投稿和推歌）；回调为 `/api/wechat/callback`，消息解析和加密回归 `npm run test:wechat-output` |
 | 意见反馈 | `frontend/feedback.html` | `routes/feedback.js` |
-| 消息 | `frontend/messages.html`、`frontend/js/messages.js`、`frontend/css/messages-polish-enhanced.css` | `routes/messages.js` |
-| 个人主页 | `frontend/profile.html`、`frontend/css/profile-polish-enhanced.css` | `routes/auth.js` |
+| 发帖 | `frontend/new-post.html`、`frontend/css/new-post.css`、`frontend/js/post-editor.js`、`post.js` | `routes/posts/write.js` |
+| 上传图片优化 | `routes/upload.js` → `services/image-optimization.js`；专项 `npm run test:image-optimization` | 新上传的静态 JPEG/PNG 仅在 WebP 更小时转换，动画和现有 WebP 保留；公众号上传前将静态 WebP 转 PNG、动画转 GIF；历史文件不批量处理 |
+| 页面拆分 | 首页 `frontend/js/home-inline.js`；注册 `frontend/js/register-page.js`、`frontend/css/register-*.css`；反馈 `frontend/js/feedback-page.js`、`frontend/css/feedback-page.css` | 保持原页面脚本与样式加载顺序，同步 `public/` |
+| 帖子正文链接 | `frontend/js/content-links.js`（识别、转义、分类，网站与公众号共用）→ `frontend/js/app.js`（`convertContentWithLinks`、外链确认框、点击拦截）；样式 `frontend/css/site-typography.css`；公众号 `frontend/admin/js/mp-draft.js` 的 `formatRichTextInline`、`buildWechatLinkNoteHtml`、`getArticleSourceUrl`；专项 `npm run test:content-links` | 首页、详情、个人主页的帖子正文；评论暂不处理；微信只打开自己的链接 |
+| 个人主页 | `frontend/profile.html` → `frontend/js/profile.js`；样式 `frontend/css/profile-polish.css`、`profile-polish-enhanced.css`，本页底部导航复用 `frontend/images/home-icons.svg`；邮件设置为原生折叠，实名帖子作者显示称号，专项 `scripts/test-profile-post-titles.js`、`WALL_BROWSER_PROFILE=1 python scripts/test-campus-ui-workflow-browser.py` | `routes/auth.js`、`routes/checkin.js`、`routes/posts/profiles.js`、`routes/posts/interactions.js` |
+| 帖子审核回看与理由 | `routes/admin/posts.js` → `config/database.js` 的 `posts.reject_reason`；作者详情 `routes/posts/feed.js`，个人中心 `frontend/js/profile.js` | 作者或具备帖子审核权限的人员可查看非公开帖子，公开帖子流只展示通过审核内容；回归 `scripts/test-review-visibility-notifications.js`、`scripts/test-admin-post-review-idempotency.js` |
 | 登录与账号 | `frontend/js/auth.js` | `routes/auth.js` |
 
-公共样式主要在 `frontend/css/`，常用入口为 `style.css`、`base.css`、`responsive.css`、`mobile-fix.css`；页面级美化补丁放在 `*-polish-enhanced.css`，并同步到 `public/`。
+公共样式主要在 `frontend/css/`，常用入口为 `style.css`、`base.css`、`responsive.css`、`mobile-fix.css`（移动端专属适配与视觉触控优化）；管理后台样式由 `frontend/admin/css/admin.css`、`admin-daily-songs.css`、`admin-dashboard.css`、`admin-tables.css`、`admin-panels.css`、`admin-overview.css` 按页面引用顺序加载；页面级美化补丁放在 `*-polish-enhanced.css`，并同步到 `public/`。
 
 ### 后端路由与服务
 
 常规路由集中在 `routes/`：
 
-`auth.js`、`posts.js`、`songs.js`、`admin.js`、`feedback.js`、`notices.js`、`messages.js`、`wechat.js`、`checkin.js`、`reservations.js`、`notifications.js`、`leaderboard.js`、`upload.js`、`follows.js`、`mp-draft.js`、`hitokoto.js`、`site.js`、`health.js`、`deploy.js`。
+`auth.js`、`posts.js`、`songs.js`、`admin.js`、`feedback.js`、`notices.js`、`wechat.js`、`checkin.js`、`reservations.js`、`notifications.js`、`leaderboard.js`、`upload.js`、`follows.js`、`mp-draft.js`、`hitokoto.js`、`site.js`、`health.js`、`deploy.js`。
 
 匿名发布权限由 `routes/posts/write.js`、`routes/posts/comments.js`、`routes/songs.js` 按 `settings` 实时校验；对应回归入口为 `scripts/test-anonymous-policy.js`。反馈邮件由 `routes/feedback.js` 通过 `services/notification-outbox.js` 登记，再由 `services/email.js` 发送，回归入口为 `scripts/test-feedback-notices.js`、`scripts/test-email-service.js`。
 
@@ -86,7 +93,7 @@
 
 - 管理后台主页面与每日歌曲页面是两个功能边界；修后台布局、权限或管理接口时不要顺手修改 `mp-draft`。
 - `frontend/` 与 `public/` 不是任意复制关系；先确认对应文件，再做最小同步。
-- 旧 `views/` 副本已移除；页面只修改 `frontend/`，再同步 `public/`。
+- `views/` 只有在 `server.js` 或调用链证明会使用时才是修改目标。
 - `dist/` 是本地构建产物和哈希清单，不是当前 Express 静态目录；部署静态目录由私有运维配置决定。
 - 不在索引中记录密钥、Cookie、服务器密码或完整线上配置。
 - 多个 Git 远程并存；发布前必须由任务明确指定目标远程。

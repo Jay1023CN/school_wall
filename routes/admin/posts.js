@@ -3,6 +3,7 @@ const { pool } = require('../../config/database');
 const { requirePermission } = require('../../middleware/auth');
 const { pushPost } = require('../../services/baidu-push');
 const { notifyPostApproved, notifyPostRejected } = require('../../services/email');
+const { createNotification } = require('../../services/notification');
 const { getPagination } = require('../../services/pagination');
 const { getErrorDetail } = require('../../services/async-utils');
 
@@ -60,26 +61,52 @@ router.get('/posts', requirePermission('posts:review'), async (req, res) => {
 router.put('/posts/:id/status', requirePermission('posts:review'), async (req, res) => {
   try {
     const { status } = req.body;
+    const rejectReason = status === 'rejected' ? String((req.body && req.body.reason) || '').trim().slice(0, 500) : null;
     if (!['approved', 'rejected'].includes(status)) {
       return res.json({ code: 400, message: '无效状态' });
     }
-    const [updated] = await pool.execute(
-      'UPDATE posts SET status = ? WHERE id = ? AND is_deleted = 0',
-      [status, req.params.id]
+    const [currentRows] = await pool.execute(
+      'SELECT status, reject_reason FROM posts WHERE id = ? AND is_deleted = 0',
+      [req.params.id]
     );
+    if (!currentRows.length) return res.json({ code: 404, message: '帖子不存在或已在回收站' });
+    const previousStatus = currentRows[0].status;
+    // Keep the old status in the predicate. Two reviewers reading the same
+    // row may race; only the request that changes that exact old state owns
+    // the notification and push side effects.
+    const [updated] = await pool.execute(
+      'UPDATE posts SET status = ?, reject_reason = ? WHERE id = ? AND is_deleted = 0 AND status = ?',
+      [status, rejectReason, req.params.id, previousStatus]
+    );
+    let transitioned = updated.affectedRows > 0 && previousStatus !== status;
     if (!updated.affectedRows) {
-      return res.json({ code: 404, message: '帖子不存在或已在回收站' });
+      const [latestRows] = await pool.execute(
+        'SELECT status FROM posts WHERE id = ? AND is_deleted = 0',
+        [req.params.id]
+      );
+      if (!latestRows.length) return res.json({ code: 404, message: '帖子不存在或已在回收站' });
+      if (latestRows[0].status !== status) return res.status(409).json({ code: 409, message: '帖子状态已变化，请刷新后重试' });
+      // Same-state retries keep the latest reason compatible with old clients,
+      // but are deliberately not transitions and never notify/push again.
+      await pool.execute(
+        'UPDATE posts SET reject_reason = ? WHERE id = ? AND is_deleted = 0 AND status = ?',
+        [rejectReason, req.params.id, status]
+      );
     }
 
-    setImmediate(async () => {
+    if (transitioned) setImmediate(async () => {
       try {
         const [posts] = await pool.execute('SELECT p.user_id, p.title, u.email, u.nickname, u.username FROM posts p LEFT JOIN users u ON p.user_id = u.id WHERE p.id = ? AND p.is_deleted = 0', [req.params.id]);
-        if (posts.length > 0 && posts[0].email) {
+        if (posts.length > 0) {
           const user = posts[0];
+          const userNickname = user.nickname || user.username || '用户';
           if (status === 'approved') {
-            await notifyPostApproved(user.email, user.nickname || user.username || '用户', user.title || '无标题', user.user_id);
+            await createNotification(user.user_id, 'post_approved', '帖子审核通过', '你的帖子《' + (user.title || '无标题') + '》已通过审核。', req.params.id, 'post');
+            if (user.email) await notifyPostApproved(user.email, userNickname, user.title || '无标题', user.user_id);
           } else {
-            await notifyPostRejected(user.email, user.nickname || user.username || '用户', user.title || '无标题', '', user.user_id);
+            const reasonText = rejectReason || '暂未提供具体理由，请联系管理员。';
+            await createNotification(user.user_id, 'post_rejected', '帖子审核未通过', '你的帖子《' + (user.title || '无标题') + '》未通过审核。理由：' + reasonText, req.params.id, 'post');
+            if (user.email) await notifyPostRejected(user.email, userNickname, user.title || '无标题', rejectReason || '', user.user_id);
           }
         }
       } catch (err) {
@@ -87,7 +114,7 @@ router.put('/posts/:id/status', requirePermission('posts:review'), async (req, r
       }
     });
 
-    if (status === 'approved') setImmediate(function() { pushPost(req.params.id); });
+    if (transitioned && status === 'approved') setImmediate(function() { pushPost(req.params.id); });
 
     res.json({ code: 200, message: '操作成功' });
   } catch (err) {
@@ -98,15 +125,46 @@ router.put('/posts/:id/status', requirePermission('posts:review'), async (req, r
 router.put('/posts/batch-status', requirePermission('posts:review'), async (req, res) => {
   try {
     const { ids, status } = req.body;
+    const rejectReason = status === 'rejected' ? String((req.body && req.body.reason) || '').trim().slice(0, 500) : null;
     if (!Array.isArray(ids) || ids.length === 0 || !['approved', 'rejected'].includes(status)) {
       return res.json({ code: 400, message: '无效参数' });
     }
-    const placeholders = ids.map(() => '?').join(',');
-    await pool.execute(`UPDATE posts SET status = ? WHERE id IN (${placeholders}) AND is_deleted = 0`, [status, ...ids]);
-    if (status === 'approved') setImmediate(function() {
-      ids.forEach(id => pushPost(id));
+    const postIds = [...new Set(ids)];
+    const placeholders = postIds.map(() => '?').join(',');
+    const [currentRows] = await pool.execute(`SELECT id, user_id, title, status FROM posts WHERE id IN (${placeholders}) AND is_deleted = 0`, postIds);
+    const changedRows = [];
+    for (const post of currentRows) {
+      if (post.status === status) {
+        // Preserve reason updates from existing admin clients without treating
+        // a retry as a new moderation transition.
+        await pool.execute(
+          'UPDATE posts SET reject_reason = ? WHERE id = ? AND is_deleted = 0 AND status = ?',
+          [rejectReason, post.id, status]
+        );
+        continue;
+      }
+      const [updated] = await pool.execute(
+        'UPDATE posts SET status = ?, reject_reason = ? WHERE id = ? AND is_deleted = 0 AND status = ?',
+        [status, rejectReason, post.id, post.status]
+      );
+      if (updated.affectedRows > 0) changedRows.push(post);
+    }
+    if (changedRows.length) setImmediate(async function() {
+      for (const post of changedRows) {
+        try {
+          const reasonText = rejectReason || '暂未提供具体理由，请联系管理员。';
+          await createNotification(post.user_id, status === 'approved' ? 'post_approved' : 'post_rejected', status === 'approved' ? '帖子审核通过' : '帖子审核未通过', status === 'approved'
+            ? '你的帖子《' + (post.title || '无标题') + '》已通过审核。'
+            : '你的帖子《' + (post.title || '无标题') + '》未通过审核。理由：' + reasonText, post.id, 'post');
+        } catch (err) {
+          console.error('[通知] 批量帖子审核通知失败:', getErrorDetail(err));
+        }
+      }
     });
-    res.json({ code: 200, message: `已批量${status === 'approved' ? '通过' : '拒绝'} ${ids.length} 条` });
+    if (status === 'approved' && changedRows.length) setImmediate(function() {
+      changedRows.forEach(post => pushPost(post.id));
+    });
+    res.json({ code: 200, message: `已批量${status === 'approved' ? '通过' : '拒绝'} ${ids.length} 条`, data: { changed: changedRows.length } });
   } catch (err) {
     res.json({ code: 500, message: '服务器错误' });
   }

@@ -1,0 +1,236 @@
+html,
+    body {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    body.register-page-shell {
+      min-height: 100svh;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body.register-page-shell .register-page-wrap {
+      box-sizing: border-box;
+      min-height: calc(100svh - var(--navbar-height, 64px));
+      padding: calc(var(--navbar-height, 64px) + 30px) 24px 48px;
+      align-items: center;
+    }
+
+    body.register-page-shell .register-layout {
+      width: min(100%, 1080px);
+      display: grid;
+      grid-template-columns: minmax(280px, 0.82fr) minmax(0, 460px);
+      gap: clamp(28px, 6vw, 88px);
+      align-items: center;
+    }
+
+    body.register-page-shell .auth-side {
+      box-sizing: border-box;
+      padding: clamp(22px, 4vw, 42px);
+      color: #57466f;
+      border: 1px solid rgba(255,255,255,.64);
+      border-radius: 30px;
+      background: linear-gradient(145deg, rgba(255,255,255,.48), rgba(255,255,255,.16));
+      box-shadow: 0 24px 70px rgba(129,93,170,.10), inset 0 1px 0 rgba(255,255,255,.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    body.register-page-shell .auth-side-kicker {
+      display: block;
+      margin-bottom: 22px;
+      color: #b27ca9;
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .2em;
+    }
+
+    body.register-page-shell .auth-side-icon {
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      margin-bottom: 22px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(255,255,255,.9), rgba(255,228,238,.7));
+      box-shadow: 0 10px 24px rgba(255,107,157,.15);
+      font-size: 1.8rem;
+    }
+
+    body.register-page-shell .auth-side h2 {
+      margin: 0 0 16px;
+      color: #49375f;
+      font-size: clamp(1.65rem, 3vw, 2.45rem);
+      line-height: 1.25;
+      letter-spacing: -.03em;
+    }
+
+    body.register-page-shell .auth-side p {
+      max-width: 34em;
+      margin: 0;
+      color: #8a789c;
+      font-size: .92rem;
+      line-height: 1.8;
+    }
+
+    body.register-page-shell .auth-side-points {
+      display: grid;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    body.register-page-shell .auth-side-points div {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #6b597e;
+      font-size: .88rem;
+    }
+
+    body.register-page-shell .auth-side-points div > span:first-child {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      border-radius: 10px;
+      background: rgba(255,255,255,.68);
+    }
+
+    body.register-page-shell .auth-side-note {
+      margin-top: 30px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(156,119,180,.14);
+      color: #a08eae;
+      font-size: .75rem;
+    }
+
+    [data-theme="dark"] body.register-page-shell .auth-side {
+      color: #eadcf6;
+      border-color: rgba(255,255,255,.1);
+      background: linear-gradient(145deg, rgba(52,35,65,.72), rgba(28,22,42,.52));
+      box-shadow: 0 24px 70px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    [data-theme="dark"] body.register-page-shell .auth-side h2 { color: #f7eefe; }
+    [data-theme="dark"] body.register-page-shell .auth-side p { color: rgba(255,255,255,.55); }
+    [data-theme="dark"] body.register-page-shell .auth-side-points div { color: rgba(255,255,255,.72); }
+    [data-theme="dark"] body.register-page-shell .auth-side-note { color: rgba(255,255,255,.42); border-color: rgba(255,255,255,.1); }
+
+    body.register-page-shell .register-card {
+      width: 100%;
+      max-width: none;
+      box-sizing: border-box;
+    }
+
+    body.register-page-shell .email-code-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    body.register-page-shell .email-code-actions {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 7px;
+      min-width: 0;
+    }
+
+    body.register-page-shell .send-email-code-btn,
+    body.register-page-shell .copy-email-code-btn {
+      min-width: 0;
+      min-height: 46px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      white-space: nowrap;
+      font-size: .76rem;
+    }
+
+    body.register-page-shell .copy-email-code-btn {
+      border: 1px solid rgba(167,139,250,.24);
+      background: rgba(255,255,255,.72);
+      color: #8065aa;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    body.register-page-shell .copy-email-code-btn:hover,
+    body.register-page-shell .copy-email-code-btn:focus-visible {
+      border-color: #a78bfa;
+      background: #fff;
+      outline: none;
+      transform: translateY(-1px);
+    }
+    body.register-page-shell .copy-email-code-btn.is-success { color: #059669; border-color: rgba(5,150,105,.3); }
+    [data-theme="dark"] body.register-page-shell .copy-email-code-btn { background: rgba(255,255,255,.06); color: #c4b5fd; border-color: rgba(255,255,255,.14); }
+
+    body.register-page-shell .captcha-fallback-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 2px 0 10px;
+      padding: 9px 12px;
+      border: 1px dashed rgba(167,139,250,.28);
+      border-radius: 12px;
+      color: #9785aa;
+      font-size: .75rem;
+      line-height: 1.4;
+    }
+    body.register-page-shell .captcha-fallback-toggle {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(167,139,250,.12);
+      color: #8065aa;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    body.register-page-shell .captcha-fallback-hint.is-open { border-style: solid; }
+    body.register-page-shell #verifyCaptcha.is-collapsed { display: none !important; }
+    [data-theme="dark"] body.register-page-shell .captcha-fallback-hint { color: rgba(255,255,255,.48); border-color: rgba(196,181,253,.25); }
+    [data-theme="dark"] body.register-page-shell .captcha-fallback-toggle { color: #ddd0ff; background: rgba(196,181,253,.12); }
+
+    @media (max-width: 900px) and (min-width: 769px) {
+      body.register-page-shell .register-page-wrap { padding-left: 18px; padding-right: 18px; }
+      body.register-page-shell .register-layout { gap: 24px; grid-template-columns: minmax(240px, .75fr) minmax(0, 440px); }
+      body.register-page-shell .auth-side { padding: 28px; }
+    }
+
+    @media (max-width: 768px) {
+      body.register-page-shell .register-page-wrap {
+        display: block;
+        min-height: 0;
+        padding: 12px 12px 32px;
+      }
+      body.register-page-shell .register-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+      }
+      body.register-page-shell .register-card { order: 1; }
+      body.register-page-shell .auth-side {
+        order: 2;
+        padding: 24px 20px;
+        border-radius: 22px;
+      }
+      body.register-page-shell .auth-side-kicker { margin-bottom: 15px; }
+      body.register-page-shell .auth-side-icon { width: 48px; height: 48px; margin-bottom: 16px; border-radius: 16px; font-size: 1.45rem; }
+      body.register-page-shell .auth-side h2 { font-size: 1.45rem; }
+      body.register-page-shell .auth-side p { font-size: .84rem; }
+      body.register-page-shell .auth-side-points { gap: 9px; margin-top: 20px; }
+      body.register-page-shell .auth-side-note { margin-top: 20px; }
+      body.register-page-shell .email-code-row { grid-template-columns: 1fr; }
+      body.register-page-shell .email-code-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body.register-page-shell .send-email-code-btn,
+      body.register-page-shell .copy-email-code-btn { width: 100%; }
+    }
+
+    @media (max-width: 380px) {
+      body.register-page-shell .auth-side { padding: 20px 16px; }
+      body.register-page-shell .captcha-fallback-hint { align-items: flex-start; flex-direction: column; gap: 6px; }
+      body.register-page-shell .captcha-fallback-toggle { width: 100%; }
+    }

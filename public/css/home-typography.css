@@ -1,0 +1,329 @@
+/* 首页排版：帖子流、分类筛选与首页各区块；共用字体、配色、顶栏见 site-typography.css。
+   活动主题（mode-*）自带配色，不受本文件影响。 */
+body.home-page:not([class*="mode-"]) :is(.quick-card-text, .post-card .post-user-name) {
+  font-family: var(--ui-font) !important;
+}
+
+/* 首页各区块统一为同一种面板：白底、细描边、无投影。 */
+body.home-page:not([class*="mode-"]) :is(.home-notices, #homePlaylistSection, .filter-bar, .search-bar, .post-card, .quick-card) {
+  border: 1px solid var(--ui-line) !important;
+  background: var(--ui-surface) !important;
+  box-shadow: none !important;
+}
+
+body.home-page:not([class*="mode-"]) :is(.home-notices, #homePlaylistSection, .filter-bar, .post-card) {
+  border-radius: 16px !important;
+}
+
+body.home-page:not([class*="mode-"]) .search-bar:focus-within {
+  border-color: var(--ui-line-strong) !important;
+  box-shadow: 0 0 0 3px var(--ui-accent-soft) !important;
+}
+
+body.home-page:not([class*="mode-"]) .quick-card {
+  border-radius: 16px !important;
+  transition: border-color 0.2s ease, transform 0.2s ease !important;
+}
+
+body.home-page:not([class*="mode-"]) .quick-card:hover {
+  border-color: var(--ui-line-strong) !important;
+  transform: translateY(-1px);
+}
+
+body.home-page:not([class*="mode-"]) .quick-card-text {
+  color: var(--ui-ink) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) :is(.quick-card-countdown, .weather-temp, .side-card-countdown, .progress-text, .action-count) {
+  font-variant-numeric: tabular-nums;
+}
+
+body.home-page:not([class*="mode-"]) :is(.quick-card-hitokoto-text, .home-notice-preview) {
+  color: var(--ui-muted) !important;
+  line-height: 1.7 !important;
+}
+
+body.home-page:not([class*="mode-"]) :is(.home-notices-heading, #homePlaylistSection .playlist-title) {
+  color: var(--ui-ink) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notice-title {
+  color: var(--ui-ink) !important;
+  font-weight: 600 !important;
+}
+
+body.home-page:not([class*="mode-"]) .search-input {
+  color: var(--ui-ink) !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .search-input::placeholder {
+  color: var(--ui-faint);
+}
+
+/* 分类：未选中为描边胶囊，选中为墨色实底，去掉渐变与发光。 */
+body.home-page:not([class*="mode-"]) .filter-tag {
+  border: 1px solid var(--ui-line) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .filter-tag:hover {
+  border-color: var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+}
+
+body.home-page:not([class*="mode-"]) .filter-tag.active {
+  border-color: var(--ui-ink) !important;
+  background: var(--ui-ink) !important;
+  color: var(--ui-surface) !important;
+  font-weight: 600 !important;
+}
+
+/* 排序：文字切换加下划线，不再是第二排粉色胶囊。 */
+body.home-page:not([class*="mode-"]) .sort-btn {
+  position: relative;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-faint) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .sort-btn.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-ink) !important;
+  font-weight: 700 !important;
+}
+
+body.home-page:not([class*="mode-"]) .sort-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-accent);
+  transform: translateX(-50%);
+}
+
+/* 帖子卡片 */
+body.home-page:not([class*="mode-"]) .post-card {
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card:hover {
+  border-color: var(--ui-line-strong) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* 桌面端有鼠标时：悬停轻轻上浮并带一圈淡粉描边，点击有按压反馈。手机与减少动态效果时保持静止。
+   上方 :is(#homePlaylistSection …) 规则含 ID，这里用 #postList 抬高优先级。 */
+@media (hover: hover) and (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  body.home-page:not([class*="mode-"]) #postList .post-card:hover {
+    border-color: rgba(217, 70, 125, 0.2) !important;
+    box-shadow: 0 20px 40px -28px rgba(217, 70, 125, 0.4), 0 2px 6px rgba(28, 25, 23, 0.05) !important;
+    transform: translateY(-2px) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) #postList .post-card:active {
+    transform: translateY(0) scale(0.997) !important;
+  }
+
+  html[data-theme="dark"] body.home-page:not([class*="mode-"]) #postList .post-card:hover {
+    border-color: rgba(240, 143, 181, 0.28) !important;
+    box-shadow: 0 20px 40px -26px rgba(0, 0, 0, 0.7) !important;
+  }
+}
+
+body.home-page:not([class*="mode-"]) .post-card .post-user {
+  margin-bottom: 14px !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .user-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  border: 1px solid var(--ui-line) !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .user-name {
+  color: var(--ui-ink) !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .post-time {
+  margin-top: 1px;
+  color: var(--ui-faint) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .post-title {
+  margin-bottom: 8px !important;
+  padding: 0 !important;
+  color: var(--ui-ink) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .post-content {
+  padding: 0 !important;
+  color: var(--ui-body) !important;
+  font-size: 15.5px !important;
+  line-height: 1.85 !important;
+  letter-spacing: 0 !important;
+}
+
+/* 评论预览是安静的引用块。 */
+body.home-page .post-card .comment-preview-item {
+  display: block;
+  padding: 8px 0;
+  margin: 0;
+  min-width: 0;
+}
+body.home-page .post-card .comment-preview-item + .comment-preview-item { border-top: 1px solid var(--comment-preview-divider, var(--ui-line, rgba(128, 128, 128, .12))); }
+body.home-page .post-card .comment-preview-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 3px;
+  line-height: 1.6;
+}
+body.home-page .post-card .comment-preview-author {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600 !important;
+  color: var(--comment-preview-author, var(--secondary, #7c3aed)) !important;
+  white-space: normal;
+}
+body.home-page .post-card .comment-preview-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px 6px;
+}
+body.home-page .post-card .comment-preview-badges :is(.role-badge, .title-badge) {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 2px 8px;
+  font-size: 11px !important;
+  line-height: 1.55;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+body.home-page .post-card .comment-preview-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  font-size: 14px !important;
+  font-weight: 400;
+  line-height: 1.75;
+  color: var(--comment-preview-text, var(--text-secondary, #59657d)) !important;
+  overflow-wrap: anywhere;
+}
+body.home-page:not([class*="mode-"]) .post-card .post-comments-preview {
+  --comment-preview-author: #7c3aed;
+  --comment-preview-text: #59657d;
+  --comment-preview-divider: rgba(124, 58, 237, .12);
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #f8f5fc !important;
+  font-size: 13px !important;
+  line-height: 1.75 !important;
+}
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-card .post-comments-preview {
+  --comment-preview-author: #d8b4fe;
+  --comment-preview-text: #c6cad9;
+  --comment-preview-divider: rgba(216, 180, 254, .14);
+  background: #231f30 !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .post-actions {
+  margin-top: 14px !important;
+  padding-top: 4px !important;
+  border-top: 1px solid var(--ui-line) !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-actions .action-btn {
+  color: var(--ui-faint) !important;
+  font-size: 13px !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-actions .action-btn:hover {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-accent) !important;
+  transform: none;
+}
+
+body.home-page:not([class*="mode-"]) .post-actions .action-btn.liked {
+  color: var(--ui-accent) !important;
+}
+
+body.home-page:not([class*="mode-"]) .btn-load-more {
+  border: 1px solid var(--ui-line-strong) !important;
+  background: var(--ui-surface) !important;
+  box-shadow: none !important;
+  color: var(--ui-ink) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) :is(.empty-text, .feed-state-title) {
+  color: var(--ui-muted);
+  letter-spacing: 0;
+}
+
+body.home-page:not([class*="mode-"]) .fab-post {
+  background: #c62f68 !important;
+  box-shadow: 0 8px 20px -6px rgba(198, 47, 104, 0.4) !important;
+  color: #fff !important;
+}
+
+@media (max-width: 768px) {
+    body.home-page:not([class*="mode-"]) .post-card .user-avatar {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card .post-title {
+    font-size: 17px !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card .post-content {
+    font-size: 15px !important;
+    line-height: 1.8 !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card .post-actions {
+    margin-top: 10px !important;
+    padding-top: 0 !important;
+  }
+}

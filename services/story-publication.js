@@ -114,7 +114,7 @@ async function buildStoryArticle({ chapterIndex, novelTitle, index, chapter, dat
   storyHtml += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td style="background:#FFF8F0;padding:16px;border-radius:12px;">';
   storyHtml += '<div style="font-size:13px;color:#D4876A;line-height:1.8;text-align:center;">';
   storyHtml += '❤️ 校园故事持续征集中<br>';
-  storyHtml += '校园助手准备了一篇暖心小说，希望你喜欢 ❤️<br><br>';
+  storyHtml += '墙墙准备了一篇暖心小说，希望你喜欢 ❤️<br><br>';
   storyHtml += '🎨 如果你也有故事，<strong style="color:#FF6B9D;">欢迎分享给身边的同学哦</strong><br>';
   storyHtml += '📮 想说的，去 <strong style="color:#FF6B9D;">https://campus.example.com</strong> 投稿吧！<br>';
   storyHtml += '你的每一个故事，都有可能成为下篇文章的主角 ❤️';
@@ -125,7 +125,7 @@ async function buildStoryArticle({ chapterIndex, novelTitle, index, chapter, dat
   storyHtml += '<div style="font-size:13px;color:#DDA0DD;margin-bottom:16px;">扫码关注 · 分享身边的美好</div>';
   storyHtml += '<table align="center" style="margin:0 auto;"><tr><td style="background:linear-gradient(135deg,#FF69B4,#FFB6C1);padding:4px;border-radius:16px;">';
   storyHtml += '<table style="width:100%;background:#fff;border-radius:12px;"><tr><td style="padding:12px;">';
-  storyHtml += '<img src="https://campus.example.com/images/gzh.png" style="width:200px;display:block;border-radius:6px;margin:0 auto;height:auto;" alt="校园墙二维码">';
+  storyHtml += '<img src="https://campus.example.com/images/gzh.jpg" style="width:200px;display:block;border-radius:6px;margin:0 auto;height:auto;" alt="校园墙二维码">';
   storyHtml += '</td></tr></table>';
   storyHtml += '</td></tr></table>';
   storyHtml += '<p style="color:#bbb;font-size:12px;margin:14px 0 4px 0;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</p>';
@@ -139,7 +139,7 @@ async function buildStoryArticle({ chapterIndex, novelTitle, index, chapter, dat
 
   var article = {
     title: '小说连载 · 第' + chapNum + '章 ' + chapter.title + ' | ' + dateInfo.date,
-    author: 'EDITOR',
+    author: 'JAY',
     digest: '小说连载 · ' + novelTitle + ' · ' + chapter.title + '。' + (chapter.content || '').replace(/[\n\r]+/g, '').substring(0, 60) + '...',
     content: storyHtml,
     content_source_url: 'https://campus.example.com',

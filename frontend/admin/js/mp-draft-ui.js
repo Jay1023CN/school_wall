@@ -4,11 +4,8 @@
     function setStatus(msg, type) {
         type = type || 'info';
         var el = document.getElementById('statusBar');
-        if (type === 'loading') {
-            el.innerHTML = '<span class="loading"></span> ' + msg;
-        } else {
-            el.innerHTML = msg;
-        }
+        el.textContent = msg;
+        el.dataset.state = type;
     }
 
     function showMsg(elId, text, type) {

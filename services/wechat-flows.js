@@ -5,12 +5,14 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const T = require('./wechat-persona');
+const { notifyAdminsNewPost } = require('./email');
+const { runBackgroundTask } = require('./async-utils');
 
 
 async function handleSubmitFlow(openid, text) {
   try {
     var [rows] = await pool.execute(
-      'SELECT step, title, content, polished_content, images FROM wechat_submit_sessions WHERE openid = ? AND updated_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY updated_at DESC LIMIT 1',
+      'SELECT step, title, content, images FROM wechat_submit_sessions WHERE openid = ? AND updated_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY updated_at DESC LIMIT 1',
       [openid]
     );
     var s = rows[0];
@@ -20,7 +22,7 @@ async function handleSubmitFlow(openid, text) {
     return null;
   }
 
-  if (text === '取消' || text === '算了' || text === 'cancel') {
+  if (text === '取消' || text === '算了' || text === '不发了' || text === 'cancel') {
     await del('wechat_submit_sessions', openid);
     return { text: T.cancel() };
   }
@@ -32,11 +34,11 @@ async function handleSubmitFlow(openid, text) {
     case 'awaiting_title':
       return await stepTitle(openid, text);
     case 'awaiting_content':
-      return await stepContent(openid, text);
+      return await stepContent(openid, s, text);
     case 'awaiting_polish_choice':
-      return await stepPolishChoice(openid, s, text);
     case 'awaiting_polish':
-      return await stepPolish(openid, s, text);
+    case 'awaiting_confirm':
+      return await stepConfirm(openid, s, text);
     case 'awaiting_image':
       return await stepImage(openid, s, text);
     default:
@@ -68,66 +70,21 @@ async function stepTitle(openid, text) {
   return { text: T.submitAskContent(text) };
 }
 
-async function stepContent(openid, text) {
+async function stepContent(openid, s, text) {
   await pool.execute(
-    'UPDATE wechat_submit_sessions SET content = ?, step = "awaiting_polish_choice", updated_at = NOW() WHERE openid = ?',
+    'UPDATE wechat_submit_sessions SET content = ?, step = "awaiting_confirm", updated_at = NOW() WHERE openid = ?',
     [text, openid]
   );
-  return { text: T.submitAskPolish() };
+  return { text: T.submitPreview(s.title, text) };
 }
 
-async function stepPolishChoice(openid, s, text) {
-  if (['要', '要的', '要润色', '润色', '好', '好的', '嗯', '是', 'yes'].includes(text)) {
-    return await doPolish(openid, s);
-  }
-  await updateStep(openid, 'awaiting_polish');
-  return { text: T.submitSkipPolish(s.title, s.content) };
-}
-
-async function doPolish(openid, s) {
-  return {
-    text: T.submitPolishing(),
-    deferred: async function() {
-      try {
-        var polished = await aiService.getAIReply(
-          '请润色下面这段校园投稿：只修正错别字、语病、标点和明显重复，让表达更顺畅；保留原意、事实、情绪、口吻和段落，不新增人物、时间、地点或观点，不删掉关键信息。只返回润色后的正文，不要解释修改过程，不要加标题或引号。\n\n原文：\n' + s.content,
-          openid
-        );
-        if (polished && polished.trim() !== s.content.trim()) {
-          await pool.execute(
-            'UPDATE wechat_submit_sessions SET polished_content = ?, step = "awaiting_polish", updated_at = NOW() WHERE openid = ?',
-            [polished, openid]
-          );
-          return { text: T.submitPolishDone(s.content, polished, s.title) };
-        }
-      } catch (e) {
-        console.error('[flow] doPolish AI失败 openid=' + openid + ' err=' + e.message);
-      }
-      await updateStep(openid, 'awaiting_polish');
-      return { text: T.submitPolishFailed(s.title, s.content) };
-    }
-  };
-}
-
-async function stepPolish(openid, s, text) {
+async function stepConfirm(openid, s, text) {
   if (['确认', '确认发布', '发布', '提交', '是的', '确定'].includes(text)) {
-    var content = s.polished_content || s.content;
     await pool.execute(
-      'UPDATE wechat_submit_sessions SET content = ?, polished_content = NULL, step = "awaiting_image", updated_at = NOW() WHERE openid = ?',
-      [content, openid]
-    );
-    return { text: T.submitAskImage(s.title) };
-  }
-  if (['用润色版', '润色版', '润色'].includes(text) && s.polished_content) {
-    await pool.execute(
-      'UPDATE wechat_submit_sessions SET content = polished_content, polished_content = NULL, step = "awaiting_polish", updated_at = NOW() WHERE openid = ?',
+      'UPDATE wechat_submit_sessions SET polished_content = NULL, step = "awaiting_image", updated_at = NOW() WHERE openid = ?',
       [openid]
     );
-    return { text: T.submitUsePolished(s.title, s.polished_content) };
-  }
-  if (['用原文', '原文'].includes(text)) {
-    await pool.execute('UPDATE wechat_submit_sessions SET polished_content = NULL, updated_at = NOW() WHERE openid = ?', [openid]);
-    return { text: T.submitUseOriginal(s.title, s.content) };
+    return { text: T.submitAskImage(s.title) };
   }
   if (['重写', '重新', '重新开始', '再来'].includes(text)) {
     await pool.execute(
@@ -136,11 +93,11 @@ async function stepPolish(openid, s, text) {
     );
     return { text: T.submitAskReTitle() };
   }
-  return { text: T.submitSkipPolish(s.title, s.content) };
+  return { text: T.submitPreview(s.title, s.content) };
 }
 
 async function stepImage(openid, s, text) {
-  if (['确认', '确认发布', '发布', '提交', '是的', '确定', '跳过', '不发了', '不用'].includes(text)) {
+  if (['确认', '确认发布', '发布', '提交', '是的', '确定', '跳过', '不用'].includes(text)) {
     return await publishPost(openid);
   }
   if (['重写', '重新', '重新开始', '再来'].includes(text)) {
@@ -169,6 +126,9 @@ async function publishPost(openid) {
       [sess.title, sess.content, sess.images || '[]', needReview ? 'pending' : 'approved', '微信用户', openid]
     );
     if (!inserted || inserted.affectedRows !== 1) return { text: T.submitNeedBind() };
+    runBackgroundTask('微信新帖子管理员提醒邮件', function() {
+      return notifyAdminsNewPost(inserted.insertId, sess.title, displayName, sess.content);
+    });
     await del('wechat_submit_sessions', openid);
     return { text: T.submitSuccess(needReview, displayName) };
   } catch (e) {
@@ -296,7 +256,7 @@ async function confirmSong(openid, s) {
     );
     await del('wechat_song_recs', openid);
 
-    triggerBgTasks(openid, s.song_name, s.artist, userIntro);
+    triggerBgTasks(openid, s.song_name, s.artist);
 
     return { text: T.songPushSuccess(s.song_name, s.artist, displayName) };
   } catch (e) {
@@ -323,7 +283,7 @@ async function getBoundDisplayName(openid) {
   }
 }
 
-function triggerBgTasks(openid, songName, artist, userIntro) {
+function triggerBgTasks(openid, songName, artist) {
   (async function() {
     try {
       var [rows] = await pool.execute(
@@ -333,19 +293,12 @@ function triggerBgTasks(openid, songName, artist, userIntro) {
       var id = rows.length > 0 ? rows[0].id : null;
       if (!id) return;
 
-      if (!userIntro) {
-        try {
-          var r = await aiService.generateSongIntro(songName, artist || '');
-          if (r && r.intro) await pool.execute('UPDATE daily_song_recs SET intro = ? WHERE id = ?', [r.intro, id]);
-          if (r && r.lyrics) await pool.execute('UPDATE daily_song_recs SET lyrics = ? WHERE id = ?', [r.lyrics, id]);
-        } catch (e) { console.warn('[flow] generateSongIntro 失败 id=' + id + ' err=' + e.message); }
-      }
       try {
         var si = await aiService.searchSongInfo(songName, artist || '');
         if (si) await pool.execute('UPDATE daily_song_recs SET song_info = ? WHERE id = ?', [JSON.stringify(si), id]);
       } catch (e) { console.warn('[flow] searchSongInfo 失败 id=' + id + ' err=' + e.message); }
       try {
-        var lr = await aiService.searchSongLyrics(songName, artist || '');
+        var lr = await aiService.searchSongLyrics(songName, artist || '', { useModel: false });
         var lyricText = typeof lr === 'string' ? lr : (lr && lr.lyrics);
         if (lyricText) await pool.execute('UPDATE daily_song_recs SET lyrics = ? WHERE id = ?', [lyricText, id]);
       } catch (e) { console.warn('[flow] searchSongLyrics 失败 id=' + id + ' err=' + e.message); }
@@ -384,10 +337,6 @@ async function handleImageForSubmit(openid, mediaId) {
     console.error('[flow] handleImageForSubmit 失败 openid=' + openid + ' err=' + e.message);
     return { text: T.imageSaveFailed() };
   }
-}
-
-async function updateStep(openid, step) {
-  await pool.execute('UPDATE wechat_submit_sessions SET step = ?, updated_at = NOW() WHERE openid = ?', [step, openid]);
 }
 
 async function del(table, openid) {

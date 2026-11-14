@@ -1,0 +1,1074 @@
+/* 注册页：与登录页一致的可爱风一体卡片（左侧说明 + 右侧表单）、墙墙吉祥物与动效。
+   最后加载，覆盖 register-*.css 与 site-typography.css 的旧样式；带 ID 的选择器用于压过 mobile-fix.css 的 ID 优先级规则。 */
+
+body.register-page-shell {
+  --kw-pink: #ff6b9d;
+  --kw-pink-deep: #f0528a;
+  --kw-pink-soft: #ffe3ee;
+  --kw-ink: #4a2c3d;
+  --kw-line: #f6d7e4;
+  --kw-field-h: 48px;
+  --kw-field-r: 14px;
+}
+
+[data-theme="dark"] body.register-page-shell {
+  --kw-pink: #ff8fb6;
+  --kw-pink-deep: #ff79a8;
+  --kw-pink-soft: rgba(255, 143, 182, 0.14);
+  --kw-line: rgba(255, 143, 182, 0.22);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ===== 页面与背景 ===== */
+body.register-page-shell .register-page-wrap {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 100svh;
+  padding: calc(var(--navbar-height, 64px) + 32px) 24px 56px;
+}
+
+body.register-page-shell .register-page-wrap::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 340px at 82% 18%, rgba(255, 107, 157, 0.16), transparent 70%),
+    radial-gradient(480px 320px at 12% 86%, rgba(167, 139, 250, 0.14), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(240, 82, 138, 0.13) 1px, transparent 0) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 85%);
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 85%);
+}
+
+[data-theme="dark"] body.register-page-shell .register-page-wrap::before {
+  background:
+    radial-gradient(600px 360px at 78% 22%, rgba(240, 143, 181, 0.1), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0) 0 0 / 24px 24px;
+}
+
+body.register-page-shell .register-page-wrap::after {
+  content: "";
+  position: fixed;
+  top: 18%;
+  left: 7%;
+  z-index: -1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 107, 157, 0.35);
+  box-shadow:
+    82vw 8vh 0 6px rgba(167, 139, 250, 0.28),
+    76vw 62vh 0 2px rgba(255, 107, 157, 0.3),
+    6vw 58vh 0 -2px rgba(125, 211, 252, 0.4),
+    40vw 72vh 0 -4px rgba(255, 196, 120, 0.45);
+  pointer-events: none;
+  animation: kwDrift 9s ease-in-out infinite;
+}
+
+@keyframes kwDrift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+}
+
+/* ===== 一体式外框 ===== */
+html body.register-page-shell .register-layout {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  width: min(100%, 980px);
+  overflow: hidden;
+  border: 1px solid var(--kw-line);
+  border-radius: 30px;
+  background: var(--ui-surface, #fff);
+  box-shadow:
+    0 2px 4px rgba(240, 82, 138, 0.05),
+    0 34px 80px -30px rgba(240, 82, 138, 0.35);
+  animation: kwShellIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+[data-theme="dark"] body.register-page-shell .register-layout {
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes kwShellIn {
+  from { opacity: 0; transform: translateY(26px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== 左侧说明栏 ===== */
+html body.register-page-shell .register-layout > .auth-side {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  order: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 48px 40px 40px;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(160deg, #ffe0ec 0%, #fbe7f3 45%, #ece3ff 100%) !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--kw-ink) !important;
+}
+
+html[data-theme="dark"] body.register-page-shell .register-layout > .auth-side {
+  background: linear-gradient(160deg, #3a2235 0%, #2c2140 60%, #1f1d33 100%) !important;
+  color: #f7e8f1 !important;
+}
+
+html body.register-page-shell .register-layout > .auth-side::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  bottom: -140px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7), transparent 68%);
+  pointer-events: none;
+  animation: kwPulse 6s ease-in-out infinite;
+}
+
+[data-theme="dark"] body.register-page-shell .register-layout > .auth-side::after {
+  background: radial-gradient(circle, rgba(255, 143, 182, 0.18), transparent 68%);
+}
+
+@keyframes kwPulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+body.register-page-shell .register-side .auth-side-top,
+body.register-page-shell .register-side .auth-side-points,
+body.register-page-shell .register-side .auth-side-note {
+  position: relative;
+  z-index: 1;
+}
+
+body.register-page-shell .register-side .auth-side-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+  color: var(--kw-pink-deep) !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em !important;
+}
+
+body.register-page-shell .register-side .auth-side-kicker::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+}
+
+body.register-page-shell .register-side h2 {
+  margin: 0 0 16px;
+  font-size: clamp(1.6rem, 2.6vw, 2.05rem);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+body.register-page-shell .register-side p {
+  max-width: none;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  opacity: 0.68;
+}
+
+body.register-page-shell .register-side .auth-side-points {
+  display: grid;
+  gap: 14px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.register-page-shell .register-side .auth-side-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  opacity: 0.9;
+  animation: kwFadeUp 0.6s ease both;
+}
+
+body.register-page-shell .register-side .auth-side-points li:nth-child(1) { animation-delay: 0.35s; }
+body.register-page-shell .register-side .auth-side-points li:nth-child(2) { animation-delay: 0.45s; }
+body.register-page-shell .register-side .auth-side-points li:nth-child(3) { animation-delay: 0.55s; }
+
+body.register-page-shell .register-side .auth-side-point-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--kw-pink-deep) !important;
+  box-shadow: 0 6px 14px -6px rgba(240, 82, 138, 0.45);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="dark"] body.register-page-shell .register-side .auth-side-point-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.register-page-shell .register-side .auth-side-point-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+body.register-page-shell .register-side .auth-side-points li:hover .auth-side-point-icon {
+  transform: rotate(-10deg) scale(1.12);
+}
+
+body.register-page-shell .register-side .auth-side-note {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px dashed rgba(240, 82, 138, 0.3);
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* 左侧漂浮装饰 */
+body.register-page-shell .auth-side-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+body.register-page-shell .auth-side-decor .decor {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  animation: kwFloat 5s ease-in-out infinite;
+}
+
+body.register-page-shell .decor-heart { top: 14%; right: 12%; fill: #ff8fb6; }
+body.register-page-shell .decor-star { top: 46%; right: 9%; width: 22px !important; fill: #ffc861; animation-delay: -1.5s !important; }
+body.register-page-shell .decor-sparkle { bottom: 26%; right: 30%; fill: #b69cff; animation-delay: -3s !important; }
+body.register-page-shell .decor-heart-sm { top: 68%; right: 44%; width: 14px !important; height: 14px !important; opacity: 0.7; animation-delay: -2.2s !important; }
+body.register-page-shell .decor-sparkle-sm { top: 9%; right: 38%; width: 14px !important; height: 14px !important; fill: #ff8fb6; animation-delay: -0.8s !important; }
+
+body.register-page-shell .decor-bubble {
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  animation: kwFloat 7s ease-in-out infinite;
+}
+
+body.register-page-shell .decor-bubble-a { top: 60%; right: 16%; width: 18px; height: 18px; }
+body.register-page-shell .decor-bubble-b { top: 80%; right: 12%; width: 10px; height: 10px; animation-delay: -3.5s; }
+
+[data-theme="dark"] body.register-page-shell .decor-bubble { border-color: rgba(255, 255, 255, 0.2); }
+
+@keyframes kwFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(12deg); }
+}
+
+/* ===== 右侧表单卡 ===== */
+html body.register-page-shell .register-layout > .register-card {
+  box-sizing: border-box;
+  order: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 44px 48px 30px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+}
+
+body.register-page-shell .register-header {
+  margin: 0 0 26px;
+  text-align: center;
+}
+
+body.register-page-shell .register-title {
+  margin: 0 0 6px;
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+
+body.register-page-shell .register-subtitle {
+  margin: 0;
+  color: var(--ui-muted, #78716c) !important;
+  font-size: 14px;
+}
+
+body.register-page-shell .login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--kw-pink-soft);
+  color: var(--kw-pink-deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body.register-page-shell .login-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: kwPulse 1.8s ease-in-out infinite;
+}
+
+/* ===== 吉祥物 ===== */
+body.register-page-shell .login-mascot {
+  display: block;
+  width: 96px;
+  height: 90px;
+  margin: -8px auto 8px;
+  overflow: visible;
+}
+
+body.register-page-shell .mascot-shadow { fill: rgba(240, 82, 138, 0.14); animation: kwShadow 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+body.register-page-shell .mascot-bob { animation: kwBob 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+body.register-page-shell .mascot-body { fill: #fff3f7; stroke: #ffb3cc; stroke-width: 3; }
+body.register-page-shell .mascot-brick { fill: none; stroke: #ffd0df; stroke-width: 2.5; stroke-linecap: round; }
+body.register-page-shell .mascot-sprout { fill: #8bd3a5; }
+body.register-page-shell .mascot-eyes ellipse { fill: #4a2c3d; }
+body.register-page-shell .mascot-glint { fill: #fff; }
+body.register-page-shell .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: kwBlink 4.5s infinite; transition: transform 0.3s, opacity 0.2s; }
+body.register-page-shell .mascot-closed { fill: none; stroke: #4a2c3d; stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity 0.2s; }
+body.register-page-shell .mascot-cheek { fill: #ff9ebd; opacity: 0.55; transition: opacity 0.3s; }
+body.register-page-shell .mascot-mouth { fill: none; stroke: #4a2c3d; stroke-width: 3; stroke-linecap: round; }
+body.register-page-shell .mascot-hand { fill: #fff3f7; stroke: #ffb3cc; stroke-width: 3; transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+[data-theme="dark"] body.register-page-shell .mascot-body,
+[data-theme="dark"] body.register-page-shell .mascot-hand { fill: #3a2a3a; stroke: #ff8fb6; }
+[data-theme="dark"] body.register-page-shell .mascot-brick { stroke: rgba(255, 143, 182, 0.35); }
+[data-theme="dark"] body.register-page-shell .mascot-eyes ellipse { fill: #ffe8f1; }
+[data-theme="dark"] body.register-page-shell .mascot-glint { fill: #3a2a3a; }
+[data-theme="dark"] body.register-page-shell :is(.mascot-closed, .mascot-mouth) { stroke: #ffe8f1; }
+
+@keyframes kwBob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-6px) scale(0.98, 1.02); }
+  90% { transform: translateY(0) scale(1.03, 0.97); }
+}
+
+@keyframes kwShadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  45% { transform: scaleX(0.8); opacity: 0.6; }
+}
+
+@keyframes kwBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@keyframes kwTilt {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+/* 填写资料时歪头往下看 */
+body.register-page-shell .register-card:has(:is(#username, #nickname, #email, #emailCode):focus) .mascot-eyes {
+  transform: translateY(3px);
+  animation: none;
+}
+
+body.register-page-shell .register-card:has(:is(#username, #nickname, #email, #emailCode):focus) .mascot-bob {
+  animation: kwTilt 1.6s ease-in-out infinite;
+}
+
+/* 输入密码时捂眼；显示密码时偷看 */
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword):focus) .mascot-hand-l { transform: translate(24px, -37px) rotate(-12deg); }
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword):focus) .mascot-hand-r { transform: translate(-24px, -37px) rotate(12deg); }
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword):focus) .mascot-eyes { opacity: 0; animation: none; }
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword):focus) .mascot-closed { opacity: 1; }
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword):focus) .mascot-cheek { opacity: 0.9; }
+body.register-page-shell .register-card:has(:is(#password, #confirmPassword)[type="text"]:focus) .mascot-hand-r { transform: translate(-14px, -22px) rotate(30deg); }
+
+/* ===== 字段 ===== */
+body.register-page-shell .register-card .form-group {
+  margin: 0 0 16px;
+}
+
+body.register-page-shell .reg-label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--ui-body, #3f3a36);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: color 0.2s;
+}
+
+body.register-page-shell .reg-field:focus-within .reg-label {
+  color: var(--kw-pink-deep);
+}
+
+html body.register-page-shell .register-card .input-wrap {
+  position: relative;
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+body.register-page-shell .register-card .input-wrap .input-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-faint, #a8a29e);
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.2s;
+}
+
+body.register-page-shell .register-card .input-wrap:focus-within .input-icon {
+  color: var(--kw-pink);
+  animation: kwWiggle 0.5s ease;
+}
+
+@keyframes kwWiggle {
+  0%, 100% { transform: translateY(-50%) rotate(0); }
+  30% { transform: translateY(-50%) rotate(-14deg) scale(1.15); }
+  60% { transform: translateY(-50%) rotate(10deg) scale(1.15); }
+}
+
+/* 输入框本身是唯一边框；公共移动端规则带 ID 优先级，这里逐个用 ID 覆盖。 */
+html body.register-page-shell:not([class*="mode-"]) .register-card input.form-input,
+html body.register-page-shell .register-card :is(#username, #nickname, #email, #emailCode, #password, #confirmPassword, #captchaCode, #resumeRegCode) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--kw-field-h) !important;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 0 14px !important;
+  border: 1px solid var(--kw-line) !important;
+  border-radius: var(--kw-field-r) !important;
+  outline: none;
+  background: #fffbfd !important;
+  box-shadow: none !important;
+  color: var(--ui-ink, #1c1917) !important;
+  font-size: 16px !important;
+  line-height: normal;
+  transition: border-color 0.2s, box-shadow 0.25s, background-color 0.2s !important;
+}
+
+html body.register-page-shell .register-card .input-wrap :is(#username, #nickname, #email, #emailCode, #password, #confirmPassword) {
+  padding-left: 44px !important;
+}
+
+html body.register-page-shell .register-card .input-wrap :is(#password, #confirmPassword).has-toggle {
+  padding-right: 48px !important;
+}
+
+html body.register-page-shell:not([class*="mode-"]) .register-card input.form-input:hover:not(:focus) {
+  border-color: #ffbfd5 !important;
+}
+
+html body.register-page-shell:not([class*="mode-"]) .register-card input.form-input:focus,
+html body.register-page-shell .register-card :is(#username, #nickname, #email, #emailCode, #password, #confirmPassword, #captchaCode, #resumeRegCode):focus {
+  border-color: var(--kw-pink) !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.15) !important;
+}
+
+html[data-theme="dark"] body.register-page-shell .register-card :is(#username, #nickname, #email, #emailCode, #password, #confirmPassword, #captchaCode, #resumeRegCode, #regCodeDisplay) {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] body.register-page-shell .register-card :is(#username, #nickname, #email, #emailCode, #password, #confirmPassword, #captchaCode, #resumeRegCode):focus {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+html body.register-page-shell .register-card input.form-input:-webkit-autofill,
+html body.register-page-shell .register-card input.form-input:-webkit-autofill:hover,
+html body.register-page-shell .register-card input.form-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ui-ink, #1c1917) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--ui-surface, #fff) inset !important;
+  box-shadow: 0 0 0 1000px var(--ui-surface, #fff) inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+body.register-page-shell .register-card input.form-input::placeholder {
+  color: var(--ui-faint, #a8a29e);
+}
+
+/* 显示密码按钮 */
+body.register-page-shell .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0 !important;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ui-faint, #a8a29e);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color 0.2s, background-color 0.2s;
+}
+
+body.register-page-shell .password-toggle:hover,
+body.register-page-shell .password-toggle[aria-pressed="true"] {
+  background: var(--kw-pink-soft);
+  color: var(--kw-pink-deep);
+}
+
+body.register-page-shell .password-toggle:focus-visible {
+  outline: 2px solid var(--kw-pink);
+  outline-offset: 1px;
+}
+
+body.register-page-shell .password-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ===== 邮箱验证码 ===== */
+html body.register-page-shell .register-card .email-verify-group {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px dashed var(--kw-line) !important;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 227, 238, 0.45), rgba(239, 228, 255, 0.45)) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] body.register-page-shell .register-card .email-verify-group {
+  background: rgba(255, 143, 182, 0.06) !important;
+}
+
+body.register-page-shell .email-verify-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+body.register-page-shell .email-verify-heading span:first-child {
+  color: var(--ui-body, #3f3a36);
+  font-weight: 600;
+}
+
+body.register-page-shell .email-verify-heading span:last-child {
+  color: var(--kw-pink-deep);
+  font-size: 12px;
+}
+
+body.register-page-shell .register-card .email-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+body.register-page-shell .register-card .email-code-input-wrap {
+  margin: 0;
+}
+
+body.register-page-shell .register-card .email-code-actions {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px;
+}
+
+html body.register-page-shell .register-card :is(.send-email-code-btn, .copy-email-code-btn) {
+  min-height: var(--kw-field-h) !important;
+  padding: 0 12px;
+  border-radius: var(--kw-field-r);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s, background-color 0.2s;
+}
+
+html body.register-page-shell .register-card .send-email-code-btn {
+  border: 0 !important;
+  background: var(--kw-pink) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 16px -10px rgba(240, 82, 138, 0.8) !important;
+}
+
+html body.register-page-shell .register-card .copy-email-code-btn {
+  border: 1px solid var(--kw-line) !important;
+  background: var(--ui-surface, #fff) !important;
+  color: var(--kw-pink-deep) !important;
+}
+
+html body.register-page-shell .register-card :is(.send-email-code-btn, .copy-email-code-btn):hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+html body.register-page-shell .register-card .send-email-code-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+body.register-page-shell .email-code-status {
+  margin-top: 8px;
+  color: var(--ui-muted, #78716c);
+  font-size: 12px;
+}
+
+/* ===== 图片验证码 / 微信验证 ===== */
+body.register-page-shell .register-card .captcha-fallback-hint {
+  border-color: var(--kw-line);
+  color: var(--ui-muted, #78716c);
+}
+
+body.register-page-shell .register-card .captcha-fallback-toggle {
+  background: var(--kw-pink-soft);
+  color: var(--kw-pink-deep);
+}
+
+html body.register-page-shell .register-card .verify-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 0 !important;
+  border-radius: 14px;
+  background: var(--ui-sunken, #f7f5f2) !important;
+}
+
+[data-theme="dark"] body.register-page-shell .register-card .verify-tabs {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+html body.register-page-shell .register-card .verify-tab {
+  min-height: 38px !important;
+  padding: 0 10px;
+  border: 0 !important;
+  border-radius: 10px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-muted, #78716c) !important;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+html body.register-page-shell .register-card .verify-tab.active {
+  background: var(--ui-surface, #fff) !important;
+  color: var(--kw-pink-deep) !important;
+  box-shadow: 0 4px 10px -6px rgba(240, 82, 138, 0.5) !important;
+}
+
+[data-theme="dark"] body.register-page-shell .register-card .verify-tab.active {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+html body.register-page-shell .register-card .captcha-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 10px;
+  align-items: center;
+}
+
+body.register-page-shell .register-card .captcha-img {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--kw-field-h);
+  min-width: 0;
+  border: 1px solid var(--kw-line);
+  border-radius: var(--kw-field-r);
+  background: var(--ui-sunken, #f7f5f2);
+  object-fit: cover;
+  cursor: pointer;
+}
+
+body.register-page-shell .register-card .wechat-reg-step {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--kw-line);
+  border-radius: 14px;
+  background: transparent;
+}
+
+body.register-page-shell .register-card .reg-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-body, #3f3a36);
+  font-size: 13px;
+}
+
+body.register-page-shell .register-card .step-num {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--kw-pink-soft);
+  color: var(--kw-pink-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html body.register-page-shell .register-card :is(.btn-wechat-reg, .btn-copy-code, .btn-resume-submit) {
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: var(--kw-field-r);
+  background: #07c160 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html body.register-page-shell .register-card .btn-resume-reg {
+  border: 0;
+  background: none;
+  color: var(--kw-pink-deep);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ===== 协议勾选 ===== */
+body.register-page-shell .agreement-section {
+  margin: 4px 0 20px;
+}
+
+body.register-page-shell .agreement-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ui-muted, #78716c);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+body.register-page-shell .agreement-checkbox .checkmark {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid #ffbfd5;
+  border-radius: 6px;
+  background: var(--ui-surface, #fff);
+  transition: background-color 0.2s, border-color 0.2s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body.register-page-shell .agreement-checkbox input[type="checkbox"]:checked + .checkmark {
+  border-color: var(--kw-pink);
+  background: var(--kw-pink);
+  transform: scale(1.08);
+}
+
+body.register-page-shell .agreement-text a {
+  color: var(--kw-pink-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.register-page-shell .agreement-text a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ===== 注册按钮 ===== */
+html body.register-page-shell:not([class*="mode-"]) .register-card .register-btn,
+html body.register-page-shell .register-card .register-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--kw-field-r);
+  background: linear-gradient(135deg, #ff8ab4 0%, #ff6b9d 55%, #f9739f 100%) !important;
+  box-shadow: 0 10px 22px -10px rgba(240, 82, 138, 0.7) !important;
+  color: #fff !important;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  animation: none;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s, opacity 0.2s;
+}
+
+html body.register-page-shell:not([class*="mode-"]) .register-card .register-btn:hover:not(:disabled) {
+  opacity: 1;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 16px 28px -12px rgba(240, 82, 138, 0.75) !important;
+}
+
+html body.register-page-shell:not([class*="mode-"]) .register-card .register-btn:active:not(:disabled) {
+  transform: scale(0.97, 0.94) !important;
+}
+
+body.register-page-shell .register-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+
+body.register-page-shell .register-btn:hover::after {
+  left: 130%;
+}
+
+body.register-page-shell .register-btn .btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.2em;
+}
+
+body.register-page-shell .register-btn.loading .btn-text { display: none; }
+
+body.register-page-shell .btn-heart {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  animation: kwBeat 1.4s ease-in-out infinite;
+}
+
+@keyframes kwBeat {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.25); }
+  30% { transform: scale(0.95); }
+  45% { transform: scale(1.15); }
+}
+
+/* ===== 底部链接 ===== */
+body.register-page-shell .register-card .auth-link {
+  margin: 20px 0 0;
+  color: var(--ui-muted, #78716c);
+  font-size: 14px;
+  text-align: center;
+}
+
+body.register-page-shell .register-card .auth-link a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--kw-pink-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.register-page-shell .register-card .auth-link a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.register-page-shell .register-card .beian-text {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--kw-line);
+  text-align: center;
+}
+
+body.register-page-shell .register-card .beian-text a {
+  color: var(--ui-faint, #a8a29e);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* ===== 入场动画 ===== */
+body.register-page-shell .register-header,
+body.register-page-shell #registerForm > *,
+body.register-page-shell .register-card .auth-link,
+body.register-page-shell .register-card .beian-text {
+  animation: kwFadeUp 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+body.register-page-shell .register-header { animation-delay: 0.12s; }
+body.register-page-shell #registerForm > :nth-child(1) { animation-delay: 0.2s; }
+body.register-page-shell #registerForm > :nth-child(2) { animation-delay: 0.25s; }
+body.register-page-shell #registerForm > :nth-child(3) { animation-delay: 0.3s; }
+body.register-page-shell #registerForm > :nth-child(4) { animation-delay: 0.35s; }
+body.register-page-shell #registerForm > :nth-child(5) { animation-delay: 0.4s; }
+body.register-page-shell #registerForm > :nth-child(6) { animation-delay: 0.45s; }
+body.register-page-shell #registerForm > :nth-child(n+7) { animation-delay: 0.5s; }
+body.register-page-shell .register-card .auth-link { animation-delay: 0.55s; }
+body.register-page-shell .register-card .beian-text { animation-delay: 0.6s; }
+
+@keyframes kwFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== 769–900px ===== */
+@media (max-width: 900px) and (min-width: 769px) {
+  html body.register-page-shell .register-layout {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+  }
+
+  html body.register-page-shell .register-layout > .auth-side {
+    padding: 40px 28px 32px;
+  }
+
+  html body.register-page-shell .register-layout > .register-card {
+    padding: 40px 32px 28px;
+  }
+}
+
+/* ===== 768px 及以下：只保留表单卡片 ===== */
+@media (max-width: 768px) {
+  html body.register-page-shell .mobile-auth-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    width: min(calc(100% - 32px), 440px);
+    min-height: 0;
+    margin: calc(var(--navbar-height, 58px) + 14px) auto 4px;
+    padding: 5px 5px 5px 16px;
+    transition: none !important;
+    border: 1px solid var(--kw-line);
+    border-radius: 999px;
+    background: var(--kw-pink-soft);
+    color: var(--ui-body, #3f3a36);
+    font-size: 13px;
+  }
+
+  html body.register-page-shell .mobile-auth-bar .mobile-quick-login {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--ui-surface, #fff);
+    box-shadow: 0 4px 10px -6px rgba(240, 82, 138, 0.6);
+    color: var(--kw-pink-deep);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  body.register-page-shell .register-page-wrap::after {
+    display: none;
+  }
+
+  body.register-page-shell .register-page-wrap {
+    display: block;
+    min-height: 0;
+    padding: 12px 16px 32px;
+  }
+
+  html body.register-page-shell .register-layout {
+    display: block;
+    width: min(100%, 440px);
+    margin: 0 auto;
+    border-radius: 24px;
+  }
+
+  html body.register-page-shell .register-layout > .auth-side {
+    display: none;
+  }
+
+  html body.register-page-shell .register-layout > .register-card {
+    padding: 30px 22px 22px;
+  }
+
+  body.register-page-shell .register-title {
+    font-size: 1.5rem;
+  }
+
+  body.register-page-shell .login-mascot {
+    width: 84px;
+    height: 79px;
+  }
+
+  body.register-page-shell .register-card .email-code-row {
+    grid-template-columns: 1fr;
+  }
+
+  body.register-page-shell .register-card .email-code-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html body.register-page-shell .register-card .captcha-group {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  html body.register-page-shell .register-layout > .register-card {
+    padding: 26px 16px 20px;
+  }
+
+  html body.register-page-shell .register-card .captcha-group {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.register-page-shell *,
+  body.register-page-shell *::before,
+  body.register-page-shell *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

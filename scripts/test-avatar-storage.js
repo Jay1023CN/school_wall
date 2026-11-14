@@ -12,8 +12,7 @@ const storage = require('../services/avatar-storage');
 
 async function main() {
   storage.ensureUploadDirs();
-  const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
-  const imageBytes = Buffer.concat([pngHeader, Buffer.from('test-image-content')]);
+  const imageBytes = fs.readFileSync(path.join(__dirname, '../frontend/images/default-avatar.png'));
   const existingPath = path.join(storage.AVATAR_DIR, 'avatar_existing.png');
   const duplicatePath = path.join(storage.AVATAR_DIR, 'avatar_upload.png');
   const invalidPath = path.join(storage.AVATAR_DIR, 'avatar_invalid.png');

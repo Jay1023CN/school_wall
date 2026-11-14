@@ -6,16 +6,16 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const route = fs.readFileSync(path.join(root, 'routes', 'mp-draft.js'), 'utf8');
-const adminRoute = fs.readFileSync(path.join(root, 'routes', 'admin.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'routes', 'admin', 'songs.js'), 'utf8');
+const adminRoute = fs.readFileSync(path.join(root, 'routes', 'admin', 'songs.js'), 'utf8');
 const coverPromptService = fs.readFileSync(path.join(root, 'services', 'cover-prompt.js'), 'utf8');
 const service = fs.readFileSync(path.join(root, 'services', 'mp-draft.js'), 'utf8');
 const syncJobs = fs.readFileSync(path.join(root, 'services', 'mp-sync-jobs.js'), 'utf8');
 const tokenService = fs.readFileSync(path.join(root, 'services', 'wechat-token.js'), 'utf8');
 const pageHtml = fs.readFileSync(path.join(root, 'frontend', 'admin', 'mp-draft.html'), 'utf8');
-const page = `${pageHtml}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'js', 'mp-draft.js'), 'utf8')}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'css', 'mp-draft-inline.css'), 'utf8')}`;
+const page = `${pageHtml}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'js', 'mp-draft-preview-themes.js'), 'utf8')}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'js', 'mp-draft-theme-visuals.js'), 'utf8')}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'js', 'mp-draft.js'), 'utf8')}\n${fs.readFileSync(path.join(root, 'frontend', 'admin', 'css', 'mp-draft-inline.css'), 'utf8')}`;
 
 assert(service.includes("path.resolve(__dirname, '..', 'public')"), '公众号正文相对图片必须从项目 public 目录读取');
-assert(service.includes('resolvePublicFile(imageUrl)'), '相对图片必须经过 public 路径边界校验');
+assert(service.includes('resolvePublicFile(source)'), '相对图片必须经过 public 路径边界校验');
 assert(tokenService.includes('pendingTokenPromise'), '并发同步必须复用同一个微信 access token 请求');
 assert(route.includes('p.images, p.video_url'), '选帖和生成内容查询必须保留视频字段');
 assert(route.includes('buildPostVideoHTML(post)'), '单篇公众号内容必须保留视频素材和原帖入口');
@@ -88,7 +88,7 @@ assert(!page.includes('校园故事站'), '旧公众号栏目名不得在客户�
 assert(page.includes('var syncDailySongIds = generatedDailySongIds.slice();'), '同步时必须冻结本次已生成文章实际选中的推歌 ID');
 assert(page.includes("pollSyncStatus(syncId, btn, originalText, res.code === 409 ? null : syncDailySongIds)"), '接续旧同步任务时不得把当前新稿歌曲作为状态回写兜底');
 assert(page.includes("Array.isArray(sr.data.daily_song_ids)") && !page.includes('completedSongIds = completedSongIds.concat(sr.data.daily_song_ids)'), '轮询完成后必须以服务端实际同步歌曲 ID 为准');
-assert(page.includes('body: JSON.stringify({ article: article, dailySongIds: syncDailySongIds })'), '同步请求必须使用恢复后的文章内容，并携带冻结的推歌状态更新范围');
+assert(page.includes('body: JSON.stringify({ article: article, dailySongIds: syncDailySongIds, postIds: syncPostIds })'), '同步请求必须携带当前图文实际使用的帖子与推歌范围');
 assert(!page.includes('if (!generatedArticles || generatedArticles.length === 0)'), '同步按钮不能只依赖易丢失的内存预览状态');
 assert(page.includes('function normalizeDailySong(song)'), '每日推歌预览必须先统一旧接口和编辑器字段');
 assert(page.includes('dailySongs: includeDailySong ? selectedSongs : []'), '帖子+推歌预览必须携带完整歌曲快照');
@@ -116,7 +116,7 @@ assert(page.includes('inlineCoverPromptBtn') && page.includes('panel.scrollIntoV
 assert(page.includes('lastWeeklyScheduleData = data'), '点歌播放表生成后必须保留当前素材供页内预览和封面提示词使用');
 const weeklyScheduleBuilder = page.slice(page.indexOf('function buildWeeklySongScheduleHtml'), page.indexOf('async function generateWeeklySongSchedule'));
 assert(weeklyScheduleBuilder.includes("renderSignatureCard('Campus Radio'") && weeklyScheduleBuilder.includes("subtitle: '校 园 广 播 站'"), '点歌播放表底部必须使用广播站英文衬线标题和中文副标题');
-assert(weeklyScheduleBuilder.includes("renderSignatureCard(editor, { stamp: 'EDITOR'"), '点歌播放表底部必须在广播站之后展示 EDITOR 署名卡');
+assert(weeklyScheduleBuilder.includes("renderSignatureCard(editor, { stamp: 'JAY'"), '点歌播放表底部必须在广播站之后展示 JAY 署名卡');
 assert(weeklyScheduleBuilder.indexOf("renderSignatureCard('Campus Radio'") < weeklyScheduleBuilder.indexOf("renderSignatureCard(editor"), '点歌播放表署名卡顺序必须是校园广播站在前、JAY在后');
 assert(page.includes('function renderSignatureCard(name, options)'), '刷新预览与点歌播放表必须共用统一署名卡组件');
 assert(page.includes('var sigBody = \'\'') && page.includes('var subtitle = options.subtitle || \'\';'), '署名卡必须使用普通 HTML 承载字体并支持广播站副标题');

@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const { parseStringPromise } = require('xml2js');
 const { pool } = require('../config/database');
 const replyService = require('../services/wechat-reply');
 
@@ -16,20 +17,23 @@ var processingLock = new Map();
 const MESSAGE_REPLY_CACHE_TTL_MS = 5 * 60 * 1000;
 const MESSAGE_REPLY_CACHE_LIMIT = 1000;
 
-function timingSafeEqualText(left, right) {
-  if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(left), Buffer.from(right));
-}
-
 function isFreshTimestamp(timestamp) {
   var value = Number(timestamp);
-  return Number.isFinite(value) && Math.abs(Date.now() / 1000 - value) <= WECHAT_SIGNATURE_TTL_SECONDS;
+  return typeof timestamp === 'string' && Number.isFinite(value) &&
+    Math.abs(Date.now() / 1000 - value) <= WECHAT_SIGNATURE_TTL_SECONDS;
 }
 
-function verifySignature(parts, signature) {
-  if (!WECHAT_TOKEN || !signature || !isFreshTimestamp(parts[1])) return false;
-  var expected = crypto.createHash('sha1').update(parts.slice().sort().join('')).digest('hex');
-  return timingSafeEqualText(expected, String(signature).toLowerCase());
+function signMessage(timestamp, nonce, encrypted) {
+  const parts = [WECHAT_TOKEN, timestamp, nonce];
+  if (encrypted !== undefined) parts.push(encrypted);
+  return crypto.createHash('sha1').update(parts.sort().join('')).digest('hex');
+}
+
+function verifySignature(timestamp, nonce, signature, encrypted) {
+  if (!WECHAT_TOKEN || !isFreshTimestamp(timestamp) || typeof nonce !== 'string' ||
+      typeof signature !== 'string' || !/^[a-f0-9]{40}$/i.test(signature)) return false;
+  const expected = signMessage(timestamp, nonce, encrypted);
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
 }
 
 function rejectIfMisconfigured(res, encrypted) {
@@ -40,40 +44,46 @@ function rejectIfMisconfigured(res, encrypted) {
   return false;
 }
 
-function decryptMessage(encryptMsg, encodingAESKey) {
-  try {
-    var keyBuffer = Buffer.from(encodingAESKey + '=', 'base64');
-    var encryptedBuffer = Buffer.from(encryptMsg, 'base64');
-    var iv = keyBuffer.slice(0, 16);
-    var decipher = crypto.createDecipheriv('aes-256-cbc', keyBuffer, iv);
-    var decrypted = Buffer.concat([decipher.update(encryptedBuffer), decipher.final()]);
-    var content = decrypted.toString('utf8');
-    var xmlLen = parseInt(content.substring(16, 20));
-    return content.substring(20, 20 + xmlLen);
-  } catch (err) {
-    console.error('[WeChat] 消息解密失败:', err.message);
-    throw err;
+function decryptMessage(encrypted) {
+  const key = Buffer.from(WECHAT_ENCODING_AES_KEY, 'base64');
+  const decipher = crypto.createDecipheriv('aes-256-cbc', key, key.subarray(0, 16));
+  decipher.setAutoPadding(false);
+  const plaintext = Buffer.concat([decipher.update(Buffer.from(encrypted, 'base64')), decipher.final()]);
+  const padding = plaintext.at(-1);
+  const end = plaintext.length - padding;
+  if (plaintext.length % 32 !== 0 || padding < 1 || padding > 32 || end < 20 ||
+      !plaintext.subarray(end).every(byte => byte === padding)) {
+    throw new Error('微信消息填充无效');
   }
+  const xmlEnd = 20 + plaintext.readUInt32BE(16);
+  if (xmlEnd > end || !plaintext.subarray(xmlEnd, end).equals(Buffer.from(WECHAT_APPID))) {
+    throw new Error('微信消息 AppID 或长度无效');
+  }
+  return plaintext.toString('utf8', 20, xmlEnd);
 }
 
-function encryptMessage(xmlContent, appId, encodingAESKey) {
-  try {
-    var randomStr = Math.random().toString(36).substring(2, 18);
-    var content = randomStr + String(xmlContent.length).padStart(16, '0') + xmlContent + appId;
-    var keyBuffer = Buffer.from(encodingAESKey + '=', 'base64');
-    var iv = keyBuffer.slice(0, 16);
-    var cipher = crypto.createCipheriv('aes-256-cbc', keyBuffer, iv);
-    var encrypted = Buffer.concat([cipher.update(Buffer.from(content, 'utf8')), cipher.final()]);
-    return encrypted.toString('base64');
-  } catch (err) {
-    console.error('[WeChat] 消息加密失败:', err.message);
-    throw err;
-  }
+function encryptReply(xml) {
+  const key = Buffer.from(WECHAT_ENCODING_AES_KEY, 'base64');
+  const body = Buffer.from(xml);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(body.length);
+  const plaintext = Buffer.concat([crypto.randomBytes(16), length, body, Buffer.from(WECHAT_APPID)]);
+  const padding = 32 - plaintext.length % 32;
+  const cipher = crypto.createCipheriv('aes-256-cbc', key, key.subarray(0, 16));
+  cipher.setAutoPadding(false);
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.update(Buffer.alloc(padding, padding)), cipher.final()]).toString('base64');
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const signature = signMessage(timestamp, nonce, encrypted);
+  return '<xml><Encrypt><![CDATA[' + encrypted + ']]></Encrypt>' +
+    '<MsgSignature><![CDATA[' + signature + ']]></MsgSignature>' +
+    '<TimeStamp>' + timestamp + '</TimeStamp><Nonce><![CDATA[' + nonce + ']]></Nonce></xml>';
 }
 
-function extractXML(xml, tag) {
-  var match = xml.match(new RegExp('<' + tag + '><!\\[CDATA\\[(.*?)\\]\\]><\\/' + tag + '>'));
-  return match ? match[1] : '';
+async function parseMessage(body) {
+  const { xml } = await parseStringPromise(body, { explicitArray: false });
+  if (!xml || typeof xml !== 'object') throw new Error('微信消息 XML 格式无效');
+  return xml;
 }
 
 router.get('/callback', (req, res) => {
@@ -86,14 +96,14 @@ router.get('/callback', (req, res) => {
   if (rejectIfMisconfigured(res, Boolean(msgSignature))) return;
 
   if (msgSignature) {
-    if (!verifySignature([WECHAT_TOKEN, timestamp, nonce, echostr], msgSignature)) return res.status(200).send('signature verify fail');
+    if (typeof echostr !== 'string' || !verifySignature(timestamp, nonce, msgSignature, echostr)) return res.status(200).send('signature verify fail');
     try {
-      res.status(200).send(decryptMessage(echostr, WECHAT_ENCODING_AES_KEY));
+      res.status(200).send(decryptMessage(echostr));
     } catch (err) {
       res.status(200).send('decrypt fail');
     }
   } else {
-    res.status(200).send(verifySignature([WECHAT_TOKEN, timestamp, nonce], signature) ? echostr : 'signature error');
+    res.status(200).send(verifySignature(timestamp, nonce, signature) ? echostr : 'signature error');
   }
 });
 
@@ -105,9 +115,15 @@ router.post('/callback', async (req, res) => {
 
   if (rejectIfMisconfigured(res, Boolean(msgSignature))) return;
 
-  if (!verifySignature([WECHAT_TOKEN, timestamp, nonce], signature)) return res.send('signature error');
+  if (!msgSignature && !verifySignature(timestamp, nonce, signature)) return res.send('signature error');
 
-  var body = '';
+  function sendReply(xml) {
+    if (!xml) return res.send('success');
+    return res.type('application/xml').send(msgSignature ? encryptReply(xml) : xml);
+  }
+
+  const replyDeadline = AbortSignal.timeout(3500);
+  const chunks = [];
   var bodyBytes = 0;
   var bodyTooLarge = false;
   req.on('data', function(chunk) {
@@ -119,37 +135,31 @@ router.post('/callback', async (req, res) => {
       req.destroy();
       return;
     }
-    body += chunk.toString('utf8');
+    chunks.push(chunk);
   });
   req.on('end', async function() {
     if (bodyTooLarge) return;
     try {
-      var xmlContent = body;
-
+      let message = await parseMessage(Buffer.concat(chunks).toString('utf8'));
       if (msgSignature) {
-        var encryptMatch = body.match(/<Encrypt><!\[CDATA\[(.*?)\]\]><\/Encrypt>/);
-        if (!encryptMatch) return res.send('');
-        var encryptMsg = encryptMatch[1];
-        if (!verifySignature([WECHAT_TOKEN, timestamp, nonce, encryptMsg], msgSignature)) return res.send('');
-        xmlContent = decryptMessage(encryptMsg, WECHAT_ENCODING_AES_KEY);
+        const encrypted = message.Encrypt;
+        if (typeof encrypted !== 'string' || !verifySignature(timestamp, nonce, msgSignature, encrypted)) {
+          return res.send('signature error');
+        }
+        message = await parseMessage(decryptMessage(encrypted));
       }
 
-      var openid = extractXML(xmlContent, 'FromUserName');
-      var accountId = extractXML(xmlContent, 'ToUserName');
-      var event = extractXML(xmlContent, 'Event');
-      var eventKey = extractXML(xmlContent, 'EventKey');
-      var msgType = extractXML(xmlContent, 'MsgType');
-      var msgContent = extractXML(xmlContent, 'Content');
-      var mediaId = extractXML(xmlContent, 'MediaId');
-      var msgId = extractXML(xmlContent, 'MsgId');
-
-      if (!openid) return res.send('');
+      const { FromUserName: openid, ToUserName: accountId, Event: event, EventKey: eventKey,
+        MsgType: msgType, Content: msgContent, MediaId: mediaId, MsgId: msgId } = message;
+      if (typeof openid !== 'string' || !openid || typeof accountId !== 'string' || !accountId) {
+        return sendReply('');
+      }
 
       var replyXml = '';
 
       if (event) {
         if (event === 'subscribe') {
-          var result = replyService.handleEventSubscribe(openid, accountId, eventKey);
+          var result = replyService.handleEventSubscribe(openid, accountId, typeof eventKey === 'string' ? eventKey : '');
           if (result.sceneId) {
             try {
               var [bindings] = await pool.execute(
@@ -170,7 +180,7 @@ router.post('/callback', async (req, res) => {
         } else if (event === 'unsubscribe') {
           replyService.handleEventUnsubscribe(openid);
           replyXml = '';
-        } else if (event === 'SCAN') {
+        } else if (event === 'SCAN' && typeof eventKey === 'string') {
           var sceneId = eventKey;
           try {
             var [bindings] = await pool.execute(
@@ -183,19 +193,22 @@ router.post('/callback', async (req, res) => {
             }
           } catch(e) {}
         }
-        return res.send(replyXml);
+        return sendReply(replyXml);
       }
 
-      if (msgType === 'text' && msgContent) {
-        var requestKey = openid + '_' + (msgId || msgContent);
+      if (msgType === 'text' && typeof msgContent === 'string') {
+        if (typeof msgId !== 'string' || !msgId) {
+          return sendReply(await replyService.handleText(openid, accountId, msgContent, replyDeadline));
+        }
+        var requestKey = openid + '_' + msgId;
         var cached = processingLock.get(requestKey);
         if (cached) {
-          if (cached.replyXml !== undefined && cached.expiresAt > Date.now()) return res.send(cached.replyXml);
-          if (cached.promise) return res.send(await cached.promise);
+          if (cached.replyXml !== undefined && cached.expiresAt > Date.now()) return sendReply(cached.replyXml);
+          if (cached.promise) return sendReply(await cached.promise);
           processingLock.delete(requestKey);
         }
 
-        var replyPromise = replyService.handleText(openid, accountId, msgContent);
+        var replyPromise = replyService.handleText(openid, accountId, msgContent, replyDeadline);
         processingLock.set(requestKey, { promise: replyPromise });
         try {
           replyXml = await replyPromise;
@@ -203,23 +216,20 @@ router.post('/callback', async (req, res) => {
           processingLock.delete(requestKey);
           throw err;
         }
-        processingLock.set(requestKey, {
-          replyXml: replyXml,
-          expiresAt: Date.now() + (msgId ? MESSAGE_REPLY_CACHE_TTL_MS : 3000)
-        });
+        const completed = { replyXml, expiresAt: Date.now() + MESSAGE_REPLY_CACHE_TTL_MS };
+        processingLock.set(requestKey, completed);
         setTimeout(function() {
-          var current = processingLock.get(requestKey);
-          if (current && current.replyXml === replyXml) processingLock.delete(requestKey);
-        }, msgId ? MESSAGE_REPLY_CACHE_TTL_MS : 3000);
+          if (processingLock.get(requestKey) === completed) processingLock.delete(requestKey);
+        }, MESSAGE_REPLY_CACHE_TTL_MS).unref();
         while (processingLock.size > MESSAGE_REPLY_CACHE_LIMIT) {
           processingLock.delete(processingLock.keys().next().value);
         }
-        return res.send(replyXml);
+        return sendReply(replyXml);
       }
 
-      if (msgType === 'image') {
+      if (msgType === 'image' && typeof mediaId === 'string') {
         replyXml = await replyService.handleImage(openid, accountId, mediaId);
-        return res.send(replyXml);
+        return sendReply(replyXml);
       }
 
       if (msgType === 'voice') {
@@ -230,10 +240,10 @@ router.post('/callback', async (req, res) => {
         replyXml = replyService.handleLink(openid, accountId);
       }
 
-      res.send(replyXml || '');
+      sendReply(replyXml);
     } catch (err) {
       console.error('[WeChat] 处理消息失败:', err.message);
-      res.send('');
+      sendReply('');
     }
   });
 });

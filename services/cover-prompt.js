@@ -67,11 +67,13 @@ async function generateCoverPrompt(body) {
     theme ? '仅作为可选视觉风格：' + theme : '',
     dateLabel ? '时间信息（只在适合画面时自然体现）：' + dateLabel : ''
   ].filter(Boolean).join('\n');
-  const reply = await aiService.getAIReply(userPrompt);
-  if (!reply || /^AI 服务/.test(reply) || /AI_API_KEY 未配置/.test(reply)) {
-    throw createRequestError(503, reply || 'AI 暂时不可用');
+  let prompt;
+  try {
+    prompt = await aiService.getAIReply(userPrompt);
+  } catch (error) {
+    console.error('[CoverPrompt] 生成失败:', error.code || error.statusCode || error.name);
+    throw createRequestError(503, '暂时无法生成封面提示词');
   }
-  const prompt = String(reply).trim();
   recentCoverPrompts.push(prompt.slice(0, 500));
   if (recentCoverPrompts.length > 4) recentCoverPrompts.shift();
   return { prompt: prompt, type: type, label: typeLabel };

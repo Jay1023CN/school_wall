@@ -14,7 +14,7 @@ function buildPagesDemo(root, base = '/school_wall/') {
   }
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(output);
-  const aliases = ['radio', 'profile', 'login', 'register', 'new-post', 'edit-post', 'edit-profile', 'feedback', 'agreement', 'privacy', 'messages'];
+  const aliases = ['radio', 'profile', 'login', 'register', 'new-post', 'edit-post', 'edit-profile', 'feedback', 'agreement', 'privacy'];
   for (const file of collectFiles(path.join(root, 'frontend'))) {
     if (!/\.(html|css|js|svg|png|jpg|jpeg|webp|gif|ico|woff2?|ttf)$/i.test(file)) continue;
     if (/\.(png|jpg|jpeg|webp|gif|ico)$/i.test(file) && !['images/default-cover.png'].includes(file)) continue;
@@ -27,7 +27,7 @@ function buildPagesDemo(root, base = '/school_wall/') {
         .replace(/粤ICP备[\d-]+号(?:-\d+)?/g, 'GitHub Pages 演示');
       content = content.replace(/(["'])\/(?:uploads\/avatars\/default\.png|images\/default-avatar\.png)/g, '$1' + base + 'demo/avatar.svg');
       content = content.replace(/(["'])\/(?:favicon\.(?:ico|png|svg)|logo-search\.png)/g, '$1' + base + 'demo/avatar.svg');
-      content = content.replace(/(?:https:\/\/jay1023cn\.github\.io)?\/school_wall\/images\/gzh\.png/g, base + 'demo/wechat-disabled.svg');
+      content = content.replace(/(?:https:\/\/jay1023cn\.github\.io)?\/school_wall\/images\/gzh\.(?:png|jpg)/g, base + 'demo/wechat-disabled.svg');
       // Rewrite only string/attribute paths, never JS regular expressions or API routes.
       content = content.replace(/(["'`])\/post\//g, '$1' + base + 'post-detail.html?id=');
       content = content.replace(/(["'`])\/admin\/mp-draft(?=[?"'`])/g, '$1' + base + 'admin/mp-draft.html');
@@ -36,11 +36,14 @@ function buildPagesDemo(root, base = '/school_wall/') {
       }
       content = content.replace(/(["'`])\/admin(?=["'`])/g, '$1' + base + 'admin/');
       content = content.replace(/(["'`])\/(?=(?:css|js|images|uploads|admin)\/)/g, '$1' + base);
-      content = content.replace(new RegExp(base.replace(/\//g, '\\/') + 'images/gzh\\.png', 'g'), base + 'demo/wechat-disabled.svg');
+      content = content.replace(new RegExp(base.replace(/\//g, '\\/') + 'images/gzh\\.(?:png|jpg)', 'g'), base + 'demo/wechat-disabled.svg');
       content = content.replace(/url\(\s*(["']?)\/(?=(?:css|images|uploads)\/)/g, 'url($1' + base);
       content = content.replace(/href=(["'])\/\1/g, 'href=$1' + base + '$1');
       content = content.replace(/(window\.location(?:\.href)?\s*=\s*)(["'])\/\2/g, '$1$2' + base + '$2');
-      if (file === 'js/detail.js') content = content.replace("postId = window.location.pathname.split('/').pop();", "postId = new URLSearchParams(window.location.search).get('id') || '1';");
+      if (file === 'js/detail.js') content = content.replace(
+        "var legacyId = /^\\/post-detail(?:\\.html)?\\/?$/.test(window.location.pathname)",
+        "var legacyId = window.location.pathname === " + JSON.stringify(base + 'post-detail.html')
+      );
       if (file.endsWith('.html')) {
         // Search submission analytics and production structured data don't belong in a demo.
         content = content.replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '')

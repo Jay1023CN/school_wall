@@ -6,18 +6,21 @@ const path = require('path');
 
 const frontendPath = path.join(__dirname, '..', 'frontend', 'admin', 'index.html');
 const publicPath = path.join(__dirname, '..', 'public', 'admin', 'index.html');
-const frontendCssPath = path.join(__dirname, '..', 'frontend', 'admin', 'css', 'admin.css');
-const publicCssPath = path.join(__dirname, '..', 'public', 'admin', 'css', 'admin.css');
 const globalCssPath = path.join(__dirname, '..', 'frontend', 'css', 'style.css');
 const frontend = fs.readFileSync(frontendPath, 'utf8');
 const publicMirror = fs.readFileSync(publicPath, 'utf8');
-const adminScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'js', 'admin.js'), 'utf8');
-const adminRoutes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'admin.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '..', 'routes', 'admin', 'logs.js'), 'utf8');
-const frontendCss = fs.readFileSync(frontendCssPath, 'utf8');
-const publicCss = fs.readFileSync(publicCssPath, 'utf8');
+const adminScript = ['admin.js', 'admin-operations.js'].map(name =>
+  fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'js', name), 'utf8')).join('\n');
+const adminRoutes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'admin', 'logs.js'), 'utf8');
+// 按真实 HTML 的加载顺序验证全部样式模块，保留对最终级联和镜像的一致性检查。
+const cssModules = [...frontend.matchAll(/href="(\/admin\/css\/[^"?]+\.css)(?:\?[^\"]*)?"/g)].map(match => match[1]);
+assert.deepStrictEqual(cssModules, ['/admin/css/admin.css', '/admin/css/admin-daily-songs.css', '/admin/css/admin-dashboard.css', '/admin/css/admin-tables.css', '/admin/css/admin-panels.css', '/admin/css/admin-overview.css']);
+const readStyles = directory => cssModules.map(file => fs.readFileSync(path.join(__dirname, '..', directory, file), 'utf8')).join('\n');
+const frontendCss = readStyles('frontend');
+const publicCss = readStyles('public');
 const globalCss = fs.readFileSync(globalCssPath, 'utf8');
 const adminScriptDir = path.join(__dirname, '..', 'frontend', 'admin', 'js');
-const adminRuntime = `${frontend}\n${['admin.js', 'admin-stories.js']
+const adminRuntime = `${frontend}\n${['admin.js', 'admin-stories.js', 'admin-operations.js']
   .map((name) => fs.readFileSync(path.join(adminScriptDir, name), 'utf8')).join('\n')}`;
 
 const baiduPush = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'baidu-push.js'), 'utf8');
@@ -32,8 +35,7 @@ for (const pageName of ['index', 'mp-draft', 'gamification', 'email-settings']) 
   const page = fs.readFileSync(pagePath, 'utf8');
   const publicPage = fs.readFileSync(publicPagePath, 'utf8');
   assert.strictEqual(page, publicPage, `${pageName} 页面镜像必须一致`);
-  if (pageName === 'index') assert(!page.includes('/js/baidu-push.js'), '后台主入口无需向外部搜索引擎推送管理页面');
-  else assert(/\/js\/baidu-push\.js\?v=\d+/.test(page), `${pageName} 的已有百度推送必须使用带版本的外置脚本`);
+  assert(!page.includes('/js/baidu-push.js'), `${pageName} 管理页面无需向搜索引擎推送`);
   assert.strictEqual((page.match(/<script(?![^>]*src=)/gi) || []).length, 0, `${pageName} 不得保留内联脚本`);
 }
 
@@ -61,11 +63,13 @@ const loginPage = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'login.
 const loginCss = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'css', 'login.css'), 'utf8');
 assert.strictEqual(loginPage, fs.readFileSync(path.join(__dirname, '..', 'public', 'login.html'), 'utf8'), '登录页镜像必须一致');
 assert.strictEqual(loginCss, fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'login.css'), 'utf8'), '登录页 CSS 镜像必须一致');
-assert(loginPage.includes('href="/css/login.css"') && !loginPage.includes('login-layout-final'), '登录页页面级样式必须通过外置 CSS 加载');
+assert(/href="\/css\/login\.css(?:\?v=[0-9a-f]+)?"/.test(loginPage) && !loginPage.includes('login-layout-final'), '登录页页面级样式必须通过外置 CSS 加载');
 assert.strictEqual((loginPage.match(/<style\b/g) || []).length, 1, '登录页仅允许保留启动遮罩样式');
 assert(!/\s+on[a-z]+\s*=/i.test(loginPage), '登录页不得保留内联事件属性');
 const loginScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'login-page.js'), 'utf8');
-assert(loginScript.includes('data-action') && loginScript.includes('reload-captcha') && loginScript.includes('toggle-theme'), '登录页交互必须通过外置脚本事件委托');
+assert(loginScript.includes('data-action') && loginScript.includes('reload-captcha'), '登录页验证码交互必须通过外置脚本事件委托');
+const navigationScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'public-navigation.js'), 'utf8');
+assert(/src="\/js\/public-navigation\.js\?v=[0-9a-f]+"/.test(loginPage) && navigationScript.includes("theme.addEventListener('click'") && navigationScript.includes('toggleTheme(theme)'), '登录页主题切换必须复用公共导航的外置事件');
 
 assert.strictEqual(frontend, publicMirror, '后台管理页的 frontend/public 镜像必须完全一致');
 assert.strictEqual(frontendCss, publicCss, '后台 CSS 的 frontend/public 镜像必须完全一致');
@@ -74,7 +78,6 @@ assert(!/\s+on[a-z]+\s*=/i.test(frontend), '后台主页面不得保留内联事
 assert(!/\s+on[a-z]+\s*=/i.test(adminRuntime), '后台运行时模板不得拼接内联事件属性');
 assert(adminScript.includes("escapeHtml(r.user_email || '-')"), '浏览记录邮箱必须按 HTML 文本转义');
 assert(adminScript.includes("escapeHtml(log.action || '-')") && adminScript.includes("escapeHtml(h.admin_nickname || '管理员')"), '日志动作和邮件操作人昵称必须转义');
-assert(adminScript.includes("escapeHtml(c.u1_name || c.u1_username || '用户')") && adminScript.includes("escapeHtml(c.u2_name || c.u2_username || '用户')"), '私信清空状态中的用户昵称必须转义');
 assert(adminScript.includes('toast-message">${escapeHtml(displayMessage)}') && adminScript.includes('confirm-message">${escapeHtml(message)}'), 'Toast 和确认框必须转义动态提示');
 assert(adminScript.includes(".replace(/\"/g, '&quot;').replace(/'/g, '&#39;')"), 'HTML 转义必须覆盖属性引号');
 assert(adminScript.includes("escapeHtml(f.reply || '')") && adminScript.includes("hasOwnProperty.call(statusMap, f.status)"), '反馈回复和状态模板必须避免持久化 XSS');
@@ -109,7 +112,7 @@ assert.ok(!/migrated:|mobile-[\w-]*final|layout-v2/.test(frontendCss), '后台�
 
 const mobileListFlow = frontendCss.slice(frontendCss.lastIndexOf('@media (max-width: 768px)'));
 assert(mobileListFlow.includes('@media (max-width: 768px)'), '列表高度修复必须只作用于移动端');
-for (const panel of ['users', 'posts', 'songs', 'daily-songs', 'feedbacks', 'logs', 'trash', 'postviews', 'messages']) {
+for (const panel of ['users', 'posts', 'songs', 'daily-songs', 'feedbacks', 'logs', 'trash', 'postviews']) {
   assert(mobileListFlow.includes(`#panel-${panel}`), `${panel} 的移动列表必须随内容增长`);
 }
 assert(mobileListFlow.includes('height: auto !important;') && mobileListFlow.includes('max-height: none !important;'), '移动卡片列表不得保留桌面高度限制导致分页错位');

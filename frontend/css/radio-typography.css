@@ -1,0 +1,198 @@
+/* 点歌页：操作在前，状态在旁；沿用全站配色，收拢旧样式中的渐变和重字。 */
+body.radio-page:not([class*="mode-"]) .radio-header {
+  text-align: left !important;
+  border: 0;
+  margin-bottom: 0 !important;
+  padding: 0 2px 4px;
+}
+body.radio-page:not([class*="mode-"]) .radio-title {
+  display: block !important;
+  margin: 0 0 8px;
+  font-size: 28px !important;
+  font-weight: 650 !important;
+  line-height: 1.4;
+  letter-spacing: 0 !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-subtitle {
+  margin: 0 !important;
+  font-size: 14px !important;
+  color: var(--ui-muted) !important;
+  line-height: 1.7;
+}
+body.radio-page:not([class*="mode-"]) :is(.radio-form-card, .radio-playlist-card, .hot-songs-section) {
+  padding: 24px !important;
+  border-radius: 16px !important;
+}
+body.radio-page:not([class*="mode-"]) .section-title {
+  font-family: var(--ui-font);
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.5;
+  letter-spacing: 0 !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-card-header {
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+body.radio-page:not([class*="mode-"]) .radio-intro {
+  margin: 0 0 22px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+body.radio-page:not([class*="mode-"]) .remaining-count {
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  color: var(--ui-body) !important;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.remaining-count strong { font-size: 17px; font-weight: 600; color: var(--ui-accent); }
+.remaining-limit { color: var(--ui-muted); font-size: 12px; }
+body.radio-page:not([class*="mode-"]) .radio-form { gap: 0 16px; }
+body.radio-page:not([class*="mode-"]) .radio-form .form-group { margin: 0 0 20px; }
+body.radio-page:not([class*="mode-"]) .form-label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ui-ink);
+}
+body.radio-page:not([class*="mode-"]) :is(.required-tag, .optional-tag) {
+  padding: 0;
+  margin-left: 5px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+body.radio-page:not([class*="mode-"]) :is(.form-input, .form-select, .form-textarea) {
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.65;
+  padding: 11px 13px;
+  border-width: 1px !important;
+  border-radius: 10px !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-slot-group .slot-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 0;
+}
+body.radio-page:not([class*="mode-"]) .slot-card-item {
+  padding: 12px 14px !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: 12px !important;
+  background: var(--ui-surface) !important;
+  box-shadow: none !important;
+  color: var(--ui-ink) !important;
+  text-align: left;
+  transform: none !important;
+}
+body.radio-page:not([class*="mode-"]) .slot-card-item.selected {
+  background: var(--ui-accent-soft) !important;
+  border-color: var(--ui-accent) !important;
+}
+body.radio-page:not([class*="mode-"]) .slot-card-item.selected :is(.slot-card-name, .slot-card-time, .slot-card-remaining) {
+  color: var(--ui-ink) !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-slot-group .slot-cards-grid.radio-state {
+  display: flex; flex-wrap: wrap;
+}
+body.radio-page:not([class*="mode-"]) .slot-card-name { font-size: 14px; font-weight: 600; color: var(--ui-ink) !important; }
+body.radio-page:not([class*="mode-"]) .slot-card-time { font-size: 12px; color: var(--ui-muted) !important; margin: 3px 0; }
+body.radio-page:not([class*="mode-"]) .slot-card-remaining { font-size: 12px; font-weight: 400; color: var(--ui-muted) !important; }
+body.radio-page:not([class*="mode-"]) .radio-capacity-note { font-size: 12px; line-height: 1.8; color: var(--ui-muted); }
+body.radio-page:not([class*="mode-"]) #dateSelectGroup .radio-capacity-note { margin: 0 0 8px; }
+body.radio-page:not([class*="mode-"]) .radio-form .radio-anonymous {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0 0 18px;
+  color: var(--ui-body);
+  font-size: 13px;
+}
+body.radio-page:not([class*="mode-"]) .radio-form .btn-publish {
+  min-height: 46px !important;
+  font-size: 15px !important;
+  font-weight: 550 !important;
+  letter-spacing: 0 !important;
+  border-radius: 11px !important;
+  transition: opacity .15s !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-form .btn-publish:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+body.radio-page:not([class*="mode-"]) :is(.playlist-item, .hot-song-item) {
+  margin-bottom: 0 !important;
+  padding: 14px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  height: auto;
+}
+body.radio-page:not([class*="mode-"]) :is(.playlist-item, .hot-song-item):last-child { border-bottom: 0 !important; }
+body.radio-page:not([class*="mode-"]) :is(.playlist, .hot-songs-list) { display: flex !important; flex-direction: column; gap: 0; overflow: visible !important; }
+body.radio-page:not([class*="mode-"]) :is(.song-name, .hot-song-name) {
+  color: var(--ui-ink) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.6;
+}
+body.radio-page:not([class*="mode-"]) .hot-song-name { display: block; margin-bottom: 3px; }
+body.radio-page:not([class*="mode-"]) .hot-song-artist { display: inline !important; }
+body.radio-page:not([class*="mode-"]) .hot-song-meta {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
+}
+body.radio-page:not([class*="mode-"]) .hot-song-meta > span { display: inline; }
+body.radio-page:not([class*="mode-"]) .hot-song-recipient { margin-left: 8px; }
+body.radio-page:not([class*="mode-"]) :is(.song-artist, .hot-song-artist) {
+  font-size: 12px !important; font-weight: 400; color: var(--ui-muted) !important; background: none !important; margin-left: 8px; padding: 0 !important;
+}
+body.radio-page:not([class*="mode-"]) :is(.song-index, .hot-song-rank) {
+  background: var(--ui-sunken) !important; color: var(--ui-muted) !important; box-shadow: none !important;
+  width: 26px !important; height: 26px !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 500 !important; flex-shrink: 0;
+}
+body.radio-page:not([class*="mode-"]) :is(.song-author, .hot-song-author, .hot-song-recipient, .song-details, .song-footer) {
+  color: var(--ui-muted) !important; font-size: 12px !important; line-height: 1.7; background: none !important; border: 0 !important; padding: 0 !important;
+}
+body.radio-page:not([class*="mode-"]) :is(.song-msg-bubble, .hot-song-message) {
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 5px 0 0 !important; padding: 0 !important; border: 0 !important;
+  background: transparent !important; color: var(--ui-body) !important; font-size: 13px !important; font-style: normal !important; line-height: 1.7;
+}
+body.radio-page:not([class*="mode-"]) .song-status {
+  padding: 2px 7px !important; border: 0 !important; background: var(--ui-sunken) !important; color: var(--ui-muted) !important; font-size: 11px !important; font-weight: 400 !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-notice-bar { white-space: normal; min-height: 0; padding: 8px 10px; font-weight: 400 !important; line-height: 1.65; font-size: 12px; }
+body.radio-page:not([class*="mode-"]) .radio-more-button {
+  display: block; width: 100%; padding: 12px; margin-top: 10px; border: 1px solid var(--ui-line-strong);
+  border-radius: 10px; background: var(--ui-surface); color: var(--ui-body); font: inherit; font-size: 13px; cursor: pointer;
+}
+body.radio-page .radio-more-button[hidden] { display: none !important; }
+body.radio-page .radio-more-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+body.radio-page .radio-browse-column { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+body.radio-page:not([class*="mode-"]) .radio-browse-column .radio-section { margin: 0; }
+body.radio-page:not([class*="mode-"]) .radio-list-note { margin: 0 0 12px; font-size: 12px; line-height: 1.7; color: var(--ui-muted); }
+@media (min-width: 769px) {
+  body.radio-page:not([class*="mode-"]) .main-content { align-items: start; }
+  body.radio-page .radio-browse-column { grid-column: 2; grid-row: 2; }
+  body.radio-page .radio-form-section { grid-row: 2; }
+  body.radio-page #mySongsSection { grid-row: 3; }
+  body.radio-page:not([class*="mode-"]) .radio-form-card { height: auto; }
+}
+@media (max-width: 768px) {
+  body.radio-page:not([class*="mode-"]) .radio-title { font-size: 24px !important; }
+  body.radio-page:not([class*="mode-"]) .radio-header { margin-bottom: 6px !important; }
+  body.radio-page .radio-form-section { order: 2; }
+  body.radio-page .radio-browse-column { order: 3; gap: 16px; }
+  body.radio-page:not([class*="mode-"]) :is(.radio-form-card, .radio-playlist-card, .hot-songs-section) { padding: 20px !important; }
+  body.radio-page:not([class*="mode-"]) .section-title { font-size: 17px !important; }
+  body.radio-page:not([class*="mode-"]) .radio-form .form-group { margin-bottom: 18px; }
+}

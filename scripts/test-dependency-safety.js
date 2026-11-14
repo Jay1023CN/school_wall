@@ -25,8 +25,8 @@ assert.strictEqual(manifest.devDependencies['@vitejs/plugin-vue'], undefined, 'u
 assert.strictEqual(manifest.scripts.dev, 'node --watch server.js', 'development reload must use the built-in Node watcher');
 
 const record = {};
-set(record, 'profile.nickname', 'EDITOR');
-assert.strictEqual(record.profile.nickname, 'EDITOR', 'safe setter must retain nested property behavior');
+set(record, 'profile.nickname', 'JAY');
+assert.strictEqual(record.profile.nickname, 'JAY', 'safe setter must retain nested property behavior');
 set(record, '__proto__.polluted', true);
 set(record, 'constructor.prototype.polluted', true);
 unset(record, '__proto__.polluted');

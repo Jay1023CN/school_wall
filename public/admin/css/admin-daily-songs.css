@@ -1,0 +1,491 @@
+        #panel-daily-songs {
+            background: #fff;
+            border-radius: 16px;
+            border: 1px solid #e8ecf4;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.02);
+            margin-bottom: 20px;
+        }
+        #panel-daily-songs .admin-panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px 10px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f5ff;
+        }
+        #panel-daily-songs .admin-panel-title {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #panel-daily-songs .daily-song-panel-note {
+            flex: 1 0 100%;
+            color: #667085;
+            font-size: 0.76rem;
+            line-height: 1.45;
+        }
+        #panel-daily-songs .admin-panel-title::before {
+            content: '🎶';
+            font-size: 1.4rem;
+        }
+        #panel-daily-songs .admin-panel-actions { display: flex; gap: 10px; }
+        #panel-daily-songs .admin-btn {
+            background: linear-gradient(135deg, #FF6B9D, #FF8FB1);
+            border: none;
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        #panel-daily-songs .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255,107,157,0.3);
+        }
+        #panel-daily-songs .admin-filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 12px;
+        }
+        #panel-daily-songs .filter-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            color: #666;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        #panel-daily-songs .filter-btn:hover { border-color: #FF6B9D; color: #FF6B9D; }
+        #panel-daily-songs .filter-btn.active { background: #FF6B9D; border-color: #FF6B9D; color: #fff; }
+        #panel-daily-songs .filter-search { margin-left: auto; display: flex; gap: 8px; }
+        #panel-daily-songs .admin-search-input {
+            padding: 8px 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            width: 180px;
+            transition: all 0.2s;
+        }
+        #panel-daily-songs .admin-search-input:focus { outline: none; border-color: #FF6B9D; }
+        #panel-daily-songs .admin-btn-small {
+            padding: 8px 14px;
+            background: #f0f5ff;
+            border: 1px solid #e0e7ff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #666;
+            transition: all 0.2s;
+        }
+        #panel-daily-songs .admin-btn-small:hover { background: #e8f0fe; border-color: #FF6B9D; color: #FF6B9D; }
+        #panel-daily-songs .admin-table-wrapper { margin-top: 10px; overflow-x: auto; }
+        #panel-daily-songs .admin-table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        #panel-daily-songs .admin-table th {
+            text-align: left;
+            padding: 10px 12px;
+            font-size: 0.75rem;
+            color: #999;
+            font-weight: 600;
+            background: #f8fafc;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+        #panel-daily-songs .admin-table td { padding: 12px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; font-size: 0.85rem; color: #333; white-space: nowrap; }
+        #panel-daily-songs .admin-table tr:hover td { background: #fdf2f5; }
+        #panel-daily-songs .song-cell-title { font-weight: 600; color: #FF6B9D; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #panel-daily-songs .song-cell-message { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #888; font-size: 0.8rem; }
+        #panel-daily-songs .table-actions-compact { display: flex; gap: 8px; }
+        #panel-daily-songs .action-btn { width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        #panel-daily-songs .action-btn:hover { transform: scale(1.1); }
+        #panel-daily-songs .action-btn[title="发布"] { background: #10b981; color: #fff; }
+        #panel-daily-songs .action-btn[title="撤回"] { background: #f59e0b; color: #fff; }
+        #panel-daily-songs .action-btn[title="删除"] { background: #ef4444; color: #fff; }
+        #panel-daily-songs .admin-empty { text-align: center; padding: 50px 20px; color: #999; }
+        #panel-daily-songs .admin-empty .empty-emoji { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+        #panel-daily-songs .admin-pagination { padding: 16px 0; display: flex; justify-content: center; }
+        #panel-daily-songs .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        #panel-daily-songs .status-pending { background: #fef3c7; color: #d97706; }
+        #panel-daily-songs .status-approved { background: #d1fae5; color: #059669; }
+        #panel-daily-songs .source-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+        #panel-daily-songs .source-wechat { background: #dbeafe; color: #2563eb; }
+        #panel-daily-songs .source-manual { background: #e0e7ff; color: #4f46e5; }
+        .loading-text { text-align: center; padding: 40px; color: #999; }
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #f0f0f0; border-top-color: #FF6B9D; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+
+        .song-main-btn {
+            padding: 8px 18px; border: none; border-radius: 8px; font-size: 0.82rem;
+            font-weight: 500; cursor: pointer; transition: all 0.15s;
+        }
+        .song-main-btn-pink { background: #FF6B9D; color: #fff; }
+        .song-main-btn-pink:hover { background: #FF5599; }
+        .song-main-btn-blue { background: #60A5FA; color: #fff; }
+        .song-main-btn-blue:hover { background: #3B82F6; }
+        .song-main-btn-gray { background: #F3F4F6; color: #374151; border: 1px solid #E5E7EB; }
+        .song-main-btn-gray:hover { background: #E5E7EB; }
+        .song-batch-btn {
+            padding: 4px 12px; border: none; border-radius: 6px; font-size: 0.75rem;
+            cursor: pointer; font-weight: 500; transition: all 0.15s;
+        }
+        .song-batch-publish { background: #D1FAE5; color: #059669; }
+        .song-batch-publish:hover { background: #A7F3D0; }
+        .song-batch-unpublish { background: #FEF3C7; color: #D97706; }
+        .song-batch-unpublish:hover { background: #FDE68A; }
+        .song-batch-clear { background: #E0E7FF; color: #4F46E5; }
+        .song-batch-clear:hover { background: #C7D2FE; }
+        .song-batch-delete { background: #FEE2E2; color: #DC2626; }
+        .song-batch-delete:hover { background: #FECACA; }
+        .daily-songs-table .admin-table td { vertical-align: top; }
+        .song-cell-main { display: flex; flex-direction: column; gap: 3px; }
+        .song-cell-name { font-weight: 700; font-size: 0.9rem; color: #FF6B9D; }
+        .song-cell-artist { font-size: 0.8rem; color: #666; }
+        .song-cell-meta { font-size: 0.75rem; color: #999; }
+        .song-cell-intro { font-size: 0.75rem; color: #888; margin-top: 4px; line-height: 1.4; max-height: 2.8em; overflow: hidden; }
+        .song-cell-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+        .song-tag-wechat, .song-tag-manual, .song-tag-published, .song-tag-pending, .song-tag-lyrics, .song-tag-info {
+            font-size: 0.65rem; padding: 2px 6px; border-radius: 8px; white-space: nowrap;
+        }
+        .song-tag-wechat { background: #E3F2FD; color: #1565C0; }
+        .song-tag-manual { background: #E8F5E9; color: #2E7D32; }
+        .song-tag-published { background: #D1FAE5; color: #059669; }
+        .song-tag-pending { background: #FEF3C7; color: #D97706; }
+        .song-tag-lyrics { background: #F3E8FF; color: #7C3AED; }
+        .song-tag-info { background: #FFF7ED; color: #EA580C; }
+        .song-tag-hidden { background: #E5E7EB; color: #4B5563; }
+        .song-published-hint { color: #047857; font-size: 0.72rem; line-height: 1.45; padding: 5px 0; }
+        .song-pending-hint { color: #B45309; font-size: 0.72rem; line-height: 1.45; padding: 5px 0; }
+        .daily-song-page-size { display: inline-flex; align-items: center; gap: 4px; color: #667085; font-size: 0.78rem; white-space: nowrap; }
+        .daily-song-page-size select { min-height: 30px; border: 1px solid #D0D5DD; border-radius: 7px; background: #fff; color: #344054; padding: 3px 6px; }
+        .daily-song-list-summary { min-height: 1.45em; margin: 8px 2px 0; color: #667085; font-size: 0.78rem; }
+        .song-cell-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .song-action-btn {
+            padding: 5px 12px; border: none; border-radius: 8px; font-size: 0.75rem;
+            cursor: pointer; font-weight: 500; transition: all 0.15s; white-space: nowrap;
+        }
+        .song-action-publish { background: #10B981; color: #fff; }
+        .song-action-publish:hover { background: #059669; }
+        .song-action-unpublish { background: #F59E0B; color: #fff; }
+        .song-action-unpublish:hover { background: #D97706; }
+        .song-action-edit { background: #F3F4F6; color: #374151; border: 1px solid #E5E7EB; }
+        .song-action-edit:hover { background: #E5E7EB; }
+        .song-action-delete { background: #FEE2E2; color: #DC2626; }
+        .song-action-delete:hover { background: #FECACA; }
+        .song-row:hover { background: #FFF5F8; }
+        .song-row { transition: background 0.15s; }
+
+
+        .daily-song-editor-modal { max-width: 680px !important; margin: 24px auto !important; max-height: calc(100vh - 48px) !important; overflow-y: auto; }
+        .daily-song-editor-intro { margin: 0 0 16px; color: #667085; font-size: .8rem; line-height: 1.55; }
+        .daily-song-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .daily-song-editor-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .daily-song-editor-field.full { grid-column: 1 / -1; }
+        .daily-song-editor-field label { color: #475467; font-size: .78rem; font-weight: 700; }
+        .daily-song-editor-field label em { color: #E11D48; font-style: normal; }
+        .daily-song-editor-field input,
+        .daily-song-editor-field textarea { width: 100%; box-sizing: border-box; border: 1px solid #E4E7EC; border-radius: 10px; background: #fff; color: #1D2939; font: inherit; font-size: .85rem; line-height: 1.55; padding: 9px 11px; transition: border-color .15s, box-shadow .15s; }
+        .daily-song-editor-field input { min-height: 40px; }
+        .daily-song-editor-field textarea { min-height: 70px; resize: vertical; }
+        .daily-song-editor-field input:focus,
+        .daily-song-editor-field textarea:focus { outline: 0; border-color: #FF6B9D; box-shadow: 0 0 0 3px rgba(255,107,157,.12); }
+        .daily-song-editor-section { margin: 0 0 16px; padding: 14px; border: 1px solid #E9DFF2; border-radius: 14px; background: linear-gradient(135deg, #FFF9FC, #F8F5FF); }
+        .daily-song-editor-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+        .daily-song-editor-section-title { color: #392A58; font-size: .85rem; font-weight: 800; }
+        .daily-song-editor-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+        .daily-song-editor-info-grid input { min-height: 36px; padding: 7px 9px; font-size: .78rem; }
+        .daily-song-editor-help { margin-top: 8px; color: #8A7B9D; font-size: .72rem; line-height: 1.45; }
+        .daily-song-editor-action { min-height: 32px; padding: 5px 11px; border: 0; border-radius: 999px; color: #fff; font-size: .75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .daily-song-editor-action:disabled { cursor: wait; opacity: .65; }
+        @media (max-width: 768px) {
+            .daily-song-editor-modal { width: calc(100vw - 24px) !important; max-width: none !important; margin: 12px auto !important; max-height: calc(100vh - 24px) !important; }
+            .daily-song-editor-grid { grid-template-columns: 1fr; gap: 10px; }
+            .daily-song-editor-field.full { grid-column: auto; }
+            .daily-song-editor-info-grid { grid-template-columns: 1fr; }
+            .daily-song-editor-section { padding: 11px; }
+        }
+
+
+        .song-reject-library {
+            margin: 14px 0;
+            border: 1px solid #E7DDF2;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #FBFAFD;
+            box-shadow: 0 5px 18px rgba(72, 44, 102, .06);
+        }
+        .song-reject-library > summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 17px;
+            color: #392A58;
+            cursor: pointer;
+            list-style: none;
+        }
+        .song-reject-library > summary::-webkit-details-marker { display: none; }
+        .song-reject-library > summary::after { content: '展开'; flex: 0 0 auto; padding: 5px 9px; border: 1px solid #E4D9F0; border-radius: 999px; color: #765C94; background: #fff; font-size: .72rem; font-weight: 700; transition: background .18s ease, color .18s ease; }
+        .song-reject-library > summary:hover::after { border-color: #CDB8E1; background: #F6F0FB; }
+        .song-reject-library[open] > summary::after { content: '收起'; color: #5E447D; background: #F1EAF8; }
+        .song-reject-library-title { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+        .song-reject-library-title strong { font-size: .94rem; }
+        .song-reject-library-title span { color: #8A7B9D; font-size: .76rem; }
+        .song-reject-library-body { padding: 0 17px 17px; border-top: 1px solid #EEE8F5; }
+        .song-reject-library-hint { margin: 14px 0 12px; color: #756782; font-size: .79rem; line-height: 1.55; }
+        .song-reject-reason-list { display: grid; gap: 10px; }
+        .song-reject-reason-item { display: grid; gap: 9px; padding: 12px; border: 1px solid #E8E0F0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(72, 44, 102, .04); }
+        .song-reject-reason-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .song-reject-reason-label { display: flex; align-items: center; min-width: 0; gap: 8px; color: #49385D; }
+        .song-reject-reason-label strong { font-size: .8rem; }
+        .song-reject-reason-label span { color: #9A8CA8; font-size: .72rem; }
+        .song-reject-reason-index { display: grid; width: 26px; height: 26px; flex: 0 0 26px; place-items: center; border-radius: 8px; background: #F0E8F8; color: #7956AA; font-size: .72rem; font-weight: 800; }
+        .song-reject-reason-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+        .song-reject-reason-input { width: 100%; min-height: 38px; box-sizing: border-box; padding: 9px 10px; border: 1px solid #E3DBEF; border-radius: 9px; background: #fff; color: var(--text-primary); font: inherit; font-size: .82rem; line-height: 1.45; resize: vertical; }
+        .song-reject-reason-input:focus { outline: 0; border-color: #A78BFA; box-shadow: 0 0 0 3px rgba(167,139,250,.13); }
+        .song-reject-reason-action { min-height: 34px; padding: 6px 11px; border: 1px solid #E0D5EA; border-radius: 8px; background: #fff; color: #674A87; font: 600 .76rem/1 inherit; cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+        .song-reject-reason-action:hover, .song-reject-reason-action:focus-visible { border-color: #BFA8DB; background: #FAF7FE; outline: 0; }
+        .song-reject-reason-action.delete { border-color: #F0D8DF; color: #B33D5B; }
+        .song-reject-reason-action.delete:hover, .song-reject-reason-action.delete:focus-visible { border-color: #E9AFC0; background: #FFF5F7; color: #9E2949; }
+        .song-reject-add-card { margin-top: 12px; padding: 12px; border: 1px dashed #CDBCE2; border-radius: 12px; background: #FDFBFF; }
+        .song-reject-add-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .song-reject-add-heading strong { color: #49385D; font-size: .8rem; }
+        .song-reject-add-heading span { color: #9988AA; font-size: .72rem; }
+        .song-reject-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+        .song-reject-add-input { width: 100%; min-height: 40px; box-sizing: border-box; padding: 9px 11px; border: 1px solid #E3DBEF; border-radius: 9px; background: #fff; color: var(--text-primary); font: inherit; font-size: .82rem; }
+        .song-reject-add-input:focus { outline: 0; border-color: #A78BFA; box-shadow: 0 0 0 3px rgba(167,139,250,.13); }
+
+
+        #song-reject-reason-modal .song-reject-modal {
+            max-width: 540px !important;
+            overflow: hidden;
+            border: 1px solid #E9E2F4;
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(30, 22, 48, .26);
+        }
+        #song-reject-reason-modal .song-reject-modal-header {
+            align-items: flex-start;
+            padding: 20px 22px 16px;
+            border-bottom: 1px solid #EEE8F7;
+            background: linear-gradient(135deg, #FBFAFF 0%, #FFF8FC 100%);
+        }
+        .song-reject-modal-kicker {
+            display: block;
+            margin-bottom: 3px;
+            color: #8D70B3;
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .08em;
+        }
+        #song-reject-reason-modal .song-reject-modal-header h3 {
+            color: #2D2440;
+            font-size: 1.18rem;
+            line-height: 1.25;
+        }
+        #song-reject-reason-modal .song-reject-modal-close {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 1px solid #E8E0F1;
+            border-radius: 10px;
+            background: rgba(255,255,255,.78);
+            color: #806B9A;
+            font-size: 1.35rem;
+            line-height: 1;
+        }
+        #song-reject-reason-modal .song-reject-modal-close:hover,
+        #song-reject-reason-modal .song-reject-modal-close:focus-visible {
+            border-color: #CBB7E2;
+            background: #F2ECFA;
+            color: #5F457C;
+            outline: 0;
+        }
+        #song-reject-reason-modal .song-reject-modal-body { padding: 20px 22px 18px; }
+        .song-reject-modal-intro {
+            display: flex;
+            gap: 9px;
+            margin: 0 0 18px;
+            padding: 11px 12px;
+            border: 1px solid #ECE5F7;
+            border-radius: 11px;
+            background: #FAF8FD;
+            color: #746585;
+            font-size: .84rem;
+            line-height: 1.55;
+        }
+        .song-reject-modal-intro::before { content: '提示'; flex: 0 0 auto; color: #76529C; font-size: .72rem; font-weight: 700; }
+        .song-reject-modal-field { margin-bottom: 16px; }
+        .song-reject-modal-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+        .song-reject-modal-field label { color: #3E3151; font-size: .86rem; font-weight: 700; }
+        .song-reject-modal-label-note { color: #9988AA; font-size: .74rem; }
+        #song-reject-reason-modal .song-reject-preset-select,
+        #song-reject-reason-modal .song-reject-reason-textarea {
+            width: 100%;
+            max-width: none;
+            box-sizing: border-box;
+            border: 1px solid #DDD3EB;
+            border-radius: 11px;
+            background: #fff;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: .9rem;
+            transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+        }
+        #song-reject-reason-modal .song-reject-preset-select { min-height: 46px; padding: 0 12px; }
+        #song-reject-reason-modal .song-reject-reason-textarea { min-height: 118px; padding: 11px 12px; line-height: 1.65; resize: vertical; }
+        #song-reject-reason-modal .song-reject-preset-select:focus,
+        #song-reject-reason-modal .song-reject-reason-textarea:focus {
+            border-color: #A78BFA;
+            box-shadow: 0 0 0 3px rgba(167,139,250,.14);
+            outline: 0;
+        }
+        .song-reject-preset-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+        #song-reject-reason-modal .song-reject-preset-action {
+            min-height: 42px;
+            padding: 9px 12px;
+            border: 1px solid #DCD2EA;
+            border-radius: 10px;
+            background: #fff;
+            color: #674A87;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+        #song-reject-reason-modal .song-reject-preset-action:hover:not(:disabled),
+        #song-reject-reason-modal .song-reject-preset-action:focus-visible:not(:disabled) {
+            border-color: #BFA6DC;
+            background: #F8F3FF;
+            color: #54366F;
+            outline: 0;
+        }
+        #song-reject-reason-modal .song-reject-preset-action.primary { border-color: #8F70C1; background: linear-gradient(135deg, #8560B4, #A178D0); color: #fff; }
+        #song-reject-reason-modal .song-reject-preset-action.primary:hover:not(:disabled),
+        #song-reject-reason-modal .song-reject-preset-action.primary:focus-visible:not(:disabled) { border-color: #7653A8; background: linear-gradient(135deg, #7653A8, #9067C1); color: #fff; }
+        #song-reject-reason-modal .song-reject-preset-action:disabled { cursor: not-allowed; border-color: #E8E3ED; background: #F6F4F8; color: #ACA1B6; opacity: 1 !important; }
+        .song-reject-preset-footnote { margin: 10px 0 0; color: #9988AA; font-size: .75rem; line-height: 1.45; }
+        #song-reject-reason-modal .song-reject-modal-footer { padding: 14px 22px 20px; border-top: 1px solid #EEE8F7; background: #FCFBFE; }
+
+
+        #toast-container { position: fixed; inset: 0; z-index: var(--admin-z-toast); pointer-events: none; }
+        #toast-container .toast { z-index: 1; }
+
+        [data-theme="dark"] .song-reject-library { border-color: #493960; background: #272033; box-shadow: 0 5px 18px rgba(0, 0, 0, .15); }
+        [data-theme="dark"] .song-reject-library > summary { color: #F0E9FA; }
+        [data-theme="dark"] .song-reject-library > summary::after { border-color: #554166; background: #31263E; color: #D3C1E1; }
+        [data-theme="dark"] .song-reject-library[open] > summary::after { border-color: #654D7A; background: #3A2D49; color: #E9DDF2; }
+        [data-theme="dark"] .song-reject-library-body { border-top-color: #41334F; }
+        [data-theme="dark"] .song-reject-reason-item { border-color: #493A58; background: #211A2B; box-shadow: none; }
+        [data-theme="dark"] .song-reject-reason-label { color: #E9DDF2; }
+        [data-theme="dark"] .song-reject-reason-label span,
+        [data-theme="dark"] .song-reject-library-hint,
+        [data-theme="dark"] .song-reject-add-heading span { color: #B9A8C8; }
+        [data-theme="dark"] .song-reject-reason-index { background: #382B47; color: #D7BDF0; }
+        [data-theme="dark"] .song-reject-reason-input,
+        [data-theme="dark"] .song-reject-add-input,
+        [data-theme="dark"] .song-reject-reason-action { border-color: #4E3E5F; background: #211A2B; color: #EDE5F7; }
+        [data-theme="dark"] .song-reject-reason-action.delete { border-color: #663D4B; color: #F0A9BB; }
+        [data-theme="dark"] .song-reject-reason-action.delete:hover,
+        [data-theme="dark"] .song-reject-reason-action.delete:focus-visible { border-color: #875166; background: #35232D; color: #FFC3D0; }
+        [data-theme="dark"] .song-reject-add-card { border-color: #5B4770; background: #2B2236; }
+        [data-theme="dark"] .song-reject-add-heading strong { color: #E9DDF2; }
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-modal { border-color: #4B3A5E; background: #211A2B; }
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-modal-header,
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-modal-footer { border-color: #49395A; background: #292033; }
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-modal-header h3,
+        [data-theme="dark"] .song-reject-modal-field label { color: #F0E9FA; }
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-modal-close { border-color: #554166; background: #31263E; color: #CDBBDE; }
+        [data-theme="dark"] .song-reject-modal-intro { border-color: #49395A; background: #2A2035; color: #C4B4D3; }
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-preset-select,
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-reason-textarea,
+        [data-theme="dark"] #song-reject-reason-modal .song-reject-preset-action { border-color: #554166; background: #211A2B; color: #F0E9FA; }
+
+
+        @media (max-width: 768px) {
+            .song-reject-library { margin: 10px 0; border-radius: 12px; }
+            .song-reject-library > summary { align-items: flex-start; padding: 12px; }
+            .song-reject-library-body { padding: 0 10px 10px; }
+            .song-reject-reason-item { gap: 8px; padding: 10px; }
+            .song-reject-reason-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+            .song-reject-reason-actions { width: 100%; justify-content: stretch; }
+            .song-reject-reason-action { min-height: 38px; flex: 1 1 0; }
+            .song-reject-add-row { grid-template-columns: 1fr; }
+            .song-reject-add-row .song-reject-reason-action { width: 100%; }
+            .song-reject-add-card { padding: 10px; }
+            .song-reject-add-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+            #song-reject-reason-modal .song-reject-modal { border-radius: 16px; }
+            #song-reject-reason-modal .song-reject-modal-header { padding: 17px 16px 14px; }
+            #song-reject-reason-modal .song-reject-modal-body { padding: 16px; }
+            #song-reject-reason-modal .song-reject-modal-footer { padding: 12px 16px 16px; }
+            .song-reject-preset-actions { grid-template-columns: 1fr; }
+            #song-reject-reason-modal .song-reject-preset-action { width: 100%; }
+            #panel-daily-songs {
+                padding: 10px;
+                margin: 0;
+                border-radius: 10px;
+            }
+            #panel-daily-songs .admin-panel-header {
+                flex-direction: column;
+                gap: 8px;
+                padding-bottom: 10px;
+                margin-bottom: 10px;
+            }
+            #panel-daily-songs .admin-panel-title { font-size: 0.95rem; }
+            #panel-daily-songs .admin-panel-title::before { font-size: 1.1rem; }
+
+            #panel-daily-songs .song-main-btn {
+                flex: 1 1 auto;
+                text-align: center;
+                padding: 10px 12px;
+                font-size: 0.8rem;
+                min-width: 0;
+            }
+
+            #panel-daily-songs #dailySongBatchBar {
+                flex-wrap: wrap;
+                gap: 4px;
+                padding: 8px 10px;
+            }
+            #panel-daily-songs .song-batch-btn {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+            }
+
+            #panel-daily-songs .admin-filter-bar { padding: 8px; gap: 5px; flex-wrap: wrap; }
+            #panel-daily-songs .filter-btn { padding: 5px 8px; font-size: 0.7rem; }
+            #panel-daily-songs .daily-song-page-size { margin-left: auto; font-size: 0.72rem; }
+            #panel-daily-songs .filter-search { margin-left: 0; flex-direction: column; width: 100%; }
+            #panel-daily-songs .admin-search-input { width: 100%; font-size: 0.8rem; padding: 6px 8px; }
+            #panel-daily-songs .admin-btn-small { width: 100%; padding: 6px; font-size: 0.8rem; }
+
+            #panel-daily-songs .admin-table-wrapper { overflow-x: hidden; margin: 0; padding: 0; }
+            #panel-daily-songs .daily-songs-table { min-width: 0; width: 100%; }
+            #panel-daily-songs .daily-songs-table th,
+            #panel-daily-songs .daily-songs-table td { padding: 8px 6px; font-size: 0.8rem; }
+            #panel-daily-songs .daily-songs-table th:first-child,
+            #panel-daily-songs .daily-songs-table td:first-child { display: none; }
+            #panel-daily-songs .daily-songs-table th:last-child,
+            #panel-daily-songs .daily-songs-table td:last-child { width: auto !important; }
+            #panel-daily-songs .song-cell-name { font-size: 0.85rem; }
+            #panel-daily-songs .song-cell-meta { font-size: 0.7rem; }
+            #panel-daily-songs .song-cell-intro { display: none; }
+            #panel-daily-songs .song-cell-actions { gap: 4px; flex-wrap: wrap; }
+            #panel-daily-songs .song-action-btn { padding: 4px 8px; font-size: 0.7rem; }
+            #panel-daily-songs .admin-pagination { padding: 8px 0; }
+        }

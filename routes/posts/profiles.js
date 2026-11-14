@@ -6,6 +6,52 @@ const { canViewIpRegion, getTimeAgo, normalizePostVideoPosterUrl, normalizePostV
 
 const router = express.Router();
 
+// 按页批量读取实名作者称号，沿用详情最多五个的规则；匿名帖不携带身份标签。
+async function attachAuthorTitles(posts) {
+  const authorIds = [...new Set(posts
+    .filter(post => !post.is_anonymous && post.author_id)
+    .map(post => post.author_id))];
+
+  const titlesByUser = new Map();
+  if (authorIds.length > 0) {
+    const placeholders = authorIds.map(() => '?').join(',');
+    try {
+      const [titleRows] = await pool.execute(`
+        SELECT utr.user_id, ut.title_name, ut.icon, ut.title_color, ut.title_bg
+        FROM user_title_relations utr
+        JOIN user_titles ut ON utr.title_id = ut.id
+        WHERE utr.user_id IN (${placeholders})
+        ORDER BY ut.sort_order DESC, ut.id ASC
+      `, authorIds);
+
+      titleRows.forEach(row => {
+        const titles = titlesByUser.get(row.user_id) || [];
+        if (titles.length < 5) {
+          titles.push({
+            title_name: row.title_name,
+            icon: row.icon,
+            title_color: row.title_color,
+            title_bg: row.title_bg
+          });
+          titlesByUser.set(row.user_id, titles);
+        }
+      });
+    } catch (e) {
+      // 兼容尚未完成称号迁移的旧库，称号不可用时仍返回帖子列表。
+    }
+  }
+
+  posts.forEach(post => {
+    if (post.is_anonymous) {
+      delete post.author_id;
+      delete post.author_role;
+      delete post.author_titles;
+      return;
+    }
+    if (post.author_id) post.author_titles = titlesByUser.get(post.author_id) || [];
+  });
+}
+
 router.get('/search-users', auth, async (req, res) => {
   try {
     const { q } = req.query;
@@ -119,13 +165,18 @@ router.get('/user/my', auth, async (req, res) => {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 });
 
     const [posts] = await pool.execute(`
-      SELECT p.*,
+      SELECT p.*, pr.outcome AS resolution_outcome, pr.resolved_at,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
-             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar,
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.id END as author_id,
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role
       FROM posts p
+      LEFT JOIN post_resolutions pr ON pr.post_id = p.id
       LEFT JOIN users u ON p.user_id = u.id
       WHERE p.user_id = ? AND p.is_deleted = 0 ORDER BY p.created_at DESC LIMIT ? OFFSET ?
     `, [req.user.id, parseInt(limit), parseInt(offset)]);
+
+    await attachAuthorTitles(posts);
 
     const [countResult] = await pool.execute('SELECT COUNT(*) as total FROM posts WHERE user_id = ? AND is_deleted = 0', [req.user.id]);
 
@@ -182,16 +233,21 @@ router.get('/user/favorites', auth, async (req, res) => {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 });
 
     const [posts] = await pool.execute(`
-      SELECT p.*,
+      SELECT p.*, pr.outcome AS resolution_outcome, pr.resolved_at,
              CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
-             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar,
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.id END as author_id,
+             CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role
       FROM favorites f
       JOIN posts p ON f.post_id = p.id
+      LEFT JOIN post_resolutions pr ON pr.post_id = p.id
       LEFT JOIN users u ON p.user_id = u.id
       WHERE f.user_id = ? AND p.is_deleted = 0
       ORDER BY f.created_at DESC
       LIMIT ? OFFSET ?
     `, [req.user.id, parseInt(limit), parseInt(offset)]);
+
+    await attachAuthorTitles(posts);
 
     const [countResult] = await pool.execute('SELECT COUNT(*) as total FROM favorites f JOIN posts p ON f.post_id = p.id WHERE f.user_id = ? AND p.is_deleted = 0', [req.user.id]);
 

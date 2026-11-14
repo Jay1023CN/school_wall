@@ -27,7 +27,7 @@
             try { return await send(); }
             finally { clear(); }
         }
-        if (settings.skipCache || !/^\/api\/admin\/(?:stats|badges|posts|users|songs)(?:\?|$)/.test(url)) return send();
+        if (settings.skipCache || !/^\/api\/admin\/(?:stats(?:\/trends)?|badges|posts|users|songs)(?:\?|$)/.test(url)) return send();
         var existing = entries.get(url);
         if (existing && (existing.pending || existing.expiresAt > now())) {
             return (await existing.promise).clone();

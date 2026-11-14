@@ -1,541 +1,1152 @@
-body.profile-page .btn-edit-profile,
-.btn-edit-profile {
-  background: rgba(255, 255, 255, 0.8) !important;
-  color: #64748B !important;
-  border: 1.5px solid rgba(226, 232, 240, 0.9) !important;
-  border-radius: 999px !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02) !important;
-  font-weight: 600 !important;
-  transition: all 0.2s ease !important;
+/* ==========================================================================
+   校墙个人主页（Profile）高级视觉重塑与响应式体验
+   - 浅色模式：暖白晶莹微拟态、温润粉紫渐变、立体微卡与磁贴网格
+   - 深色模式：深邃黑曜石微晶、暗夜霓光与通透质感
+   - 响应式规范：>=769px 舒展优雅桌面端，<=768px 移动端专属大触控与紧凑排版
+   ========================================================================== */
+
+body.profile-page {
+  --profile-ink: #1E293B;
+  --profile-muted: #64748B;
+  --profile-light: #94A3B8;
+  --profile-line: #E2E8F0;
+  --profile-paper: #FAFBFE;
+  --profile-card: #FFFFFF;
+  --profile-elevated: #F8FAFD;
+  --profile-subtle: #F1F5F9;
+
+  --profile-accent: #FF6B9D;
+  --profile-accent-hover: #E5558A;
+  --profile-soft: rgba(255, 107, 157, 0.12);
+  --profile-soft-border: rgba(255, 107, 157, 0.25);
+
+  --profile-secondary: #A78BFA;
+  --profile-secondary-soft: rgba(167, 139, 250, 0.12);
+
+  --profile-card-shadow: 0 10px 32px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --profile-card-radius: 22px;
+
+  background: var(--profile-paper);
+  color: var(--profile-ink);
+  min-height: 100vh;
 }
 
-body.profile-page .btn-edit-profile:hover {
-  transform: translateY(-2px) scale(1.02) !important;
-  border-color: #C084FC !important;
-  color: #8B5CF6 !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.12) !important;
-}
-body.profile-page .btn-edit-profile.btn-secondary,
-body.profile-page .btn-edit-profile.btn-admin {
-  background: rgba(255, 255, 255, 0.8) !important;
-  color: #64748B !important;
-  border: 1.5px solid rgba(226, 232, 240, 0.9) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02) !important;
+body.profile-page .main-content {
+  box-sizing: border-box;
+  width: min(940px, calc(100% - 40px));
+  max-width: 940px;
+  margin: 0 auto;
+  padding: calc(var(--navbar-height, 64px) + 24px) 0 108px;
 }
 
-body.profile-page .btn-edit-profile.btn-secondary:hover,
-body.profile-page .btn-edit-profile.btn-admin:hover {
-  border-color: #C084FC !important;
-  color: #8B5CF6 !important;
-  background: #FFFFFF !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.12) !important;
-}
-.profile-points-info,
-#profileCard [style*="background: rgb(255, 251, 252)"],
-#profileCard .profile-points-info {
-  background: linear-gradient(135deg, rgba(255, 245, 248, 0.9) 0%, rgba(250, 245, 255, 0.9) 100%) !important;
-  border: 1px solid rgba(255, 101, 132, 0.15) !important;
-  border-radius: 18px !important;
-  padding: 16px 20px !important;
-}
-#profileCard strong,
-#profileCard span[style*="color: rgb(40, 114, 86)"],
-#profileCard .user-level-badge {
-  color: #8B5CF6 !important;
-  background: rgba(139, 92, 246, 0.1) !important;
-  padding: 2px 8px !important;
-  border-radius: 6px !important;
-  font-weight: 700 !important;
-}
-.notification-item.unread,
-div[style*="background: rgb(254, 249, 195)"],
-div[style*="background-color: rgb(254, 249, 195)"] {
-  background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(253, 242, 248, 0.85) 100%) !important;
-  border: 1px solid rgba(255, 101, 132, 0.2) !important;
-  border-left: 4px solid #FF6584 !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 16px rgba(255, 101, 132, 0.08) !important;
-  transition: all 0.25s ease !important;
-}
-.notification-item,
-div[style*="background: rgb(248, 250, 252)"] {
-  background: rgba(255, 255, 255, 0.75) !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  border-radius: 16px !important;
-  margin-bottom: 10px !important;
-  transition: all 0.2s ease !important;
+/* --------------------------------------------------------------------------
+   1. 个人资料主卡片 (#profileCard) 核心重构
+   -------------------------------------------------------------------------- */
+body.profile-page #profileCard {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 30px 34px;
+  background: var(--profile-card);
+  border: 1px solid var(--profile-line);
+  border-radius: var(--profile-card-radius);
+  box-shadow: var(--profile-card-shadow);
+  display: block !important;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease;
 }
 
-.notification-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 101, 132, 0.25) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04) !important;
-}
-button.btn-mark-all,
-.btn-read-all {
-  background: linear-gradient(135deg, #FF6584 0%, #FF8A80 100%) !important;
-  box-shadow: 0 4px 12px rgba(255, 101, 132, 0.25) !important;
-  border-radius: 999px !important;
-}
-.wechat-bind-card,
-div:has(> .wechat-status) {
-  background: rgba(255, 255, 255, 0.85) !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  border-radius: 18px !important;
-  padding: 12px 20px !important;
-}
-.btn-wechat-unbind {
-  background: rgba(241, 245, 249, 0.8) !important;
-  border: 1px solid rgba(203, 213, 225, 0.6) !important;
-  border-radius: 999px !important;
-  color: #64748B !important;
-  font-size: 0.8rem !important;
-}
-
-.btn-wechat-unbind:hover {
-  color: #EF4444 !important;
-  border-color: rgba(239, 68, 68, 0.3) !important;
-  background: rgba(254, 242, 242, 0.9) !important;
-}
-.notify-settings-card {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  border-radius: 20px !important;
-  padding: 18px 24px !important;
-  margin-bottom: 20px !important;
-}
-
-.notify-setting-item {
-  padding: 8px 14px !important;
-  border-radius: 12px !important;
-  background: rgba(248, 250, 252, 0.6) !important;
-  border: 1px solid rgba(226, 232, 240, 0.5) !important;
-}
-.notify-switch input:checked + .slider {
-  background: linear-gradient(135deg, #FF6584 0%, #C084FC 100%) !important;
-  box-shadow: 0 2px 8px rgba(255, 101, 132, 0.35) !important;
-}
-.profile-tabs-section {
-  border-radius: 22px !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.03) !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-
-.profile-tab {
-  font-weight: 600 !important;
-  color: #94A3B8 !important;
-  transition: all 0.25s ease !important;
-}
-
-.profile-tab.active {
-  color: #FF6584 !important;
-  font-weight: 800 !important;
-  border-bottom: 3px solid #FF6584 !important;
-}
-.profile-my-post-views,
-span[style*="background: linear-gradient(135deg, rgba(255, 107, 157, 0.1)"] {
-  background: rgba(255, 101, 132, 0.08) !important;
-  color: #FF6584 !important;
-  border-radius: 999px !important;
-  font-weight: 700 !important;
-}
-body.profile-page #profileCard > .btn-edit-profile {
-  border-radius: 14px !important;
-  min-height: 46px;
-  margin-top: 10px;
-  box-shadow: none !important;
-  letter-spacing: 0.01em;
-}
-
-body.profile-page #profileCard > .btn-edit-profile:first-of-type {
-  background: #fff1f4 !important;
-  color: #c24166 !important;
-  border: 1px solid #f6c8d5 !important;
-}
-
-body.profile-page #profileCard > .btn-edit-profile.btn-secondary {
-  background: #f6f7fb !important;
-  color: #596579 !important;
-  border: 1px solid #e2e6ef !important;
-}
-
-body.profile-page #profileCard > .btn-edit-profile.btn-admin {
-  background: #fff8eb !important;
-  color: #a96b18 !important;
-  border: 1px solid #f1d79e !important;
-}
-
-body.profile-page #profileCard > .btn-edit-profile:hover {
-  transform: translateY(-1px) !important;
-  box-shadow: 0 5px 14px rgba(75, 61, 91, 0.08) !important;
-}
-
-body.profile-page #feedbackToggleBtn {
-  margin-top: 18px !important;
-  padding: 15px 17px !important;
-  background: linear-gradient(135deg, #fffaf5, #fff4f7) !important;
-  border: 1px solid #f1d9d4 !important;
-  color: #684f5d !important;
-  box-shadow: 0 8px 20px rgba(143, 91, 105, 0.08) !important;
-}
-
-body.profile-page #feedbackToggleBtn > span:first-child {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #ffe8ee;
-  font-size: 1.05rem !important;
-}
-
-body.profile-page #feedbackInlineForm {
-  padding: 20px 17px !important;
-  background: #fffdfb !important;
-  border: 1px solid #f0dedc !important;
-  box-shadow: 0 10px 26px rgba(126, 92, 83, 0.1) !important;
-}
-
-body.profile-page #feedbackInlineForm select,
-body.profile-page #feedbackInlineForm input,
-body.profile-page #feedbackInlineForm textarea {
-  border: 1px solid #eadfe3 !important;
-  background: #fff !important;
-  color: #4b4050 !important;
-}
-
-body.profile-page #fbSubmitBtn {
-  background: #c85b7d !important;
-  box-shadow: 0 6px 14px rgba(200, 91, 125, 0.2) !important;
-}
-
-body.profile-page .profile-my-post-views {
-  gap: 5px;
-  background: #f5f7fb !important;
-  color: #667085 !important;
-  border: 1px solid #e5e9f0;
-}
-
-body.profile-page .profile-my-post-views svg { opacity: 0.85; }
-
-body.profile-page .profile-checkin-encouragement,
-body.profile-page .profile-checkin-title-goal {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #fff8ec;
-  color: #8a6740;
-  font-size: .78rem;
-  line-height: 1.45;
-}
-
-body.profile-page .profile-checkin-title-goal {
-  background: #fff0f4;
-  color: #b34f70;
-  font-weight: 700;
-}
-
-[data-theme="dark"] body.profile-page .profile-checkin-encouragement { background: rgba(245, 190, 94, .12); color: #f1c875; }
-[data-theme="dark"] body.profile-page .profile-checkin-title-goal { background: rgba(255, 101, 132, .12); color: #ff9fba; }
-@media (max-width: 768px) {
-  body.profile-page #feedbackToggleBtn {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    width: 100% !important;
-    min-height: 58px !important;
-    box-sizing: border-box !important;
-    margin: 14px 0 0 !important;
-    padding: 10px 12px !important;
-    border: 1px solid #eadfe3 !important;
-    border-radius: 16px !important;
-    background: #fff !important;
-    color: #554657 !important;
-    box-shadow: 0 4px 14px rgba(80, 55, 72, 0.07) !important;
-    transform: none !important;
-  }
-
-  body.profile-page #feedbackToggleBtn::before,
-  body.profile-page #feedbackToggleBtn::after {
-    display: none !important;
-    content: none !important;
-  }
-
-  body.profile-page #feedbackToggleBtn > span:first-child {
-    display: inline-flex !important;
-    flex: 0 0 36px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 36px !important;
-    height: 36px !important;
-    margin: 0 !important;
-    border: 1px solid #f5d6df !important;
-    border-radius: 11px !important;
-    background: #fff1f4 !important;
-    color: #c65378 !important;
-    font-size: 1rem !important;
-  }
-
-  body.profile-page #feedbackToggleBtn > span:nth-child(2) {
-    min-width: 0 !important;
-    color: #554657 !important;
-    font-size: 0.94rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0 !important;
-  }
-
-  body.profile-page #feedbackToggleBtn #feedbackArrow {
-    display: inline-flex !important;
-    flex: 0 0 26px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 26px !important;
-    height: 26px !important;
-    margin-left: auto !important;
-    border-radius: 50% !important;
-    background: #f7f3f6 !important;
-    color: #8b7180 !important;
-    font-size: 0.95rem !important;
-    font-weight: 700 !important;
-  }
-
-  body.profile-page #feedbackInlineForm {
-    margin-top: 8px !important;
-    padding: 14px !important;
-    border: 1px solid #eadfe3 !important;
-    border-radius: 16px !important;
-    background: #fff !important;
-    box-shadow: 0 5px 16px rgba(80, 55, 72, 0.06) !important;
-  }
-
-  body.profile-page #feedbackInlineForm::before {
-    display: none !important;
-    content: none !important;
-  }
-
-  body.profile-page #feedbackInlineForm > div {
-    margin-bottom: 10px !important;
-  }
-
-  body.profile-page #feedbackInlineForm input,
-  body.profile-page #feedbackInlineForm select,
-  body.profile-page #feedbackInlineForm textarea {
-    width: 100% !important;
-    min-height: 44px !important;
-    box-sizing: border-box !important;
-    padding: 10px 12px !important;
-    border: 1px solid #eadfe3 !important;
-    border-radius: 11px !important;
-    background: #fcfafc !important;
-    color: #4b4050 !important;
-    font-size: 0.9rem !important;
-  }
-
-  body.profile-page #feedbackInlineForm textarea {
-    min-height: 104px !important;
-    line-height: 1.55 !important;
-  }
-
-  body.profile-page #feedbackInlineForm input:focus,
-  body.profile-page #feedbackInlineForm select:focus,
-  body.profile-page #feedbackInlineForm textarea:focus {
-    border-color: #d77b98 !important;
-    box-shadow: 0 0 0 3px rgba(215, 123, 152, 0.14) !important;
-  }
-
-  body.profile-page #feedbackInlineForm #fbSubmitBtn {
-    width: 100% !important;
-    min-height: 46px !important;
-    border: 0 !important;
-    border-radius: 12px !important;
-    background: #b95478 !important;
-    color: #fff !important;
-    box-shadow: 0 5px 12px rgba(185, 84, 120, 0.2) !important;
-    font-size: 0.94rem !important;
-  }
-}
-
-[data-theme="dark"] body.profile-page #feedbackToggleBtn,
-[data-theme="dark"] body.profile-page #feedbackInlineForm {
-  border-color: var(--border-light) !important;
-  background: var(--bg-card) !important;
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] body.profile-page #feedbackToggleBtn > span:first-child {
-  border-color: rgba(255, 159, 186, 0.2) !important;
-  background: rgba(255, 101, 132, 0.14) !important;
-  color: #ff9fba !important;
-}
-
-[data-theme="dark"] body.profile-page #feedbackToggleBtn > span:nth-child(2) {
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] body.profile-page #feedbackToggleBtn #feedbackArrow {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #d7c6d8 !important;
-}
-
-[data-theme="dark"] body.profile-page #feedbackInlineForm input,
-[data-theme="dark"] body.profile-page #feedbackInlineForm select,
-[data-theme="dark"] body.profile-page #feedbackInlineForm textarea {
-  border-color: var(--border-color) !important;
-  background: var(--bg-primary) !important;
-  color: var(--text-primary) !important;
-}
-body.profile-page .profile-action-stack {
+/* 头部信息区：头像 + 昵称/角色 + 注册时间 + 标签 */
+body.profile-page #profileCard .profile-avatar-wrapper {
+  float: left;
+  margin: 0 24px 18px 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+body.profile-page #profileAvatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3.5px solid #FFFFFF;
+  box-shadow: 0 6px 20px rgba(255, 107, 157, 0.22), 0 0 0 1.5px rgba(255, 107, 157, 0.18);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+  display: block;
+}
+
+body.profile-page #profileCard .profile-avatar-wrapper:hover #profileAvatar {
+  transform: scale(1.05) rotate(-2deg);
+  box-shadow: 0 8px 26px rgba(255, 107, 157, 0.32), 0 0 0 2px var(--profile-accent);
+}
+
+body.profile-page #profileNickname {
+  margin: 2px 0 6px 0;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--profile-ink);
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+body.profile-page #profileJoinTime {
+  font-size: 0.84rem;
+  color: var(--profile-muted);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+/* 角色微徽章 */
+body.profile-page #profileInfo > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px;
+  margin: 0 0 12px !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(255, 107, 157, 0.25);
+  background: var(--profile-soft) !important;
+  color: var(--profile-accent) !important;
+}
+
+/* 个人标签（性别、生日、MBTI、喜好） */
+body.profile-page .profile-detail-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0 16px 0;
+  clear: right;
+}
+
+body.profile-page .profile-detail-info:empty {
+  display: none;
+}
+
+body.profile-page .profile-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--profile-line);
+  background: var(--profile-elevated);
+  color: var(--profile-muted);
+  transition: all 0.2s ease;
+}
+
+body.profile-page .profile-tag:hover {
+  transform: translateY(-1px);
+  border-color: var(--profile-soft-border);
+  color: var(--profile-accent);
+}
+
+/* --------------------------------------------------------------------------
+   2. 积分与签到荣誉展台 (.profile-points-info)
+   -------------------------------------------------------------------------- */
+body.profile-page #profileInfo {
+  clear: both;
   width: 100%;
-  gap: 10px;
+  margin: 16px 0 0 0;
 }
 
-body.profile-page .profile-account-actions {
+body.profile-page #profileInfo:empty {
+  display: none;
+}
+
+body.profile-page .profile-points-info {
+  box-sizing: border-box;
+  margin: 0 0 18px 0;
+  padding: 20px 24px !important;
+  background: linear-gradient(135deg, rgba(255, 246, 249, 0.9) 0%, rgba(248, 245, 255, 0.9) 100%) !important;
+  border: 1px solid rgba(255, 107, 157, 0.18) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 16px rgba(255, 107, 157, 0.04) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+body.profile-page .profile-points-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+body.profile-page .profile-points-total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--profile-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+body.profile-page .profile-points-total strong {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  color: var(--profile-accent) !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+body.profile-page .profile-level-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 107, 157, 0.12);
+  color: var(--profile-accent);
+  border: 1px solid rgba(255, 107, 157, 0.22);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* 连续打卡与签到按钮 */
+body.profile-page .profile-checkin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 107, 157, 0.18);
+  font-size: 0.9rem;
+  color: var(--profile-ink);
 }
 
-body.profile-page .profile-action-entry {
-  margin-top: 0 !important;
+body.profile-page .profile-checkin-row strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #D97706 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+body.profile-page .btn-checkin {
+  background: linear-gradient(135deg, #FF6B9D 0%, #C084FC 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 6px 18px !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 14px rgba(255, 107, 157, 0.35) !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+body.profile-page .btn-checkin:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  box-shadow: 0 6px 18px rgba(255, 107, 157, 0.45) !important;
+}
+
+body.profile-page .btn-checkin:active {
+  transform: scale(0.96) !important;
+}
+
+body.profile-page .profile-checkin-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+/* 目标与鼓励语 */
+body.profile-page :is(.profile-checkin-encouragement, .profile-checkin-title-goal, .profile-points-next) {
+  margin: 8px 0 0;
+  color: var(--profile-muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+body.profile-page .profile-points-next {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 107, 157, 0.1);
+  color: #7C3AED;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   3. 核心统计矩阵 (.profile-stats)
+   -------------------------------------------------------------------------- */
+body.profile-page .profile-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 18px 0;
+  padding: 0;
+  border: none;
+}
+
+body.profile-page .profile-stat {
+  background: var(--profile-elevated);
+  border: 1px solid var(--profile-line);
+  border-radius: 16px;
+  padding: 13px 6px;
+  text-align: center;
+  transition: all 0.22s ease;
+  user-select: none;
+}
+
+body.profile-page .profile-stat:hover {
+  transform: translateY(-2px);
+  border-color: var(--profile-soft-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.03);
+}
+
+body.profile-page .profile-stat-number {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  color: var(--profile-ink);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+body.profile-page .profile-stat-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--profile-muted);
+  line-height: 1.2;
+}
+
+/* --------------------------------------------------------------------------
+   4. 快捷操作磁贴网格 (.profile-account-actions)
+   -------------------------------------------------------------------------- */
+body.profile-page .profile-account-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin: 18px 0 0 0 !important;
+  padding: 0 !important;
+  border: none !important;
 }
 
 body.profile-page .profile-action-btn {
   display: flex !important;
   align-items: center !important;
-  width: 100% !important;
-  min-height: 54px !important;
+  gap: 13px !important;
   box-sizing: border-box !important;
-  gap: 11px !important;
+  width: 100% !important;
+  min-height: 56px !important;
   margin: 0 !important;
-  padding: 9px 13px !important;
-  border: 1px solid #eadfe3 !important;
+  padding: 12px 18px !important;
+  border: 1px solid var(--profile-line) !important;
   border-radius: 16px !important;
-  background: #fff !important;
-  color: #554657 !important;
-  box-shadow: 0 4px 14px rgba(80, 55, 72, 0.06) !important;
-  font-size: 0.94rem !important;
-  font-weight: 700 !important;
+  background: var(--profile-card) !important;
+  color: var(--profile-ink) !important;
+  box-shadow: none !important;
   text-align: left !important;
   transform: none !important;
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s !important;
-}
-
-body.profile-page .profile-action-btn:hover,
-body.profile-page .profile-action-btn:focus-visible {
-  border-color: #dfa0b4 !important;
-  box-shadow: 0 7px 18px rgba(185, 84, 120, 0.12) !important;
-  transform: translateY(-1px) !important;
-}
-
-body.profile-page .profile-action-icon {
-  display: inline-flex !important;
-  flex: 0 0 36px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 36px !important;
-  height: 36px !important;
-  margin: 0 !important;
-  border: 1px solid #f1dce3 !important;
-  border-radius: 11px !important;
-  background: #fff5f7 !important;
-  font-size: 1rem !important;
-  line-height: 1 !important;
-}
-
-body.profile-page .profile-action-icon .ui-action-svg {
-  display: block;
-  width: 17px;
-  height: 17px;
-}
-
-body.profile-page .profile-action-btn > span:nth-child(2) {
-  min-width: 0;
-  flex: 1 1 auto;
-  color: #554657 !important;
-}
-
-body.profile-page .profile-action-arrow {
-  display: inline-flex !important;
-  flex: 0 0 26px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: 50% !important;
-  background: #f7f3f6 !important;
-  color: #8b7180 !important;
-  font-size: 0.9rem !important;
+  cursor: pointer !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
   font-weight: 700 !important;
+}
+
+body.profile-page .profile-action-btn:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--profile-soft-border) !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 8px 24px rgba(255, 107, 157, 0.08) !important;
+}
+
+body.profile-page .profile-action-btn:active {
+  transform: scale(0.985) !important;
+}
+
+body.profile-page .profile-action-btn[hidden] {
+  display: none !important;
+}
+
+body.profile-page .profile-action-admin {
+  order: -1;
+  grid-column: 1 / -1;
+}
+
+/* 图标底座微晶化 */
+body.profile-page .profile-action-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  flex: 0 0 38px !important;
+  transition: transform 0.2s ease !important;
+}
+
+body.profile-page .profile-action-btn:hover .profile-action-icon {
+  transform: scale(1.08) rotate(-3deg);
 }
 
 body.profile-page .profile-action-primary .profile-action-icon {
-  background: #fff1f4 !important;
-  border-color: #f4ccd8 !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.16)) !important;
+  color: #2563EB !important;
 }
 
 body.profile-page .profile-action-secondary .profile-action-icon {
-  background: #f3f6fb !important;
-  border-color: #dde5f0 !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(251, 191, 36, 0.18)) !important;
+  color: #D97706 !important;
+}
+
+body.profile-page .profile-action-feedback .profile-action-icon {
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.14), rgba(255, 138, 128, 0.18)) !important;
+  color: #E11D48 !important;
 }
 
 body.profile-page .profile-action-admin .profile-action-icon {
-  background: #fff8eb !important;
-  border-color: #f0d8a7 !important;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.15), rgba(192, 132, 252, 0.22)) !important;
+  color: #7C3AED !important;
 }
 
-[data-theme="dark"] body.profile-page .profile-action-btn {
-  border-color: var(--border-light) !important;
-  background: var(--bg-card) !important;
-  color: var(--text-primary) !important;
+body.profile-page .profile-ui-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
-[data-theme="dark"] body.profile-page .profile-action-btn:hover {
-  background: var(--bg-card-hover) !important;
+/* 按钮文字与右侧微胶囊箭头 */
+body.profile-page .profile-action-btn > span:nth-child(2) {
+  flex: 1;
+  color: var(--profile-ink) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+body.profile-page .profile-action-arrow {
+  margin-left: auto;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--profile-subtle) !important;
+  color: var(--profile-light) !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  flex: 0 0 26px !important;
+  transition: all 0.2s ease !important;
+}
+
+body.profile-page .profile-action-btn:hover .profile-action-arrow {
+  background: var(--profile-accent) !important;
+  color: #FFFFFF !important;
+  transform: translateX(2px);
+}
+
+/* --------------------------------------------------------------------------
+   5. 意见反馈内联表单 (#feedbackInlineForm)
+   -------------------------------------------------------------------------- */
+body.profile-page #feedbackInlineForm {
+  box-sizing: border-box;
+  padding: 20px !important;
+  margin-top: 14px !important;
+  background: var(--profile-elevated) !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+
+body.profile-page #feedbackInlineForm input,
+body.profile-page #feedbackInlineForm select,
+body.profile-page #feedbackInlineForm textarea {
+  box-sizing: border-box !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: 12px !important;
+  background: var(--profile-card) !important;
+  color: var(--profile-ink) !important;
+  padding: 11px 14px !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+  transition: border-color 0.2s, box-shadow 0.2s !important;
+}
+
+body.profile-page #feedbackInlineForm input:focus,
+body.profile-page #feedbackInlineForm select:focus,
+body.profile-page #feedbackInlineForm textarea:focus {
+  outline: none !important;
+  border-color: var(--profile-accent) !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.15) !important;
+}
+
+body.profile-page #fbSubmitBtn {
+  min-height: 46px;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #FF6B9D, #C084FC) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 16px rgba(255, 107, 157, 0.3) !important;
+  transition: all 0.2s ease !important;
+}
+
+body.profile-page #fbSubmitBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 107, 157, 0.4) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. 微信绑定卡 (#wechatBindCard) 与 邮件通知卡 (#notifySettingsCard)
+   -------------------------------------------------------------------------- */
+body.profile-page .wechat-bind-card,
+body.profile-page .notify-settings-card {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 24px 28px !important;
+  background: var(--profile-card) !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: var(--profile-card-radius) !important;
+  box-shadow: var(--profile-card-shadow) !important;
+}
+
+body.profile-page .wechat-bind-header,
+body.profile-page .notify-settings-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--profile-ink);
+  margin-bottom: 10px;
+}
+
+body.profile-page .wechat-bind-hint,
+body.profile-page .notify-settings-hint {
+  font-size: 0.88rem;
+  color: var(--profile-muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+body.profile-page .notify-settings-card::before { display: none; }
+body.profile-page .notify-settings-card > summary {
+  min-height: 44px;
+  margin: 0;
+  justify-content: flex-start;
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ui-body, var(--profile-ink));
+  text-align: left;
+}
+body.profile-page .notify-settings-card > summary::-webkit-details-marker { display: none; }
+body.profile-page .notify-settings-card > summary::marker { content: ''; }
+body.profile-page .notify-settings-card > summary:focus-visible { outline: 2px solid var(--ui-accent, var(--profile-accent)); outline-offset: 5px; border-radius: 6px; }
+body.profile-page .notify-settings-disclosure { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--ui-muted, var(--profile-muted)); font-size: 13px; font-weight: 400; }
+body.profile-page .notify-settings-disclosure svg { width: 16px; height: 16px; flex-shrink: 0; transition: transform .18s ease; }
+body.profile-page .notify-settings-collapse,
+body.profile-page .notify-settings-card[open] .notify-settings-expand { display: none; }
+body.profile-page .notify-settings-card[open] .notify-settings-collapse { display: inline; }
+body.profile-page .notify-settings-card[open] .notify-settings-disclosure svg { transform: rotate(90deg); }
+body.profile-page .notify-settings-content { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--ui-line, var(--profile-line)); }
+body.profile-page .notify-settings-content .notify-settings-hint { text-align: left; }
+body.profile-page .notify-settings-list > [role="status"],
+body.profile-page .notify-settings-error { grid-column: 1 / -1; margin: 0; color: var(--ui-muted, var(--profile-muted)); font-size: 14px; text-align: left; }
+body.profile-page .notify-settings-error { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+body.profile-page .notify-settings-error button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--ui-line, var(--profile-line)); border-radius: 8px; background: var(--ui-sunken, var(--profile-subtle)); color: var(--ui-body, var(--profile-ink)); font: inherit; }
+body.profile-page .notify-switch input:disabled + .slider { opacity: .6; cursor: wait; }
+
+body.profile-page .btn-wechat-bind {
+  background: linear-gradient(135deg, #07c160, #05a050) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 10px 26px !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 16px rgba(7, 193, 96, 0.28) !important;
+  transition: all 0.22s ease !important;
+}
+
+body.profile-page .btn-wechat-bind:hover {
+  transform: translateY(-2px) scale(1.02) !important;
+  box-shadow: 0 6px 22px rgba(7, 193, 96, 0.38) !important;
+}
+
+body.profile-page .btn-wechat-unbind {
+  background: var(--profile-subtle) !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: 999px !important;
+  color: var(--profile-muted) !important;
+  padding: 8px 20px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+}
+
+body.profile-page .btn-wechat-unbind:hover {
+  color: #EF4444 !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  background: rgba(254, 242, 242, 0.8) !important;
+}
+
+/* 邮件通知设置两列自适应开关 */
+body.profile-page .notify-settings-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.profile-page .notify-setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px !important;
+  background: var(--profile-elevated) !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: 14px !important;
+  transition: all 0.2s ease !important;
+}
+
+body.profile-page .notify-setting-item:hover {
+  background: #FFFFFF !important;
   border-color: rgba(255, 107, 157, 0.3) !important;
 }
 
-[data-theme="dark"] body.profile-page .profile-action-btn > span:nth-child(2) {
-  color: var(--text-primary) !important;
+body.profile-page .notify-setting-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--profile-ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-[data-theme="dark"] body.profile-page .profile-action-icon {
-  border-color: var(--border-light) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
+body.profile-page .notify-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
 }
 
-[data-theme="dark"] body.profile-page .profile-action-arrow {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #d7c6d8 !important;
+body.profile-page .notify-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
 }
 
+body.profile-page .notify-switch .slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #CBD5E1;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 24px;
+}
+
+body.profile-page .notify-switch .slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #FFFFFF;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+body.profile-page .notify-switch input:checked + .slider {
+  background: linear-gradient(135deg, #FF6B9D, #C084FC) !important;
+  box-shadow: 0 2px 10px rgba(255, 107, 157, 0.35) !important;
+}
+
+body.profile-page .notify-switch input:checked + .slider:before {
+  transform: translateX(20px);
+}
+
+/* --------------------------------------------------------------------------
+   7. 选项卡与内容列表区 (.profile-tabs-section)
+   -------------------------------------------------------------------------- */
+body.profile-page .profile-tabs-section {
+  width: 100%;
+  background: var(--profile-card);
+  border: 1px solid var(--profile-line) !important;
+  border-radius: var(--profile-card-radius) !important;
+  box-shadow: var(--profile-card-shadow) !important;
+  overflow: hidden;
+}
+
+body.profile-page .profile-tabs {
+  display: flex !important;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 24px;
+  background: var(--profile-elevated);
+  border-bottom: 1px solid var(--profile-line);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+body.profile-page .profile-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--profile-muted) !important;
+  background: transparent;
+  border: 1px solid transparent !important;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  user-select: none;
+}
+
+body.profile-page .profile-tab:hover {
+  color: var(--profile-ink) !important;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+body.profile-page .profile-tab.active {
+  background: linear-gradient(135deg, #FF6B9D, #FF8FB5) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(255, 107, 157, 0.3) !important;
+  border-color: transparent !important;
+}
+
+body.profile-page .profile-tab .notification-badge {
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+body.profile-page .profile-tab-content {
+  min-height: 180px;
+  padding: 24px;
+}
+
+body.profile-page .post-card {
+  background: var(--profile-card);
+  border: 1px solid var(--profile-line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin-bottom: 14px;
+  transition: all 0.22s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+body.profile-page .post-card:hover {
+  border-color: var(--profile-soft-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+}
+
+body.profile-page .post-content {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--profile-ink);
+  margin: 12px 0;
+}
+
+body.profile-page .profile-post-author { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+body.profile-page .profile-post-author .user-name { overflow-wrap: anywhere; }
+body.profile-page .profile-author-badges { display: contents; }
+body.profile-page .profile-author-badges > span { max-width: 100%; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; }
+
+body.profile-page .notification-item {
+  background: var(--profile-card) !important;
+  border: 1px solid var(--profile-line) !important;
+  border-radius: 14px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 10px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02) !important;
+}
+
+body.profile-page .notification-item.unread {
+  background: linear-gradient(135deg, rgba(255, 246, 249, 0.9), rgba(254, 242, 248, 0.9)) !important;
+  border-left: 4px solid var(--profile-accent) !important;
+  border-color: rgba(255, 107, 157, 0.25) !important;
+}
+
+body.profile-page .notification-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--profile-soft-border) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04) !important;
+}
+
+body.profile-page .btn-profile-load-more {
+  min-height: 44px;
+  margin: 10px 24px 24px;
+  border-radius: 12px;
+  border: 1px solid var(--profile-line);
+  background: var(--profile-elevated);
+  color: var(--profile-muted);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: calc(100% - 48px);
+}
+
+body.profile-page .btn-profile-load-more:hover {
+  background: #FFFFFF;
+  border-color: var(--profile-accent);
+  color: var(--profile-accent);
+}
+
+/* --------------------------------------------------------------------------
+   8. 深色模式 (Dark Theme) 极致黑曜石通透微晶
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] body.profile-page {
+  --profile-ink: #F1F5F9;
+  --profile-muted: #94A3B8;
+  --profile-light: #64748B;
+  --profile-line: rgba(255, 255, 255, 0.09);
+  --profile-paper: #0F1218;
+  --profile-card: #181E29;
+  --profile-elevated: #1F2735;
+  --profile-subtle: #252F40;
+
+  --profile-accent: #FF8FB5;
+  --profile-soft: rgba(255, 143, 181, 0.15);
+  --profile-soft-border: rgba(255, 143, 181, 0.3);
+
+  --profile-card-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] body.profile-page #profileAvatar {
+  border-color: #181E29;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 143, 181, 0.25);
+}
+
+html[data-theme="dark"] body.profile-page .profile-points-info {
+  background: linear-gradient(135deg, rgba(31, 39, 53, 0.95) 0%, rgba(37, 47, 64, 0.95) 100%) !important;
+  border-color: rgba(255, 143, 181, 0.22) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3) !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-points-total strong {
+  color: #FF8FB5 !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-checkin-row strong {
+  color: #FBBF24 !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-action-btn {
+  background: var(--profile-card) !important;
+  border-color: var(--profile-line) !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-action-btn:hover {
+  background: var(--profile-elevated) !important;
+  border-color: var(--profile-soft-border) !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-action-arrow {
+  background: var(--profile-elevated) !important;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="dark"] body.profile-page .profile-tabs {
+  background: #141923;
+  border-bottom-color: var(--profile-line);
+}
+
+html[data-theme="dark"] body.profile-page .profile-tab:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] body.profile-page .post-card,
+html[data-theme="dark"] body.profile-page .song-item,
+html[data-theme="dark"] body.profile-page .notification-item {
+  background: var(--profile-card) !important;
+  border-color: var(--profile-line) !important;
+}
+
+html[data-theme="dark"] body.profile-page .notification-item.unread {
+  background: linear-gradient(135deg, rgba(42, 30, 45, 0.9), rgba(35, 30, 42, 0.9)) !important;
+  border-color: rgba(255, 143, 181, 0.3) !important;
+}
+
+html[data-theme="dark"] body.profile-page .notify-setting-item {
+  background: var(--profile-elevated) !important;
+  border-color: var(--profile-line) !important;
+}
+
+html[data-theme="dark"] body.profile-page .notify-setting-item:hover {
+  background: var(--profile-subtle) !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. 移动端专属适配 (<= 768px)
+   -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
-  body.profile-page .profile-action-stack {
-    gap: 9px;
+  body.profile-page .main-content {
+    width: 100% !important;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-top: calc(var(--navbar-height, 64px) + 14px) !important;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.profile-page #profileCard {
+    padding: 24px 18px 20px !important;
+    border-radius: 20px !important;
+    margin-bottom: 16px !important;
+    text-align: center !important;
+  }
+
+  body.profile-page #profileCard .profile-avatar-wrapper {
+    float: none !important;
+    margin: 0 auto 12px auto !important;
+  }
+
+  body.profile-page #profileAvatar {
+    width: 82px !important;
+    height: 82px !important;
+  }
+
+  body.profile-page #profileNickname {
+    font-size: 1.45rem !important;
+  }
+
+  body.profile-page .profile-detail-info {
+    justify-content: center !important;
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+  }
+
+  body.profile-page .profile-points-info {
+    padding: 16px !important;
+    border-radius: 16px !important;
+    margin-bottom: 14px !important;
+  }
+
+  body.profile-page .profile-points-summary {
+    justify-content: space-between !important;
+  }
+
+  body.profile-page .profile-points-total strong {
+    font-size: 1.45rem !important;
+  }
+
+  /* 统计 5 宫格在手机端紧凑分布 */
+  body.profile-page .profile-stats {
+    gap: 6px !important;
+    margin: 14px 0 !important;
+  }
+
+  body.profile-page .profile-stat {
+    padding: 10px 2px !important;
+    border-radius: 12px !important;
+  }
+
+  body.profile-page .profile-stat-number {
+    font-size: 1.15rem !important;
+  }
+
+  body.profile-page .profile-stat-label {
+    font-size: 0.72rem !important;
+    margin-top: 2px !important;
+  }
+
+  /* 快捷操作网格在手机端单列大触控 */
+  body.profile-page .profile-account-actions {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    margin-top: 14px !important;
   }
 
   body.profile-page .profile-action-btn {
-    min-height: 56px !important;
+    min-height: 54px !important;
+    padding: 11px 14px !important;
+    border-radius: 14px !important;
+  }
+
+  body.profile-page .profile-action-icon {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+  }
+
+  body.profile-page .wechat-bind-card,
+  body.profile-page .notify-settings-card {
+    padding: 20px 16px !important;
+    border-radius: 18px !important;
+    margin-bottom: 16px !important;
+  }
+
+  body.profile-page .notify-settings-list {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  body.profile-page .notify-setting-item {
+    padding: 10px 14px !important;
+  }
+
+  body.profile-page .profile-tabs-section {
+    border-radius: 18px !important;
+  }
+
+  body.profile-page .profile-tabs {
     padding: 10px 12px !important;
-  }
-}
-@media (min-width: 769px) {
-  body.profile-page .main-content {
-    width: min(700px, calc(100% - 32px)) !important;
-    max-width: 700px !important;
-    margin-inline: auto !important;
+    gap: 4px !important;
   }
 
-}
-@media (min-width: 769px) and (max-width: 1240px) {
-  body.profile-page .side-cards-container {
-    display: none !important;
+  body.profile-page .profile-tab {
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+  }
+
+  body.profile-page .profile-tab-content {
+    padding: 14px !important;
+  }
+
+  body.profile-page .post-card {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+  }
+
+  body.profile-page .btn-profile-load-more {
+    margin: 8px 14px 18px !important;
+    width: calc(100% - 28px) !important;
   }
 }
 
-@media (min-width: 1241px) {
-  body.profile-page .side-cards-container {
-    display: flex !important;
+@media (max-width: 360px) {
+  body.profile-page .profile-stat-number {
+    font-size: 1.02rem !important;
   }
+
+  body.profile-page .profile-stat-label {
+    font-size: 0.66rem !important;
+  }
+
+  body.profile-page .profile-tab {
+    padding: 6px 10px !important;
+    font-size: 0.8rem !important;
+  }
+}
+
+/* 与当前个人中心组件和旧公共样式衔接。 */
+body.profile-page #profileNickname,
+body.profile-page #profileJoinTime { text-align:left; }
+body.profile-page #profileInfo .profile-points-info strong { padding:0 !important; background:transparent !important; }
+body.profile-page #profileInfo .profile-points-total strong { color:var(--profile-accent) !important; }
+body.profile-page #profileInfo .profile-checkin-row strong { color:#d97706 !important; }
+body.profile-page #profileInfo :is(.profile-checkin-encouragement,.profile-checkin-title-goal,.profile-points-next) { text-align:left; font-weight:400; color:var(--profile-muted) !important; }
+body.profile-page #profileCard .profile-stats { max-width:none; }
+body.profile-page #profileCard .profile-account-actions .profile-action-btn { background:var(--profile-card) !important; border:1px solid var(--profile-line) !important; border-radius:16px !important; padding:12px 18px !important; gap:13px !important; line-height:1.4 !important; }
+body.profile-page #profileCard .profile-account-actions .profile-action-icon { width:38px !important; height:38px !important; flex:0 0 38px !important; }
+body.profile-page #profileCard .profile-account-actions .profile-action-btn > span:nth-child(2) { font:inherit !important; letter-spacing:0 !important; }
+/* 帖子共用外层面板，内部只用分隔线。 */
+body.profile-page #tabContent:has(> .profile-my-post) { padding:0 24px !important; }
+body.profile-page #tabContent .profile-my-post {
+  padding: 16px 0 !important;
+  margin: 0;
+  border: 0 !important;
+  border-bottom: 1px solid var(--profile-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transform: none !important;
+}
+body.profile-page #tabContent .profile-my-post:last-child { border-bottom:0 !important; }
+body.profile-page #tabContent .profile-my-post-head { display:flex; margin-bottom:8px; }
+body.profile-page #tabContent .post-user { align-items:flex-start; gap:10px; margin:0; }
+body.profile-page #tabContent .user-avatar { width:36px !important; height:36px !important; flex:0 0 36px; margin:0; }
+body.profile-page #tabContent .user-info { min-width:0; }
+body.profile-page #tabContent .user-name { font-size:14px !important; font-weight:600; }
+body.profile-page #tabContent .post-time { margin-top:2px; font-size:12px; line-height:1.5; color:var(--profile-muted); }
+body.profile-page #tabContent .profile-post-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--profile-ink);
+}
+body.profile-page #tabContent .profile-my-post .post-content {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0 !important;
+  padding: 0;
+  font-size: 15px !important;
+  font-weight: 400;
+  line-height: 1.75 !important;
+  color: var(--profile-ink);
+}
+body.profile-page #tabContent .post-content:empty { display:none; }
+body.profile-page #tabContent .profile-my-post .post-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; border-top:0 !important; padding:0 !important; margin-top:6px !important; }
+body.profile-page #tabContent .profile-post-views { display:inline-flex; align-items:center; gap:6px; min-height:40px; font-size:12px; color:var(--profile-muted); }
+body.profile-page #tabContent .profile-post-views .ui-action-svg { width:18px; height:18px; }
+body.profile-page #tabContent .profile-post-action { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px; width:auto; min-width:44px; height:44px; padding:0 7px; border:0; border-radius:8px; background:transparent; color:var(--profile-muted); font:inherit; font-size:13px; cursor:pointer; }
+body.profile-page #tabContent .profile-post-action-icon { display:flex; }
+body.profile-page #tabContent .profile-post-action .ui-action-svg { display:block; width:20px; height:20px; }
+body.profile-page #tabContent .profile-post-action:hover { background:var(--profile-soft); }
+body.profile-page #tabContent .profile-post-action.liked,
+body.profile-page #tabContent .profile-post-action.favorited { color:var(--profile-accent); }
+body.profile-page #tabContent .profile-post-action.profile-action-del { margin-left:auto; opacity:1; }
+body.profile-page #tabContent .profile-post-action.profile-action-del:hover { color:#ef4444; }
+body.profile-page :is(button,a,[tabindex="0"]):focus-visible { outline:2px solid var(--profile-accent); outline-offset:3px; }
+html[data-theme="dark"] body.profile-page #profileInfo .profile-points-info { background:linear-gradient(135deg,#1f2735,#252f40) !important; border-color:var(--profile-soft-border) !important; }
+html[data-theme="dark"] body.profile-page #profileInfo .profile-checkin-row strong { color:#fbbf24 !important; }
+@media (max-width:768px) {
+  body.profile-page #profileNickname,
+  body.profile-page #profileJoinTime { text-align:center; }
+  body.profile-page #profileCard .profile-account-actions .profile-action-btn { min-height:54px !important; padding:11px 14px !important; border-radius:14px !important; }
+  body.profile-page #profileCard .profile-account-actions .profile-action-icon { width:36px !important; height:36px !important; flex-basis:36px !important; }
+  body.profile-page #tabContent:has(> .profile-my-post) { padding:0 16px !important; }
+  body.profile-page #tabContent .profile-my-post .post-actions { gap:4px; }
+  body.profile-page #tabContent .profile-post-title { font-size:16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.profile-page *, body.profile-page *::before, body.profile-page *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }

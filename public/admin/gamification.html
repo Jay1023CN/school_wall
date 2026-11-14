@@ -4,31 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>积分运营 - 管理后台</title>
-    <link rel="stylesheet" href="/admin/css/gamification.css?v=20260917">
+    <link rel="stylesheet" href="/admin/css/gamification.css?v=2026102702">
 <meta name="robots" content="noindex, nofollow">
-    <script src="/js/baidu-push.js?v=20260917" defer></script>
+
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
 </head>
 <body class="admin-page admin-gamification-page">
     <div class="top-bar">
-        <h1>⭐ 积分运营</h1>
+        <div class="page-heading"><h1>积分运营</h1><p>查看校园活跃情况，管理积分与称号</p></div>
         <div class="top-right">
-            <button class="btn btn-primary" id="award-open-btn" data-action="open-award" type="button">🏆 颁发称号</button>
+            <button class="btn btn-primary" id="award-open-btn" data-action="open-award" type="button">颁发称号</button>
             <a href="/admin/" class="back-link">← 返回后台</a>
         </div>
     </div>
     <div class="container">
-        <div class="stats-grid">
-            <div class="stat-card"><div class="stat-value" id="g-today">-</div><div class="stat-label">今日签到</div></div>
-            <div class="stat-card"><div class="stat-value" id="g-total">-</div><div class="stat-label">总签到次数</div></div>
-            <div class="stat-card"><div class="stat-value" id="g-active">-</div><div class="stat-label">7日活跃用户</div></div>
-            <div class="stat-card"><div class="stat-value" id="g-weekly-star" style="font-size:1.1rem;"></div><div class="stat-label">本周之星</div></div>
-        </div>
+        <section class="overview" aria-label="签到概况"><div class="overview-heading"><h2>签到概况</h2><span>校园活跃情况</span></div><div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">今日签到</div><div class="stat-value" id="g-today">-</div></div>
+            <div class="stat-card"><div class="stat-label">总签到次数</div><div class="stat-value" id="g-total">-</div></div>
+            <div class="stat-card"><div class="stat-label">近 7 日活跃用户</div><div class="stat-value" id="g-active">-</div></div>
+            <div class="stat-card stat-star"><div class="stat-label">本周之星</div><div class="stat-value" id="g-weekly-star">-</div></div>
+        </div></section>
 
-        <div class="tab-bar">
-            <button type="button" class="tab-btn active" data-action="switch-tab" data-tab="points">🏆 积分排行</button>
-            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="streak">🔥 签到排行</button>
-            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="grant">💰 积分发放</button>
-            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="log">📋 积分日志</button>
+        <div class="tab-bar" aria-label="积分管理">
+            <button type="button" class="tab-btn active" data-action="switch-tab" data-tab="points">积分排行</button>
+            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="streak">签到排行</button>
+            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="grant">积分调整</button>
+            <button type="button" class="tab-btn" data-action="switch-tab" data-tab="log">积分日志</button>
         </div>
 
         <div class="tab-content active" id="tab-points">
@@ -51,9 +52,9 @@
 
         <div class="tab-content" id="tab-grant">
             <div class="form-card">
-                <h3>💰 发放/扣除积分</h3>
+                <h3>发放或扣除积分</h3>
                 <div class="form-group">
-                    <label>选择用户</label>
+                    <label for="user-search-input">选择用户</label>
                     <div class="user-search-wrap">
                         <input type="text" class="form-input" id="user-search-input" placeholder="输入用户名或昵称搜索..." autocomplete="off">
                         <div class="user-search-results" id="user-search-results"></div>
@@ -61,7 +62,7 @@
                     <div id="selected-user-display"></div>
                 </div>
                 <div class="form-group">
-                    <label>积分数量</label>
+                    <label for="points-amount">积分数量</label>
                     <div class="quick-amounts">
                         <button type="button" class="qa-btn" data-action="set-amount" data-amount="10">+10</button>
                         <button type="button" class="qa-btn" data-action="set-amount" data-amount="50">+50</button>
@@ -74,7 +75,7 @@
                     <input type="number" class="form-input" id="points-amount" placeholder="输入积分数量（正数发放，负数扣除）" value="">
                 </div>
                 <div class="form-group">
-                    <label>原因</label>
+                    <label for="points-reason">原因</label>
                     <select class="form-select" id="points-reason">
                         <option value="bonus">🎁 活动奖励</option>
                         <option value="admin_bonus">✋ 手动发放</option>
@@ -84,17 +85,17 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>备注（可选）</label>
+                    <label for="points-remark">备注（可选）</label>
                     <input type="text" class="form-input" id="points-remark" placeholder="备注说明">
                 </div>
-                <button class="form-submit" id="grant-btn" data-action="grant-points" type="button">确认发放</button>
+                <button class="form-submit" id="grant-btn" data-action="grant-points" type="button">确认调整</button>
             </div>
             <div class="form-card" id="grant-result" style="display:none;"></div>
         </div>
 
         <div class="tab-content" id="tab-log">
             <div class="log-filter-bar" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
-                <input type="text" class="form-input" id="log-user-search" placeholder="按用户ID筛选..." style="max-width:250px;">
+                <input type="text" class="form-input" id="log-user-search" placeholder="按用户 ID 筛选..." style="max-width:250px;">
                 <button class="form-submit" id="log-query-btn" data-action="query-log" type="button" style="padding:8px 20px;">查询</button>
             </div>
             <div class="card">
@@ -116,6 +117,6 @@
         </div>
     </div>
 
-    <script src="/admin/js/gamification.js?v=20260917"></script>
+    <script src="/admin/js/gamification.js?v=2026102702"></script>
 </body>
 </html>

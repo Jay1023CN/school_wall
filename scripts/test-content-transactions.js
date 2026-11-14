@@ -4,9 +4,7 @@ const assert = require('assert');
 const express = require('express');
 const http = require('http');
 const Module = require('module');
-
-// 路由加载会间接读取统一 JWT 配置；测试使用固定的非敏感 fixture，不依赖本地 .env。
-process.env.JWT_SECRET = 'example-content-transactions-only';
+const path = require('path');
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -121,31 +119,6 @@ function createFakePool(initialState) {
             if (normalized.includes('status = ?')) post.status = params[params.length - 3];
             return [{ affectedRows: 1 }, []];
           }
-          if (normalized.startsWith('select id, user1_id, user2_id from conversations')) {
-            const conversation = this.state.conversations.find(item => String(item.id) === String(params[0]) &&
-              (String(item.user1_id) === String(params[1]) || String(item.user2_id) === String(params[2])));
-            return [conversation ? [clone(conversation)] : [], []];
-          }
-          if (normalized.startsWith('select id from blocked_users')) return [[], []];
-          if (normalized.startsWith('insert into messages')) {
-            const row = { id: this.state.nextMessageId++, conversation_id: params[0], sender_id: params[1], content: params[2], created_at: '2026-10-04 12:00:00' };
-            this.state.messages.push(row);
-            return [{ insertId: row.id, affectedRows: 1 }, []];
-          }
-          if (normalized.startsWith('update conversations set last_message_at')) {
-            fail('update conversations set last_message_at');
-            const conversation = this.state.conversations.find(item => String(item.id) === String(params[1]));
-            if (conversation) {
-              const message = this.state.messages.find(item => String(item.id) === String(params[0]));
-              conversation.last_message_at = message ? message.created_at : null;
-              conversation.updated_at = '2026-10-04 12:00:00';
-            }
-            return [{ affectedRows: conversation ? 1 : 0 }, []];
-          }
-          if (normalized.startsWith('select m.id, m.conversation_id, m.sender_id, m.content, m.is_read')) {
-            const message = this.state.messages.find(item => String(item.id) === String(params[0]));
-            return [message ? [{ ...clone(message), is_read: 0, read_at: null, sender_nickname: '测试用户', sender_avatar: '/avatar.png' }] : [], []];
-          }
           throw new Error('unexpected SQL: ' + sql);
         }
       };
@@ -159,46 +132,47 @@ function createFakePool(initialState) {
   return pool;
 }
 
-function loadRouters(pool) {
+function loadRouters(pool, newPostNotifications) {
   const auth = (req, res, next) => {
     req.user = { id: 7, username: '测试用户', nickname: '测试用户', role: 'user' };
     next();
   };
   const originalLoad = Module._load;
+  const postsRouteDir = path.join(__dirname, '..', 'routes', 'posts');
   Module._load = function patchedLoad(request, parent, isMain) {
-    if (request === '../config/database' || request === '../../config/database') return { pool };
-    if (request === '../middleware/auth' || request === '../../middleware/auth') return { auth, optionalAuth: auth, isStaffRole: role => role === 'admin' || role === 'super_admin' };
-    if (request === '../services/ip-lookup' || request === '../../services/ip-lookup') return { getIpRegion: async () => '', getClientIp: () => '127.0.0.1' };
-    if (request === '../services/email' || request === '../../services/email') return {
+    const isPostsRoute = parent && (parent.filename.endsWith(`${path.sep}routes${path.sep}posts.js`)
+      || parent.filename.startsWith(postsRouteDir + path.sep));
+    if (isPostsRoute && request.endsWith('/config/database')) return { pool };
+    if (isPostsRoute && request.endsWith('/middleware/auth')) return { auth, optionalAuth: auth, isStaffRole: role => role === 'admin' || role === 'super_admin' };
+    if (isPostsRoute && request.endsWith('/services/ip-lookup')) return { getIpRegion: async () => '', getClientIp: () => '127.0.0.1' };
+    if (isPostsRoute && request.endsWith('/services/email')) return {
       notifyNewComment: async () => {}, notifyNewLike: async () => {}, notifyMention: async () => {},
-      notifyFollowPost: async () => {}, notifyAdminNewPostPending: async () => {}
+      notifyFollowPost: async () => {}, notifyAdminsNewPost: async function() { newPostNotifications.push(Array.from(arguments)); }, notifyAdminNewPostPending: async () => {}
     };
-    if (request === '../services/notification' || request === '../../services/notification') return { createNotification: async () => {} };
-    if (request === '../services/baidu-push' || request === '../../services/baidu-push') return { pushPost: async () => {} };
-    if (request === '../services/gamification' || request === '../../services/gamification') return { adjustUserPoints: async () => {} };
-    if (request === '../services/async-utils' || request === '../../services/async-utils') return { runBackgroundTask: (_name, task) => Promise.resolve().then(task) };
+    if (isPostsRoute && request.endsWith('/services/notification')) return { createNotification: async () => {} };
+    if (isPostsRoute && request.endsWith('/services/baidu-push')) return { pushPost: async () => {} };
+    if (isPostsRoute && request.endsWith('/services/gamification')) return { adjustUserPoints: async () => {} };
+    if (isPostsRoute && request.endsWith('/services/async-utils')) return { runBackgroundTask: (_name, task) => Promise.resolve().then(task) };
     return originalLoad.call(this, request, parent, isMain);
   };
   try {
-    for (const name of ['../routes/posts', '../routes/messages']) {
+    for (const name of ['../routes/posts']) {
       const resolved = require.resolve(name);
       delete require.cache[resolved];
     }
     return {
-      posts: require('../routes/posts'),
-      messages: require('../routes/messages')
+      posts: require('../routes/posts')
     };
   } finally {
     Module._load = originalLoad;
   }
 }
 
-async function startHttpServer(pool) {
-  const routers = loadRouters(pool);
+async function startHttpServer(pool, newPostNotifications) {
+  const routers = loadRouters(pool, newPostNotifications);
   const app = express();
   app.use(express.json());
   app.use('/api/posts', routers.posts);
-  app.use('/api/messages', routers.messages);
   const server = http.createServer(app);
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -244,14 +218,12 @@ async function main() {
     comments: [{ id: 11, post_id: 1, user_id: 7, content: '旧评论' }],
     pollOptions: [{ id: 21, post_id: 1, option_text: '旧选项 A', votes_count: 1 }, { id: 22, post_id: 1, option_text: '旧选项 B', votes_count: 0 }],
     pollVotes: [{ option_id: 21, user_id: 7 }],
-    conversations: [{ id: 3, user1_id: 7, user2_id: 9, last_message_at: '2026-10-03 10:00:00', updated_at: '2026-10-03 10:00:00' }],
-    messages: [],
     nextPostId: 2,
     nextCommentId: 12,
     nextPollOptionId: 23,
-    nextMessageId: 1
   });
-  const context = await startHttpServer(pool);
+  const newPostNotifications = [];
+  const context = await startHttpServer(pool, newPostNotifications);
   const oldConsoleError = console.error;
   console.error = () => {};
   try {
@@ -291,12 +263,12 @@ async function main() {
     assert.deepStrictEqual(pool.state.pollOptions.map(option => option.option_text), ['旧选项 A', '旧选项 B'], 'failed poll edit must restore old options');
     assert.strictEqual(pool.state.pollVotes.length, 1, 'failed poll edit must restore old votes');
 
-    pool.failure = { needle: 'update conversations set last_message_at', nth: 1 };
-    await expectFailure(context, pool,
-      () => postJson(context.baseUrl, '/api/messages/conversations/3/messages', { content: '新消息' }),
-      'message timestamp second-step failure');
-    assert.strictEqual(pool.state.messages.length, 0, 'failed conversation timestamp update must not leave the message');
-    assert.strictEqual(pool.state.conversations[0].last_message_at, '2026-10-03 10:00:00', 'failed message send must preserve the old activity time');
+    const directPost = await postJson(context.baseUrl, '/api/posts', { title: '直接发布提醒', content: '新帖正文' });
+    assert.strictEqual(directPost.body.code, 200, 'directly published post should succeed');
+    assert.strictEqual(pool.state.posts[1].status, 'approved', 'post_review=false should publish immediately');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepStrictEqual(newPostNotifications, [[pool.state.posts[1].id, '直接发布提醒', '测试用户', '新帖正文']], 'a directly published website post should still notify admins');
+
   } finally {
     console.error = oldConsoleError;
     await new Promise(resolve => context.server.close(resolve));

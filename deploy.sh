@@ -3,7 +3,7 @@
 # 生产环境部署脚本。
 #
 # 运行约定：
-# - 默认从 Git 的 main 拉取，避免把 origin 误当成发布源。
+# - 默认从 Gitee 的 main 拉取，避免把 origin 误当成发布源。
 # - DEPLOY_FRONTEND_DIR / FRONTEND_DIR 可指定 Nginx 实际提供的静态目录。
 # - DEPLOY_HEALTHCHECK_URL 可指定 Node API 健康检查地址；未配置时依次探测 3001、3000。
 # - 新版本启动或健康检查失败时，自动回滚到部署前的提交。
@@ -18,7 +18,7 @@ if ! DEPLOY_DIR="$(cd -- "$DEPLOY_DIR" 2>/dev/null && pwd -P)"; then
   echo "[deploy] deployment directory is not accessible"
   exit 1
 fi
-# 公开版不绑定生产仓库；先在私有部署环境中配置自己的 SSH 或 HTTPS 仓库地址。
+# 仓库可能是私有仓库，服务器已配置 Gitee SSH 凭据；如使用公开仓库可通过环境变量改为 HTTPS。
 DEPLOY_REPO_URL="${DEPLOY_REPO_URL:?请先配置自己的发布仓库 DEPLOY_REPO_URL}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 DEPLOY_SERVICE="${DEPLOY_SERVICE:-wall}"
@@ -406,10 +406,10 @@ if ! git check-ref-format --branch "$DEPLOY_BRANCH" >/dev/null 2>&1; then
 fi
 
 DEPLOY_REMOTE_REF="refs/remotes/deploy/$DEPLOY_BRANCH"
-# 发布源是受信任的 Git main；主分支可能经过已审计的历史清理，
+# 发布源是受信任的 Gitee main；主分支可能经过已审计的历史清理，
 # 因此必须允许服务器上的远端跟踪引用从旧历史切换到新历史。
 if ! git fetch --prune "$DEPLOY_REPO_URL" "+refs/heads/$DEPLOY_BRANCH:$DEPLOY_REMOTE_REF"; then
-  echo "[deploy] failed to fetch Git source"
+  echo "[deploy] failed to fetch Gitee source"
   exit 1
 fi
 
@@ -444,7 +444,7 @@ check_database_startup() {
   "$NODE" "$DEPLOY_DIR/scripts/check-database-startup.js" "$DATABASE_DIAGNOSTIC_FILE" "$TARGET_REV" "$DEPLOY_DATABASE_ATTEMPT_ID"
 }
 
-if ! run_npm_install || ! check_frontend_mirror || ! check_database_startup || ! sync_frontend || ! restart_service || ! wait_for_health; then
+if ! run_npm_install || ! (cd "$DEPLOY_DIR" && "$NODE" -e 'require("sharp")') || ! check_frontend_mirror || ! check_database_startup || ! sync_frontend || ! restart_service || ! wait_for_health; then
   echo "[deploy] new version failed startup or health check"
   DEPLOY_STATE="failed"
   write_status "$DEPLOY_STATE" "$TARGET_REV" "1" || true
@@ -454,7 +454,7 @@ if ! run_npm_install || ! check_frontend_mirror || ! check_database_startup || !
   exit 1
 fi
 
-# 部署进程只核对缓存，不修改 Nginx 或提升权限；管理员初始化需要显式 --apply。
+# 部署进程会应用受控的本站静态资源缓存规则。脚本会匹配站点目录、备份配置、检查语法并在失败时恢复。
 # 应用部署状态与缓存状态分别记录，不能把前者当成 CDN 命中。
 if ! "$NODE" "$DEPLOY_DIR/scripts/configure-static-cache.js" "$DEPLOY_DIR" "$DEPLOY_FRONTEND_DIR" "$STATIC_CACHE_REPORT_FILE" "$TARGET_REV"; then
   echo "[deploy] static cache inspection could not complete; application remains healthy"

@@ -7,6 +7,10 @@ const { auth, optionalAuth } = require('../middleware/auth');
 const { getChinaDate, getChinaDayOfWeek, getChinaJsDayOfWeek, getChinaDayRange } = require('../services/date');
 const { notifyRadioAdminsNewSongPending } = require('../services/email');
 const router = express.Router();
+// A requested date is only a visibility boundary, never proof of actual playback.
+// Old records remain available to their owner and administrators.
+const PUBLIC_SONG_CONDITIONS = 'sr.deleted_at IS NULL AND sr.status = "approved" ' +
+  'AND sd.play_date >= ? AND sd.is_active = 1 AND ts.is_active = 1';
 
 function hidePlaybackSchedule(song) {
   const { slot_id, slot_date_id, play_order, slot_name, play_date, start_time, end_time, ...visible } = song;
@@ -241,9 +245,9 @@ router.get('/list', optionalAuth, async (req, res) => {
       'LEFT JOIN time_slots ts ON sr.slot_id = ts.id ' +
       'LEFT JOIN slot_dates sd ON sr.slot_date_id = sd.id ' +
       'LEFT JOIN users u ON sr.user_id = u.id ' +
-      'WHERE sr.deleted_at IS NULL AND sr.status IN ("approved","played") ' +
+      'WHERE ' + PUBLIC_SONG_CONDITIONS + ' ' +
       'ORDER BY sd.play_date, ts.start_time, sr.id LIMIT ? OFFSET ?',
-      [limit, offset]
+      [getChinaDate(), limit, offset]
     );
     res.json({ code: 200, data: songs.map(hidePlaybackSchedule) });
   } catch (err) {
@@ -294,8 +298,9 @@ router.delete('/:id', auth, async (req, res) => {
 
 
 router.get('/hot', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
-    const { limit, offset } = getListPagination(req.query, 50, 100);
+    const { limit, offset } = getListPagination(req.query, 5, 50);
     const [songs] = await pool.execute(
       'SELECT sr.*, ts.name as slot_name, DATE_FORMAT(sd.play_date, \'%Y-%m-%d\') as play_date, ' +
       'CASE WHEN sr.is_anonymous = 1 THEN NULL ELSE COALESCE(u.nickname, u.username) END as author_name, ' +
@@ -305,12 +310,12 @@ router.get('/hot', async (req, res) => {
       'LEFT JOIN time_slots ts ON sr.slot_id = ts.id ' +
       'LEFT JOIN slot_dates sd ON sr.slot_date_id = sd.id ' +
       'LEFT JOIN users u ON sr.user_id = u.id ' +
-      'WHERE sr.status IN ("pending","approved","played") AND sr.deleted_at IS NULL ' +
+      'WHERE ' + PUBLIC_SONG_CONDITIONS + ' ' +
       'ORDER BY sr.hot_score DESC, sr.created_at DESC, sr.id DESC ' +
       'LIMIT ? OFFSET ?',
-      [limit, offset]
+      [getChinaDate(), limit + 1, offset]
     );
-    res.json({ code: 200, data: songs.map(hidePlaybackSchedule) });
+    res.json({ code: 200, data: songs.slice(0, limit).map(hidePlaybackSchedule), has_more: songs.length > limit });
   } catch (err) {
     console.error('获取热门歌曲错误:', err.message);
     res.json({ code: 500, message: '服务器错误' });
@@ -330,12 +335,15 @@ router.post('/vote', auth, async (req, res) => {
     await connection.beginTransaction();
 
     const [songs] = await connection.execute(
-      'SELECT id, hot_score FROM song_requests WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
-      [song_request_id]
+      'SELECT sr.id, sr.hot_score FROM song_requests sr ' +
+      'LEFT JOIN time_slots ts ON sr.slot_id = ts.id ' +
+      'LEFT JOIN slot_dates sd ON sr.slot_date_id = sd.id ' +
+      'WHERE sr.id = ? AND ' + PUBLIC_SONG_CONDITIONS + ' FOR UPDATE',
+      [song_request_id, getChinaDate()]
     );
     if (songs.length === 0) {
       await connection.rollback();
-      return res.json({ code: 404, message: '歌曲不存在' });
+      return res.json({ code: 404, message: '这首点歌已不在当前榜单里，请刷新后再试' });
     }
 
     const currentScore = songs[0].hot_score || 0;

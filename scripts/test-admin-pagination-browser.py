@@ -22,8 +22,8 @@ def local_site():
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
-rows=[{'id':i+1,'user_id':i+1,'username':f'user{i+1}','nickname':f'测试同学{i+1}','user_nickname':f'测试同学{i+1}','title':f'测试标题{i+1}','content':'长内容用于检查卡片滚动和分页位置。'*5,'song_name':f'测试歌曲{i+1}','artist':'测试歌手','blessing':'天天开心','category':'other','images':'[]','email':'fixture@example.invalid','role':'user','status':'pending','created_at':'2026-10-01 12:00:00','deleted_at':'2026-10-02 12:00:00','type':'bug','action':'saveSettings','action_type':'saveSettings','details':'检查滚动与分页','u1_name':'甲同学','u2_name':'乙同学','total_msgs':2,'deleted_msgs':0,'last_msg':'最近消息'} for i in range(20)]
-cases=[('users',320,568,'light'),('users',390,844,'dark'),('users',768,844,'light'),('users',769,844,'light'),('users',1440,844,'light'),('users',667,375,'light')]+[(panel,390,844,'light') for panel in ['posts','songs','feedbacks','logs','trash','postviews','daily-songs','messages']]
+rows=[{'id':i+1,'user_id':i+1,'username':f'user{i+1}','nickname':f'测试同学{i+1}','user_nickname':f'测试同学{i+1}','title':f'测试标题{i+1}','content':'长内容用于检查卡片滚动和分页位置。'*5,'song_name':f'测试歌曲{i+1}','artist':'测试歌手','blessing':'天天开心','category':'other','images':'[]','email':'fixture@example.invalid','role':'user','status':'pending','created_at':'2026-10-01 12:00:00','deleted_at':'2026-10-02 12:00:00','type':'bug','action':'saveSettings','action_type':'saveSettings','details':'检查滚动与分页'} for i in range(20)]
+cases=[('users',320,568,'light'),('users',390,844,'dark'),('users',768,844,'light'),('users',769,844,'light'),('users',1440,844,'light'),('users',667,375,'light')]+[(panel,390,844,'light') for panel in ['posts','songs','feedbacks','logs','trash','postviews','daily-songs']]
 with local_site() as base_url, sync_playwright() as p:
     browser=p.chromium.launch(channel=os.environ.get('WALL_BROWSER_CHANNEL') or None,headless=True)
     try:
@@ -34,27 +34,24 @@ with local_site() as base_url, sync_playwright() as p:
         page.add_init_script("localStorage.setItem('token','offline-fixture');localStorage.setItem('user',JSON.stringify({id:999,username:'tester',nickname:'布局测试',role:'super_admin'}));localStorage.setItem('admin_last_panel',"+json.dumps(panel)+");localStorage.setItem('admin-theme',"+json.dumps(theme)+");")
         def api(route):
             requests.append(route.request.url)
-            data={key:rows for key in ['users','posts','songs','feedbacks','logs','records','conversations']}
+            data={key:rows for key in ['users','posts','songs','feedbacks','logs','records']}
             data.update({'total':40,'totalPages':2,'song_reject_reasons':[],'activeNovelId':'','novels':[]})
             route.fulfill(json={'code':200,'data':data})
         page.route('**/api/**',api)
         page.goto(base_url+'/admin/index.html',wait_until='networkidle')
-        if panel=='messages':
-            page.locator('#msg-conv-tbody tr').first.wait_for()
-            target='#msg-conv-tbody tr:last-child button'
-        else:target=f'#{panel}-pagination button[data-page="2"]'
+        target=f'#{panel}-pagination button[data-page="2"]'
         page.locator(target).first.wait_for(state='attached',timeout=4000)
         page.mouse.move(width-30,min(500,height-30))
         for _ in range(18):page.mouse.wheel(0,2000);page.wait_for_timeout(25)
         info=page.evaluate("""selector=>{const button=document.querySelector(selector),r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);const wrapper=button.closest('.admin-panel').querySelector('.admin-table-wrapper');return {visible:r.top>=0&&r.bottom<=innerHeight&&!!hit&&button.contains(hit),y:r.y,bottom:r.bottom,maxHeight:getComputedStyle(wrapper).maxHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth}}""",target)
         reached=info['visible'];clicked=False
-        if reached and panel!='messages':
+        if reached:
             page.locator(target).first.click(timeout=3000)
             page.wait_for_function("selector=>document.querySelector(selector).classList.contains('active')",arg=target)
             clicked=any(parse_qs(urlparse(u).query).get('page')==['2'] for u in requests)
         print(json.dumps({'panel':panel,'width':width,'height':height,'theme':theme,'reached':reached,'clickedSecondPage':clicked,'jsErrors':errors,'layout':info},ensure_ascii=False))
         assert reached and not info['horizontalOverflow'] and not errors,(panel,width,info,errors)
-        if panel!='messages':assert clicked
+        assert clicked
         if os.environ.get('WALL_BROWSER_SCREENSHOT_DIR'):
             screenshot_dir=Path(os.environ['WALL_BROWSER_SCREENSHOT_DIR'])
             screenshot_dir.mkdir(parents=True,exist_ok=True)

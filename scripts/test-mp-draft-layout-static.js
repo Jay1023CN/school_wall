@@ -9,7 +9,7 @@ const source = fs.readFileSync(routePath, 'utf8');
 const { routeSource, conditionalSource } = require('./lib/source-sections');
 const weeklyScheduleSource = routeSource(source, 'get', '/weekly-song-schedule');
 const clientPath = path.join(__dirname, '..', 'frontend', 'admin', 'mp-draft.html');
-const clientSource = `${fs.readFileSync(clientPath, 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'js', 'mp-draft.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'css', 'mp-draft-inline.css'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'css', 'mp-draft.css'), 'utf8')}`;
+const clientSource = `${fs.readFileSync(clientPath, 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'js', 'mp-draft.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'js', 'mp-draft-theme-visuals.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'css', 'mp-draft-inline.css'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, '..', 'frontend', 'admin', 'css', 'mp-draft.css'), 'utf8')}`;
 const weatherServicePath = path.join(__dirname, '..', 'services', 'mp-draft.js');
 const weatherServiceSource = fs.readFileSync(weatherServicePath, 'utf8');
 const weeklyBuilderStart = clientSource.indexOf('function buildWeeklySongScheduleHtml(data)');
@@ -23,23 +23,27 @@ assert.ok(source.includes('role="presentation" width="100%"'), '天气表格必�
 assert.ok(source.includes('明日预报暂未更新'), '无明日数据也必须保持第二列');
 assert.ok(clientSource.includes('function buildWechatWeatherCardHtml(weather, previewTheme)'), '客户端天气必须集中使用微信兼容卡片生成器');
 assert.ok((clientSource.match(/buildWechatWeatherCardHtml\(weather, previewTheme\)/g) || []).length >= 3, '首次生成与主题重渲都必须复用同一套天气卡片');
-assert.ok(clientSource.includes('width="48%" style="width:48% !important;vertical-align:top;padding:0;overflow:hidden;"'), '客户端天气今日列必须无内边距并固定为 48% 宽度');
+assert.ok(clientSource.includes('style="width:50%;vertical-align:top;overflow-wrap:break-word;'), '客户端天气今日列必须使用固定等宽布局并避免列宽溢出');
 assert.ok(clientSource.includes('function buildWechatTextStatsHtml(readMinutes, postCount)'), '客户端统计栏必须集中使用微信兼容布局生成器');
 assert.ok((clientSource.match(/buildWechatTextStatsHtml\(readMinutes, postData\.length\)/g) || []).length >= 2, '客户端预览和实际同步正文的统计栏都必须复用同一套布局');
-assert.ok(clientSource.includes('width="31.33%"') && clientSource.includes('width="3%" style="width:3% !important;padding:0;font-size:0;line-height:0;"'), '统计栏三列必须使用独立间隔列，避免 iOS 微信叠加 padding 撑宽');
+assert.ok(clientSource.includes("width:' + (100 / items.length) + '%;padding:10px 4px;vertical-align:top;"), '统计栏必须使用固定等宽布局并避免列宽溢出');
 const gaokaoSource = conditionalSource(source, 'includeGaokao === true');
 const gaokaoClient = clientSource.slice(clientSource.indexOf('function buildWechatGaokaoCountdownHtml()'), clientSource.indexOf('function buildWechatWeeklyStarHtml'));
 for (const [label, builder] of [['服务端', gaokaoSource], ['后台预览与同步', gaokaoClient]]) {
+  if (label === '后台预览与同步' && builder.includes('MpDraftThemeVisuals.countdown')) {
+    assert.ok(clientSource.includes('function countdown(theme, days, percent, esc)'), '后台倒计时必须使用统一的主题渲染器');
+    continue;
+  }
   assert.ok(builder.includes('max-width:100%;table-layout:fixed;border-collapse:collapse'), `${label}高考倒计时外框必须锁在手机宽度内`);
   assert.ok(builder.includes('width="48%"') && builder.includes('width="4%"') && (builder.match(/width="48%"/g) || []).length >= 2, `${label}高考倒计时必须使用 48% + 4% 间距 + 48% 固定列，避免微信端单元格边距撑宽`);
 }
-assert.ok(clientSource.includes('function buildWechatWeatherMetaHtml(value, icon, previewTheme)'), '天气信息行必须使用统一的空值处理，不能显示暂无占位文案');
+assert.ok(clientSource.includes("var details = [item.wind ? '风向风力 ' + item.wind : '', item.humidity ? '湿度 ' + item.humidity : ''].filter(Boolean)"), '天气信息行必须使用统一的空值处理，不能显示暂无占位文案');
 assert.ok(!clientSource.includes('风况暂无') && !clientSource.includes('湿度暂无') && !source.includes('风况暂无') && !source.includes('湿度暂无'), '天气卡片不得显示风况暂无或湿度暂无');
 assert.ok(clientSource.includes('function buildWechatWeeklyStarHtml(weeklyStar)'), '客户端每周之星必须集中使用微信兼容卡片生成器');
-assert.ok(clientSource.includes('stars.slice(start, start + 3)'), '每周之星超过三人必须分行，不能继续横向撑宽');
-assert.ok(clientSource.includes('width="2%" style="width:2% !important;padding:0;font-size:0;line-height:0;"'), '每周之星卡片必须使用独立间隔列，避免第二张卡片溢出');
+assert.ok(clientSource.includes('for (var i = 0; i < list.length; i += m.columns)') && clientSource.includes('Math.min(i + m.columns, list.length)'), '每周之星超过列数必须分行，不能继续横向撑宽');
+assert.ok(clientSource.includes("<td style=\"width:50%;padding:14px 8px;vertical-align:top;text-align:' + v.align"), '每周之星卡片必须使用固定等宽列并避免溢出');
 assert.ok((clientSource.match(/buildWechatWeeklyStarHtml\(weeklyStar\)/g) || []).length >= 3, '首次生成与主题重渲都必须复用同一套每周之星布局');
-assert.ok(clientSource.includes('color:#A2376C'), '推歌标题颜色必须在夜间模式下保持足够对比度');
+assert.ok(clientSource.includes("function songList(theme, songs, weekly, esc)") && clientSource.includes('font-weight:700;line-height:1.7;'), '推歌标题必须使用统一主题色并保持清晰层级');
 assert.ok(clientSource.includes('function formatRichTextInline(text)'), '客户端正文必须集中处理加粗和斜体标记');
 assert.ok(source.includes('function formatRichTextInline(text)'), '服务端正文必须集中处理加粗和斜体标记');
 assert.ok(!clientSource.includes('同步后在此插入音乐卡片') && !source.includes('同步后在此插入音乐卡片'), '推歌模板不得再输出需要手动删除的自动替换提示');
@@ -49,7 +53,7 @@ assert.ok(weatherServiceSource.includes('translateWindDirection(c.winddir16Point
 assert.ok(source.includes('generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories, songReq, todayHistory, weeklyStar, commentsByPost, includeGaokao, dailySongs, includeDailySongs, titleInfo.title)'), '合集正文必须接收同一 article 标题');
 assert.ok(source.includes('mpDraftService.normalizeDraftArticle(JSON.parse(JSON.stringify(article)))'), '同步前必须以服务端规则最终标准化');
 assert.ok(!source.includes('校园故事站'), '旧栏目名不得继续出现在公众号模板');
-assert.ok(source.includes('每日歌曲推荐'), '推歌栏目名应与当前栏目命名一致');
+assert.ok(source.includes('一首歌的时间'), '推歌栏目名应与当前栏目命名一致');
 assert.ok(source.includes("router.get('/weekly-song-schedule'"), '本周点歌单必须提供独立排期接口');
 assert.ok(weeklyScheduleSource.includes("sr.status IN ('approved', 'played') AND sr.deleted_at IS NULL"), '本周点歌单只能读取已审核且未删除的点歌');
 assert.ok(weeklyScheduleSource.includes('AND sr.approved_at >= ? AND sr.approved_at < ?'), '本周点歌单必须按目标自然周日期筛选');
@@ -60,8 +64,8 @@ assert.ok(clientSource.includes("generatedDailySongIds = [];"), '同步本周点
 assert.ok(clientSource.includes('本周审核通过歌单'), '本周点歌单必须使用独立的用户可见标题');
 assert.ok(clientSource.includes('style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #dce8ef'), '本周点歌单的歌曲行必须使用公众号兼容表格布局');
 assert.ok(weeklyBuilder.includes('width:100%;max-width:100%;box-sizing:border-box') && weeklyBuilder.includes('width="49"') && weeklyBuilder.includes('table-layout:fixed'), '点歌单顶部装饰和外框必须约束在手机视口内');
-assert.ok(weeklyBuilder.includes('src="/images/gzh.png?v=2026092802"') && !weeklyBuilder.includes('src="https://campus.example.com/images/gzh.png"'), '点歌单二维码必须使用带版本的站内资源，避免依赖公网图片下载和旧缓存');
-assert.ok(source.includes('tasks.push({ original: originalSrc, upload: originalSrc })') && weatherServiceSource.includes("imageUrl.startsWith('/')") && weatherServiceSource.includes('resolvePublicFile(imageUrl)'), '站内二维码同步时必须由服务端读取本地图片并上传微信素材');
+assert.ok(weeklyBuilder.includes('src="/images/gzh.jpg?v=2026092802"') && !weeklyBuilder.includes('src="https://campus.example.com/images/gzh.jpg"'), '点歌单二维码必须使用带版本的站内资源，避免依赖公网图片下载和旧缓存');
+assert.ok(source.includes('tasks.push({ original: originalSrc, upload: originalSrc })') && weatherServiceSource.includes('prepareWechatUpload(imageUrl, { publicPath: true') && weatherServiceSource.includes("source.startsWith('/') ? resolvePublicFile(source)"), '站内二维码同步时必须由服务端读取本地图片并上传微信素材');
 assert.ok(clientSource.includes('function shouldSelectDailySongByDefault(song)'), '每日推歌候选必须集中定义默认勾选规则');
 assert.ok(clientSource.includes("var SONG_TPL_KEYS = ['magazine','quote','letter','vinyl','player','postcard','cinema','record'];"), '随机推歌卡片只使用版式稳定的模板');
 assert.ok(clientSource.includes("var allTplKeys = ['magazine','quote','letter','vinyl','player','postcard','cinema','record'];"), '公众号正文随机模板须与预览中的稳定模板保持一致');

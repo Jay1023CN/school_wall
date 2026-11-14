@@ -381,14 +381,16 @@
     select,
     textarea {
         padding: 13px 16px !important;
-        font-size: 0.95rem !important;
+        font-size: 16px !important;
         height: auto !important;
         min-height: 48px;
         border-radius: 12px !important;
-        border: 1.5px solid #f0e6ea !important;
-        background: #faf7f9 !important;
+        border: 1.5px solid var(--border-color) !important;
+        background: var(--bg-card) !important;
+        color: var(--text-primary) !important;
         transition: all 0.25s ease !important;
     }
+    :is(input, textarea)::placeholder { color:var(--text-secondary); opacity:1; }
     .search-bar {
         padding: 8px 14px !important;
         margin-bottom: 10px !important;
@@ -632,7 +634,7 @@
     }
 
     .form-group label {
-        font-size: 0.88rem !important;
+        font-size: 14px !important;
         font-weight: 600 !important;
         color: #444 !important;
         margin-bottom: 6px !important;
@@ -1308,70 +1310,12 @@ body.radio-page .hot-song-vote .vote-count {
         font-size: 0.79rem !important;
     }
 
-    body.radio-page .hot-songs-list {
-        gap: 8px;
-    }
-
     body.radio-page .hot-song-item {
         grid-template-columns: 30px minmax(0, 1fr) auto;
         gap: 8px;
         min-height: 62px;
         padding: 9px 9px 9px 8px;
         border-radius: 13px;
-    }
-
-    body.radio-page .hot-song-rank {
-        width: 30px;
-        height: 30px;
-        border-radius: 10px;
-        font-size: 0.8rem;
-    }
-
-    body.radio-page .hot-song-name {
-        margin-bottom: 4px;
-        font-size: 0.89rem;
-        line-height: 1.3;
-    }
-
-    body.radio-page .hot-song-artist {
-        display: block;
-        overflow: hidden;
-        margin-top: 2px;
-        font-size: 0.74rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    body.radio-page .hot-song-meta {
-        gap: 4px;
-        font-size: 0.69rem;
-    }
-
-    body.radio-page .hot-song-author,
-    body.radio-page .hot-song-recipient {
-        max-width: 45%;
-        padding: 2px 6px;
-    }
-
-    body.radio-page .hot-song-message {
-        margin-top: 4px;
-        font-size: 0.69rem;
-    }
-
-    body.radio-page .hot-song-vote .vote-btn {
-        min-width: 48px;
-        min-height: 36px;
-        gap: 3px;
-        padding: 5px 7px;
-        border-radius: 9px;
-    }
-
-    body.radio-page .hot-song-vote .vote-icon {
-        font-size: 0.86rem;
-    }
-
-    body.radio-page .hot-song-vote .vote-count {
-        font-size: 0.72rem;
     }
 
     .mobile-checkin-slot {
@@ -1440,21 +1384,6 @@ body.radio-page .hot-song-vote .vote-count {
 }
 
 @media (max-width: 360px) {
-    body.radio-page .hot-song-item {
-        grid-template-columns: 28px minmax(0, 1fr) auto;
-        gap: 7px;
-        padding-right: 7px;
-    }
-
-    body.radio-page .hot-song-rank {
-        width: 28px;
-        height: 28px;
-    }
-
-    body.radio-page .hot-song-vote .vote-btn {
-        min-width: 44px;
-        padding: 5px 6px;
-    }
 
     .mobile-checkin-slot #sideCheckin .side-card-body {
         min-width: 122px;
@@ -1834,7 +1763,7 @@ body.radio-page .hot-song-vote .vote-count {
         font-size: 1rem;
     }
     .comment-item .comment-text {
-        font-size: 0.9rem;
+        font-size: 16px;
     }
     .comment-sort-bar {
         flex-wrap: wrap;
@@ -1856,7 +1785,7 @@ body.radio-page .hot-song-vote .vote-count {
         height: 30px;
     }
     .comment-item .comment-text {
-        font-size: 0.85rem;
+        font-size: 16px;
     }
 }
 @media (max-width: 768px) {
@@ -1881,7 +1810,7 @@ body.radio-page .hot-song-vote .vote-count {
         margin-bottom: 10px;
     }
     .form-group .form-label {
-        font-size: 0.85rem;
+        font-size: 14px;
         margin-bottom: 4px;
     }
     .form-group .form-input,
@@ -2514,6 +2443,7 @@ body.radio-page .hot-song-vote .vote-count {
         padding-left: 24px;
     }
 }
+
 
 @media (min-width: 769px) and (max-width: 1200px) {
     .side-cards-container {
@@ -3150,7 +3080,7 @@ body.home-page .post-card .comment-preview-more {
     }
 
     body.post-detail-page .detail-content {
-        font-size: 0.96rem !important;
+        font-size: 16px !important;
         line-height: 1.7 !important;
         letter-spacing: 0.01em !important;
     }
@@ -3422,12 +3352,12 @@ body.home-page .nav-logo {
 }
 
 body.home-page .quick-card-text {
-  font-family: var(--font-rounded, var(--font-sans));
+  font-family: var(--font-sans);
   letter-spacing: 0.02em !important;
 }
 
 body.home-page .post-card .post-user-name {
-  font-family: var(--font-rounded, var(--font-sans));
+  font-family: var(--font-sans);
   font-weight: 600 !important;
   letter-spacing: 0.015em !important;
 }
@@ -3445,4 +3375,404 @@ body.home-page .filter-tag {
 
 body.home-page .sort-btn {
   letter-spacing: 0.02em !important;
+}
+
+/* ==========================================================================
+   校墙移动端专属深度适配与高品质微质感视觉美化
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* 1. 全局底部导航栏（Bottom Tab Bar）现代轻质感与全面屏手势区 */
+  .bottom-tab-bar {
+    display: flex !important;
+    height: auto !important;
+    min-height: 56px !important;
+    padding-top: 6px !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    border-top: 1px solid rgba(255, 107, 157, 0.16) !important;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.05) !important;
+    z-index: 1000 !important;
+  }
+
+  [data-theme="dark"] .bottom-tab-bar {
+    background: rgba(23, 27, 38, 0.92) !important;
+    border-top-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .bottom-tab-bar .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 0;
+    color: var(--text-light);
+    font-size: 0.72rem;
+    font-weight: 500;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottom-tab-bar .tab-item:active {
+    transform: scale(0.92);
+  }
+
+  .bottom-tab-bar .tab-item.active {
+    color: var(--primary) !important;
+    font-weight: 600;
+  }
+
+  /* 中间核心发帖 Squircle 悬浮大按钮 */
+  .bottom-tab-bar .tab-item-center {
+    position: relative;
+    top: -12px;
+    flex: 1.1;
+  }
+
+  .bottom-tab-bar .tab-item-center .tab-icon {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(135deg, #ff6b9d 0%, #a78bfa 100%) !important;
+    box-shadow: 0 6px 18px rgba(255, 107, 157, 0.38), 0 2px 6px rgba(167, 139, 250, 0.25) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #ffffff !important;
+    font-size: 1.4rem !important;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
+  }
+
+  .bottom-tab-bar .tab-item-center:active .tab-icon {
+    transform: scale(0.88);
+    box-shadow: 0 2px 8px rgba(255, 107, 157, 0.3) !important;
+  }
+
+  .bottom-tab-bar .tab-item-center .home-icon {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
+
+  /* 2. 首页首屏纵向空间紧凑压紧，迅速露帖 */
+  body.home-page .home-intro {
+    padding: 10px 14px !important;
+    min-height: 48px !important;
+    margin-bottom: 10px !important;
+  }
+
+  body.home-page .home-intro-text {
+    font-size: 0.88rem !important;
+  }
+
+  body.home-page .quick-card {
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  body.home-page .home-countdown-card,
+  body.home-page .home-hitokoto-card,
+  body.home-page .home-checkin-card {
+    padding: 12px 14px !important;
+    margin-bottom: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  body.home-page .feed-filter-bar {
+    padding: 4px 0 !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* 3. 发帖页（new-post.html）移动端专属单手操作 */
+  body.new-post-page .main-content {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.new-post-page .post-form-card {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  body.new-post-page .form-input,
+  body.new-post-page .form-textarea,
+  body.new-post-page .editor-surface {
+    font-size: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  body.new-post-page .category-tags {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-top: 6px !important;
+  }
+
+  body.new-post-page .category-tag {
+    flex: 0 0 calc(25% - 6px) !important;
+    text-align: center !important;
+    padding: 8px 4px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border-light) !important;
+    transition: all 0.2s ease !important;
+  }
+
+  body.new-post-page .category-tag.selected {
+    background: linear-gradient(135deg, rgba(255, 107, 157, 0.15) 0%, rgba(167, 139, 250, 0.15) 100%) !important;
+    color: var(--primary) !important;
+    border-color: rgba(255, 107, 157, 0.4) !important;
+    font-weight: 600 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(255, 107, 157, 0.15) !important;
+  }
+
+  body.new-post-page .image-upload-area {
+    padding: 20px 14px !important;
+    border-radius: 14px !important;
+    border-width: 1.5px !important;
+  }
+
+  body.new-post-page .image-preview-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    margin-top: 10px !important;
+  }
+
+  body.new-post-page .image-preview-item {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+  }
+
+  body.new-post-page .form-actions {
+    display: flex !important;
+    gap: 10px !important;
+    margin-top: 24px !important;
+  }
+
+  body.new-post-page .form-actions .btn-save-draft,
+  body.new-post-page .form-actions .btn-preview {
+    flex: 1 !important;
+    height: 46px !important;
+    border-radius: 12px !important;
+    font-size: 0.92rem !important;
+    font-weight: 600 !important;
+  }
+
+  body.new-post-page .form-actions .btn-publish {
+    flex: 1.6 !important;
+    height: 46px !important;
+    border-radius: 12px !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    background: linear-gradient(135deg, #ff6b9d 0%, #a78bfa 100%) !important;
+    box-shadow: 0 4px 14px rgba(255, 107, 157, 0.35) !important;
+  }
+
+  /* 4. 帖子详情页（post-detail.html）移动端优雅阅读与卡片防挤压 */
+  body.post-detail-page .main-content {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.post-detail-page .detail-back {
+    margin-bottom: 12px !important;
+  }
+
+  body.post-detail-page .detail-back .back-link,
+  body.post-detail-page .back-home-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 14px !important;
+    border-radius: 9999px !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-light) !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    color: var(--text-secondary) !important;
+    text-decoration: none !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+  }
+
+  body.post-detail-page .detail-card {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  body.post-detail-page .comment-section {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    margin-top: 14px !important;
+  }
+
+  body.post-detail-page .reply-item {
+    margin-left: 8px !important;
+    padding: 8px 10px !important;
+    background: var(--bg-secondary) !important;
+    border-radius: 10px !important;
+    border-left: 2px solid var(--primary) !important;
+    margin-top: 6px !important;
+  }
+
+  body.post-detail-page .comment-input {
+    font-size: 16px !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* 5. 点歌台（radio.html）移动端大触控与时段卡片 */
+  body.radio-page .main-content {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.radio-page .radio-form-card,
+  body.radio-page .radio-playlist-card {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  body.radio-page .form-input,
+  body.radio-page .form-textarea,
+  body.radio-page .form-select {
+    height: 44px !important;
+    font-size: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  body.radio-page .form-textarea {
+    height: auto !important;
+    min-height: 80px !important;
+  }
+
+  body.radio-page .btn-submit-song {
+    height: 46px !important;
+    border-radius: 12px !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    background: linear-gradient(135deg, #ff6b9d 0%, #a78bfa 100%) !important;
+    box-shadow: 0 4px 14px rgba(255, 107, 157, 0.35) !important;
+  }
+
+  /* 6. 个人中心（profile.html）现代移动社交卡片重塑 */
+  body.profile-page .main-content {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.profile-page .profile-card {
+    padding: 24px 16px 20px !important;
+    border-radius: 20px !important;
+  }
+
+  body.profile-page .profile-avatar {
+    width: 76px !important;
+    height: 76px !important;
+    border-radius: 50% !important;
+    border: 3px solid rgba(255, 107, 157, 0.25) !important;
+    box-shadow: 0 4px 16px rgba(255, 107, 157, 0.2) !important;
+  }
+
+  body.profile-page .profile-nickname {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    margin-top: 8px !important;
+  }
+
+  body.profile-page .profile-stats {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 6px !important;
+    padding: 12px 6px !important;
+    background: var(--bg-secondary) !important;
+    border-radius: 14px !important;
+    margin: 14px 0 !important;
+  }
+
+  body.profile-page .profile-stat-number {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  body.profile-page .profile-stat-label {
+    font-size: 0.72rem !important;
+    color: var(--text-light) !important;
+    margin-top: 2px !important;
+  }
+
+  body.profile-page .profile-menu-item {
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    margin-top: 10px !important;
+    font-size: 0.95rem !important;
+    font-weight: 500 !important;
+    transition: transform 0.18s ease, background 0.18s ease !important;
+  }
+
+  body.profile-page .profile-menu-item:active {
+    transform: scale(0.98);
+  }
+}
+
+/* 首页首屏：保留完整公告和歌单交互，收紧入口而不压缩帖子正文。 */
+body.home-page .post-card .post-title { font-size:18px !important; font-weight:600 !important; line-height:1.45 !important; }
+body.home-page .post-card .post-content { font-size:16px !important; font-weight:400 !important; line-height:1.65 !important; }
+body.home-page .post-card .post-author-name { font-size:14px !important; font-weight:600 !important; }
+body.home-page .post-card .post-time { font-size:13px !important; line-height:1.5 !important; }
+@media (max-width:768px) {
+  body.home-page .home-notices { padding:12px 14px !important; gap:4px !important; margin-bottom:12px !important; border-radius:16px !important; box-shadow:none !important; }
+  body.home-page .home-notices-heading { font-size:14px !important; line-height:24px !important; font-weight:600 !important; gap:8px !important; }
+  body.home-page .home-notices-icon { width:24px !important; height:24px !important; border-radius:0 !important; background:none !important; color:#d55083 !important; box-shadow:none !important; }
+  body.home-page .home-notice-title { font-size:14px !important; font-weight:600 !important; line-height:22px !important; }
+  body.home-page .home-notice summary { padding:6px 10px !important; }
+  body.home-page .home-notice:not([open]) .home-notice-preview { display:none !important; }
+  body.home-page #homePlaylistSection { display:flex !important; align-items:center !important; gap:12px !important; padding:10px 14px !important; margin-bottom:12px !important; box-shadow:none !important; border-radius:16px !important; }
+  body.home-page #homePlaylistSection .playlist-header { flex:0 0 auto !important; gap:6px !important; margin:0 !important; padding:0 !important; border:0 !important; }
+  body.home-page #homePlaylistSection .playlist-title { font-size:13px !important; font-weight:600 !important; line-height:22px !important; }
+  body.home-page #homePlaylistSection .playlist-icon { font-size:16px !important; }
+  body.home-page #homePlaylistSection .playlist-content { flex:1 !important; min-width:0 !important; min-height:0 !important; gap:0 !important; }
+  body.home-page #homePlaylistSection .playlist-item { display:flex !important; flex-direction:row !important; align-items:center !important; gap:8px !important; min-height:40px !important; padding:0 !important; margin:0 !important; border:0 !important; background:none !important; box-shadow:none !important; }
+  body.home-page #homePlaylistSection .playlist-item::before, body.home-page #homePlaylistSection .playlist-item::after,
+  body.home-page #homePlaylistSection .song-index, body.home-page #homePlaylistSection .song-meta,
+  body.home-page #homePlaylistSection .song-status { display:none !important; }
+  body.home-page #homePlaylistSection .song-name { font-size:14px !important; font-weight:600 !important; line-height:22px !important; }
+  body.home-page .quick-cards { margin-bottom:12px !important; gap:8px !important; }
+  body.home-page .quick-cards .quick-card-song, body.home-page .quick-cards .quick-card-post { display:none !important; }
+  body.home-page .quick-cards .quick-card-gaokao, body.home-page .quick-cards .quick-card-hitokoto { display:grid !important; grid-template-columns:24px minmax(0,1fr) !important; grid-template-rows:auto auto !important; gap:1px 8px !important; min-height:68px !important; padding:10px 12px !important; border-radius:14px !important; background:var(--bg-card) !important; border:1px solid var(--border-light) !important; box-shadow:none !important; }
+  body.home-page .quick-cards .quick-card-icon { grid-row:1/3 !important; font-size:21px !important; margin:0 !important; }
+  body.home-page .quick-cards .quick-card-text { font-size:13px !important; font-weight:600 !important; line-height:20px !important; text-align:left !important; }
+  body.home-page .quick-cards .quick-card-countdown, body.home-page .quick-cards .quick-card-hitokoto-text { min-width:0 !important; margin:0 !important; font-size:13px !important; font-weight:400 !important; line-height:20px !important; text-align:left !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+  body.home-page .filter-btn { font-size:14px !important; font-weight:400 !important; }
+  body.home-page .post-card { border-radius:16px !important; box-shadow:none !important; }
+  body.post-detail-page .comment-section { padding:14px !important; }
+  body.post-detail-page .comment-sort-bar { margin-bottom:8px; padding:0; }
+  body.post-detail-page :is(.comment-like-btn,.comment-action-btn,.comment-delete-btn,.toggle-replies-btn,.sort-btn) { min-height:44px; font-size:13px; }
+}
+[data-theme="dark"] body.feedback-screen .form-label { color:var(--text-primary) !important; }
+.agreement-checkbox input:focus-visible + .checkmark { outline:3px solid var(--primary); outline-offset:3px; }
+@media (min-width:769px) and (max-width:1024px) {
+  body.home-page .quick-card { flex-direction:column !important; gap:6px !important; padding:12px 8px !important; }
+  body.home-page .quick-card-countdown, body.home-page .quick-card-hitokoto-text { width:100%; min-width:0; text-align:center; }
 }

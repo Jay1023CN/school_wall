@@ -106,7 +106,7 @@ async function sendSongPlayedNotify(openid, songName, artist) {
 
 function generateQRCode() {
   console.warn('[WeChat] 订阅号不支持带参数二维码，使用固定公众号二维码');
-  return '/images/gzh.png';
+  return '/images/gzh.jpg';
 }
 
 function downloadImageMedia(mediaId) {

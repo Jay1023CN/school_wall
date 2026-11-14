@@ -2,6 +2,16 @@
 window.registerEmailVerificationEnabled = false;
 var registerEmailCountdownTimer = null;
 
+function getSafeLoginRedirect() {
+  var value = new URLSearchParams(window.location.search).get('redirect') || '/';
+  if (value.charAt(0) !== '/' || value.indexOf('//') === 0 || value.indexOf('\\') !== -1) return '/';
+  try {
+    var target = new URL(value, window.location.origin);
+    if (target.origin !== window.location.origin || /^\/(login|register)(\.html)?\/?$/.test(target.pathname)) return '/';
+    return target.pathname + target.search + target.hash;
+  } catch (_) { return '/'; }
+}
+
 async function loadRegisterOptions() {
   var group = document.getElementById('emailVerifyGroup');
   if (!group) return;
@@ -143,12 +153,10 @@ document.addEventListener('DOMContentLoaded', function() {
           saveAuth(data.data.token, data.data.user, remember);
           showToast('登录成功');
           var staffRoles = ['reviewer', 'radio_admin', 'admin', 'super_admin'];
-          if (staffRoles.indexOf(data.data.user.role) !== -1) {
+          if (staffRoles.indexOf(data.data.user.role) !== -1 && !new URLSearchParams(window.location.search).has('redirect')) {
             window.location.href = '/admin';
           } else {
-            var urlParams = new URLSearchParams(window.location.search);
-            var redirect = urlParams.get('redirect') || '/';
-            window.location.href = redirect;
+            window.location.href = getSafeLoginRedirect();
           }
         } else {
           if (data.needCaptcha) {
@@ -315,8 +323,8 @@ window.showBanNotice = function(reason) {
       '</div>',
       '<p style="font-size:0.85rem;color:var(--text-secondary,#666);margin:0 0 20px;line-height:1.6;">如有疑问，请联系管理员申诉</p>',
       '<div style="background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:inline-flex;align-items:center;gap:8px;">',
-        '<span style="color:white;font-size:0.85rem;">📧 support@campus.example.com</span>',
-        '<button onclick="navigator.clipboard.writeText(\'support@campus.example.com\');this.textContent=\'✓已复制\';setTimeout(function(){this.textContent=\'📋复制\'},2000)" style="background:rgba(255,255,255,0.2);border:none;color:white;border-radius:8px;padding:4px 10px;font-size:0.8rem;cursor:pointer;">📋复制</button>',
+        '<span style="color:white;font-size:0.85rem;">📧 admin@example.com</span>',
+        '<button onclick="navigator.clipboard.writeText(\'admin@example.com\');this.textContent=\'✓已复制\';setTimeout(function(){this.textContent=\'📋复制\'},2000)" style="background:rgba(255,255,255,0.2);border:none;color:white;border-radius:8px;padding:4px 10px;font-size:0.8rem;cursor:pointer;">📋复制</button>',
       '</div>',
       '<button onclick="document.getElementById(\'ban-notice-overlay\').remove()" style="background:var(--bg-section,#f1f5f9);border:1px solid var(--border-color,#e2e8f0);border-radius:10px;padding:10px 24px;color:var(--text-secondary,#666);font-size:0.9rem;cursor:pointer;width:100%;">我知道了</button>',
     '</div>',

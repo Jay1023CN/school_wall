@@ -1,0 +1,63 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const sharp = require('sharp');
+const { optimizeImageBuffer, optimizeUploadedImage, prepareWechatImage } = require('../services/image-optimization');
+
+(async () => {
+  const png = await sharp({ create: { width: 512, height: 512, channels: 4, background: { r: 50, g: 70, b: 90, alpha: 0.5 } } }).png({ compressionLevel: 0 }).toBuffer();
+  const optimized = await optimizeImageBuffer(png);
+  assert(optimized && optimized.length < png.length);
+  const info = await sharp(optimized).metadata();
+  assert.equal(info.format, 'webp');
+  assert.equal(info.hasAlpha, true);
+  const jpeg = await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#258064' } }).jpeg({ quality: 100 }).toBuffer();
+  const jpegResult = await optimizeImageBuffer(jpeg);
+  assert(jpegResult && jpegResult.length < jpeg.length);
+  assert.equal((await sharp(jpegResult).metadata()).format, 'webp');
+  const gif = await sharp({ create: { width: 10, height: 10, channels: 3, background: '#fff' } }).gif().toBuffer();
+  assert.equal(await optimizeImageBuffer(gif), null);
+  const animatedHeader = Buffer.from('000000086163544c000000020000000000000000', 'hex');
+  const apng = Buffer.concat([png.subarray(0, 33), animatedHeader, png.subarray(33)]);
+  assert.equal(await optimizeImageBuffer(apng), null);
+  const wechat = await prepareWechatImage(optimized, '/uploads/posts/post_test.webp?t=1');
+  assert.equal(wechat.ext, '.png');
+  assert.equal(wechat.contentType, 'image/png');
+  assert.equal((await sharp(wechat.buffer).metadata()).format, 'png');
+  assert.equal(await optimizeImageBuffer(optimized), null);
+  const frames = Buffer.alloc(2 * 4 * 4, 255);
+  for (let i = 16; i < frames.length; i += 4) { frames[i] = 0; frames[i + 1] = 0; }
+  const animatedWebp = await sharp(frames, { raw: { width: 2, height: 4, channels: 4, pageHeight: 2 } }).webp({ delay: [100, 100], loop: 0 }).toBuffer();
+  assert.equal(await optimizeImageBuffer(animatedWebp), null);
+  const wechatAnimation = await prepareWechatImage(animatedWebp, '/uploads/posts/animated.webp');
+  assert.equal(wechatAnimation.contentType, 'image/gif');
+  const gifMetadata = await sharp(wechatAnimation.buffer, { animated: true }).metadata();
+  assert.equal(gifMetadata.format, 'gif');
+  assert.equal(gifMetadata.pages, 2);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wall-image-test-'));
+  try {
+    const source = path.join(directory, 'post_test.png');
+    fs.writeFileSync(source, png);
+    const file = { path: source, filename: 'post_test.png', mimetype: 'image/png', size: png.length };
+    assert.equal(await optimizeUploadedImage(file), true);
+    assert.equal(file.filename, 'post_test.webp');
+    assert.equal(fs.existsSync(source), false);
+    assert.equal((await sharp(fs.readFileSync(file.path)).metadata()).format, 'webp');
+    const gifPath = path.join(directory, 'post_test.gif');
+    fs.writeFileSync(gifPath, gif);
+    const animation = { path: gifPath, filename: 'post_test.gif' };
+    assert.equal(await optimizeUploadedImage(animation), false);
+    assert.deepEqual(fs.readFileSync(gifPath), gif);
+    const collisionSource = path.join(directory, 'post_collision.png');
+    const collisionTarget = path.join(directory, 'post_collision.webp');
+    fs.writeFileSync(collisionSource, png);
+    fs.writeFileSync(collisionTarget, Buffer.from('existing'));
+    const collision = { path: collisionSource, filename: 'post_collision.png' };
+    assert.equal(await optimizeUploadedImage(collision), false);
+    assert.deepEqual(fs.readFileSync(collisionSource), png);
+    assert.equal(fs.readFileSync(collisionTarget, 'utf8'), 'existing');
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+  console.log('[image-optimization] 通过：透明图、保留 GIF、WebP 转公众号 PNG');
+})().catch(error => { console.error(error); process.exitCode = 1; });

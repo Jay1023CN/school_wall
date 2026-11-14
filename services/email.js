@@ -162,7 +162,14 @@ async function refreshTransporter() {
 
 async function getTransporterEntry() {
   if (transporterRefreshPromise) return transporterRefreshPromise;
-  transporterRefreshPromise = refreshTransporter().finally(function() {
+  if (Date.now() - transporterRefreshAt < TRANSPORTER_REFRESH_INTERVAL_MS) {
+    return transporterCache && !transporterCache.closed ? transporterCache : null;
+  }
+  const generation = transporterRefreshGeneration;
+  transporterRefreshPromise = refreshTransporter().then(function(entry) {
+    if (generation === transporterRefreshGeneration) transporterRefreshAt = Date.now();
+    return entry;
+  }).finally(function() {
     transporterRefreshPromise = null;
   });
   return transporterRefreshPromise;
@@ -530,7 +537,7 @@ ${contentCard(`<div style="text-align:center;font-size:18px;font-weight:600;colo
 <p style="font-size:15px;color:#4A3F5C;margin:0 0 6px;">😢 很抱歉，您的帖子未通过审核</p>
 ${contentCard(`
       <div style="text-align:center;font-size:16px;color:#EF4444;margin-bottom:8px;">💔 《${p.postTitle}》</div>
-      ${p.reason ? '<div style="text-align:center;font-size:13px;color:#991B1B;background:#FEE2E2;padding:8px 12px;border-radius:10px;">原因：' + p.reason + '</div>' : ''}
+      ${p.reason ? '<div style="text-align:center;font-size:13px;color:#991B1B;background:#FEE2E2;padding:8px 12px;border-radius:10px;">原因：' + escapeHtml(p.reason) + '</div>' : ''}
     `)}
 <p style="font-size:14px;color:#B8A9D4;margin:0;">💡 可以修改内容后重新提交哦~</p>`;
     }
@@ -713,7 +720,7 @@ async function notifyFollowPost(followerEmail, followerNickname, posterNickname,
   }, { skipPreferenceCheck: preferenceChecked });
 }
 
-async function notifyAdminNewPostPending(postId, postTitle, posterNickname, postContent) {
+async function notifyAdminsNewPost(postId, postTitle, posterNickname, postContent) {
   try {
     const { pool } = require('../config/database');
     const [admins] = await pool.execute(
@@ -721,39 +728,45 @@ async function notifyAdminNewPostPending(postId, postTitle, posterNickname, post
     );
     if (admins.length === 0) return;
 
-    const siteUrl = process.env.SITE_URL || 'https://campus.example.com';
+    const siteUrl = (process.env.SITE_URL || 'https://campus.example.com').replace(/\/$/, '');
     const adminUrl = siteUrl + '/admin';
     const contentPreview = (postContent || '').substring(0, 100);
 
     const body = `
       <p style="font-size:15px;color:#4A3F5C;margin:0 0 12px;line-height:1.7;">亲爱的管理员：</p>
-      <p style="font-size:15px;color:#4A3F5C;margin:0 0 6px;">📝 有一位同学发布了新帖子，等待审核</p>
+      <p style="font-size:15px;color:#4A3F5C;margin:0 0 6px;">📝 有同学发布了新帖子</p>
       ${contentCard(`
         <div style="margin-bottom:8px;">
           <span style="font-size:12px;color:#B8A9D4;">发帖人：</span>
-          <span style="font-size:14px;color:#4A3F5C;font-weight:600;">${posterNickname}</span>
+          <span style="font-size:14px;color:#4A3F5C;font-weight:600;">${escapeHtml(posterNickname || '同学')}</span>
         </div>
         <div style="margin-bottom:4px;">
           <span style="font-size:12px;color:#B8A9D4;">帖子标题：</span>
-          <span style="font-size:14px;color:#4A3F5C;font-weight:600;">${postTitle || '(无标题)'}</span>
+          <span style="font-size:14px;color:#4A3F5C;font-weight:600;">${escapeHtml(postTitle || '(无标题)')}</span>
         </div>
         <div style="margin-top:8px;padding:10px;background:#FEF9F0;border-radius:10px;font-size:13px;color:#6B7280;line-height:1.6;">
           ${escapeHtml(contentPreview)}${(postContent || '').length > 100 ? '...' : ''}
         </div>
         <div style="text-align:center;margin-top:12px;">
-          <a href="${adminUrl}" style="display:inline-block;padding:8px 20px;background:linear-gradient(135deg,#FF6B9D,#A78BFA);color:#fff;text-decoration:none;border-radius:16px;font-size:13px;font-weight:600;">📋 前往审核 →</a>
+          <a href="${adminUrl}" style="display:inline-block;padding:8px 20px;background:linear-gradient(135deg,#FF6B9D,#A78BFA);color:#fff;text-decoration:none;border-radius:16px;font-size:13px;font-weight:600;">📋 前往后台查看 →</a>
         </div>
       `)}
-      <p style="font-size:14px;color:#B8A9D4;margin:0;">💡 请及时登录管理后台审核该帖子</p>`;
+      <p style="font-size:14px;color:#B8A9D4;margin:0;">💡 登录管理后台即可查看新帖子</p>`;
 
+    const sentEmails = new Set();
     for (const admin of admins) {
+      const emailAddress = String(admin.email || '').trim();
+      if (!emailAddress || sentEmails.has(emailAddress.toLowerCase())) continue;
+      sentEmails.add(emailAddress.toLowerCase());
       const adminName = admin.nickname || admin.username || '管理员';
-      await sendEmail(admin.email, '📝 新帖子待审核 · 校园墙', kawaiiLayout('新帖子待审核', body), 'admin_pending_post', adminName);
+      await sendEmail(emailAddress, '📝 有新帖子 · 校园墙', kawaiiLayout('有新帖子', body), 'admin_new_post', adminName);
     }
   } catch (err) {
-    console.error('[Email] 通知管理员审核失败:', err.message);
+    console.error('[Email] 通知管理员新帖子失败:', err.message);
   }
 }
+
+const notifyAdminNewPostPending = notifyAdminsNewPost;
 
 async function notifyRadioAdminsNewSongPending(song) {
   try {
@@ -787,6 +800,6 @@ module.exports = {
   sendEmail, kawaiiLayout, sendRegistrationCodeEmail,
   notifyNewComment, notifyNewLike, notifyMention, notifyNewFollower,
   notifyPostApproved, notifyPostRejected, notifySongApproved, notifySongRejected,
-  notifySongPlayed, notifyFeedbackReply, buildAdminFeedbackEmail, notifyAdminsNewFeedback, notifyFollowPost, notifyAdminNewPostPending,
+  notifySongPlayed, notifyFeedbackReply, buildAdminFeedbackEmail, notifyAdminsNewFeedback, notifyFollowPost, notifyAdminsNewPost, notifyAdminNewPostPending,
   notifyRadioAdminsNewSongPending, invalidateEmailTransporterCache
 };

@@ -112,6 +112,32 @@ router.get('/stats', requirePermission('stats:view'), async (req, res) => {
   }
 });
 
+// 按数据库日期分组，只返回最近七日聚合数量，不返回用户或帖子明细。
+router.get('/stats/trends', requirePermission('stats:view'), async (req, res) => {
+  try {
+    const definitions = [
+      ['users', 'users', 'created_at', '1 = 1'],
+      ['posts', 'posts', 'created_at', 'is_deleted = 0'],
+      ['songs', 'song_requests', 'created_at', 'deleted_at IS NULL AND status = "pending"'],
+      ['views', 'post_views', 'viewed_at', '1 = 1']
+    ];
+    const data = {};
+    // 固定表名和条件，不接受客户端传入 SQL 标识符。
+    for (const [key, table, date, condition] of definitions) {
+      const [rows] = await pool.execute(`SELECT DATEDIFF(CURDATE(), ${date}) AS day_offset, COUNT(*) AS total FROM ${table} WHERE ${condition} AND ${date} >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND ${date} < DATE_ADD(CURDATE(), INTERVAL 1 DAY) GROUP BY day_offset`);
+      const values = Array(7).fill(0);
+      for (const row of rows) {
+        const offset = Number(row.day_offset);
+        if (Number.isInteger(offset) && offset >= 0 && offset < 7) values[6 - offset] = Number(row.total) || 0;
+      }
+      data[key] = values;
+    }
+    res.json({ code: 200, data });
+  } catch (err) {
+    res.status(503).json({ code: 503, message: '趋势数据暂时无法加载' });
+  }
+});
+
 router.post('/lookup-ip', async (req, res) => {
   try {
     const { ip } = req.body;

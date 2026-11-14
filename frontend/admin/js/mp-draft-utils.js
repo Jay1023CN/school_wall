@@ -56,6 +56,24 @@
             '</div>';
     }
 
+    function formatSongIntro(raw) {
+        if (!raw) return '';
+        var formatted = escapeHtml(raw);
+        formatted = formatted.replace(/\n+/g, '|||BR|||');
+        formatted = formatted.replace(/。/g, '。|||BR|||');
+        formatted = formatted.replace(/？/g, '？|||BR|||');
+        formatted = formatted.replace(/！/g, '！|||BR|||');
+        formatted = formatted.replace(/；/g, '；<br>');
+        formatted = formatted.replace(/(\|\|\|BR\|\|\|){2,}/g, '|||BR|||');
+        formatted = formatted.replace(/^\|\|\|BR\|\|\|/, '').replace(/\|\|\|BR\|\|\|$/, '');
+        return formatted.replace(/\|\|\|BR\|\|\|/g, '<br><br>');
+    }
+
+    function countNonWhitespaceText(value) {
+        if (!value) return 0;
+        return String(value).replace(/\s/g, '').length;
+    }
+
     function formatTime(unixTs) {
         if (!unixTs) return '未知';
         var d = new Date(unixTs * 1000);
@@ -72,5 +90,7 @@
     window.getPreviewVideoUrl = getPreviewVideoUrl;
     window.getPreviewPosterUrl = getPreviewPosterUrl;
     window.buildPreviewVideoHtml = buildPreviewVideoHtml;
+    window.formatSongIntro = formatSongIntro;
+    window.countNonWhitespaceText = countNonWhitespaceText;
     window.formatTime = formatTime;
 }(window));

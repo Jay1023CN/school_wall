@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function() {
 
   if (!isLoggedIn()) {
-    window.location.href = '/login';
+    window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
     return;
   }
 
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function updatePostCharCount(value, length) {
     if (!charCount) return;
     charCount.textContent = String(length == null ? value.length : length);
-    charCount.parentElement.classList.toggle('warning', value.length > 1800);
+    charCount.parentElement.classList.toggle('warning', value.length > 4500);
   }
 
   postEditor = window.CampusWallPostEditor && window.CampusWallPostEditor.create({
@@ -55,13 +55,25 @@ document.addEventListener('DOMContentLoaded', function() {
     onChange: updatePostCharCount
   });
 
+  // contenteditable ignores maxlength; trim any keystroke that would exceed the
+  // same 5000-character limit used by serialization and server-side validation.
+  if (editorSurface && postEditor) {
+    editorSurface.addEventListener('input', function() {
+      var visibleText = editorSurface.textContent || '';
+      if (visibleText.length > 5000) postEditor.setValue(postEditor.getValue());
+    });
+  }
+
   window.showEmojiPicker = function() { if (postEditor) postEditor.showPicker(); };
   window.insertEmoji = function(emoji) { if (postEditor) postEditor.insertEmoji(emoji); };
   window.insertFormat = function(type) { if (postEditor) postEditor.format(type); };
 
-  var DRAFT_KEY = 'post_draft';
+  var draftUser = getCurrentUser() || {};
+  var DRAFT_KEY = 'post_draft:' + String(draftUser.id || draftUser.username);
+  var postWasPublished = false;
 
-  window.saveDraft = function() {
+  window.saveDraft = function(silent) {
+    if (postWasPublished) return;
     var title = document.getElementById('postTitle').value.trim();
     var content = postEditor ? postEditor.getValue().trim() : (contentArea ? contentArea.value.trim() : '');
     var selectedCategory = document.querySelector('.category-tag.selected');
@@ -70,7 +82,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var isAnonymous = anonymousToggle ? anonymousToggle.checked : false;
 
     if (!title && !content) {
-      showToast('内容为空，无需保存', 'warning');
+      if (silent) { try { localStorage.removeItem(DRAFT_KEY); } catch (_) {} }
+      else showToast('内容为空，无需保存', 'warning');
       return;
     }
 
@@ -99,9 +112,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      showToast('草稿已保存', 'success');
+      if (!silent) showToast('草稿已保存', 'success');
     } catch (e) {
-      showToast('草稿保存失败', 'error');
+      if (!silent) showToast('草稿保存失败', 'error');
     }
   };
 
@@ -111,6 +124,10 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!saved) return;
 
       var draft = JSON.parse(saved);
+      if (Date.now() - Number(draft.savedAt || 0) > 24 * 60 * 60 * 1000) {
+        localStorage.removeItem(DRAFT_KEY);
+        return;
+      }
       var titleInput = document.getElementById('postTitle');
       if (titleInput && draft.title) titleInput.value = draft.title;
       if (contentArea && draft.content) {
@@ -121,12 +138,14 @@ document.addEventListener('DOMContentLoaded', function() {
       if (draft.category) {
         var catTag = document.querySelector('.category-tag[data-value="' + draft.category + '"]');
         if (catTag) {
-          document.querySelectorAll('.category-tag').forEach(function(t) { t.classList.remove('selected'); });
+          document.querySelectorAll('.category-tag').forEach(function(t) { t.classList.remove('selected'); t.setAttribute('aria-pressed', 'false'); });
           catTag.classList.add('selected');
+          catTag.setAttribute('aria-pressed', 'true');
           var pollGroup = document.getElementById('pollGroup');
           if (pollGroup) pollGroup.style.display = draft.category === 'poll' ? 'block' : 'none';
           var contactGroup = document.getElementById('contactGroup');
           if (contactGroup) contactGroup.style.display = draft.category === 'lost_found' ? 'block' : 'none';
+          updateResolutionPostHint();
         }
       }
       if (draft.isAnonymous && anonymousToggle && anonymousAllowed !== false) {
@@ -166,8 +185,33 @@ document.addEventListener('DOMContentLoaded', function() {
   };
 
   setTimeout(loadDraft, 500);
+  var saveDraftTimer;
+  postForm.addEventListener('input', function() {
+    clearTimeout(saveDraftTimer);
+    saveDraftTimer = setTimeout(function() { window.saveDraft(true); }, 400);
+  });
+  postForm.addEventListener('submit', function() { window.saveDraft(true); }, true);
+  window.addEventListener('pagehide', function() { window.saveDraft(true); });
+  // 旧版本未区分账号；保留草稿，由当前用户主动选择迁移。
+  try {
+    if (localStorage.getItem('post_draft') && !localStorage.getItem(DRAFT_KEY)) {
+      var recovery = document.createElement('p');
+      recovery.className = 'post-draft-recovery';
+      recovery.appendChild(document.createTextNode('发现一份旧版草稿。'));
+      var restore = document.createElement('button');
+      restore.type = 'button'; restore.className = 'btn btn-ghost'; restore.textContent = '恢复草稿';
+      restore.addEventListener('click', function() {
+        localStorage.setItem(DRAFT_KEY, localStorage.getItem('post_draft'));
+        localStorage.removeItem('post_draft'); loadDraft(); recovery.remove();
+      });
+      recovery.appendChild(restore);
+      document.querySelector('.post-form-header').appendChild(recovery);
+    }
+  } catch (_) {}
 
   window.clearDraft = function() {
+    postWasPublished = true;
+    clearTimeout(saveDraftTimer);
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch (e) {}
@@ -553,6 +597,8 @@ document.addEventListener('DOMContentLoaded', function() {
   };
 
   function compressImage(file) {
+    // Preserve animations and transparency; the server optimizes the stored copy.
+    if (file.type !== 'image/jpeg') return Promise.resolve(file);
     return new Promise(function(resolve, reject) {
       if (file.type === 'image/gif') {
         resolve(file);
@@ -762,6 +808,17 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 window.addPollOption = addPollOption;
 
+  function updateResolutionPostHint() {
+    var hint = document.getElementById('resolutionPostHint');
+    var selected = document.querySelector('.category-tag.selected');
+    if (!hint) return;
+    var category = selected ? selected.getAttribute('data-value') : '';
+    hint.hidden = category !== 'lost_found' && category !== 'help';
+    hint.textContent = category === 'lost_found'
+      ? '写清时间、地点和物品特征；捡到的物品可以说明保管地点。找回或归还后，记得回来标记结果。'
+      : '说清遇到了什么问题、希望得到什么帮助。解决后，可以回来报个平安。';
+  }
+  updateResolutionPostHint();
   var categoryContainer = document.querySelector('.category-tags');
   if (categoryContainer) {
     categoryContainer.addEventListener('click', function(e) {
@@ -771,8 +828,11 @@ window.addPollOption = addPollOption;
       var allTags = categoryContainer.querySelectorAll('.category-tag');
       for (var i = 0; i < allTags.length; i++) {
         allTags[i].classList.remove('selected');
+        allTags[i].setAttribute('aria-pressed', 'false');
       }
       tag.classList.add('selected');
+      tag.setAttribute('aria-pressed', 'true');
+      updateResolutionPostHint();
 
       var contactGroup = document.getElementById('contactGroup');
       if (contactGroup) {

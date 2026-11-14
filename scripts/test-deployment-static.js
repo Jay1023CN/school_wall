@@ -15,9 +15,9 @@ function includes(source, fragment, message) {
   assert(source.includes(fragment), message);
 }
 
-includes(route, "req.headers['x-gitee-token']", 'webhook 必须读取 Git token 请求头');
+includes(route, "req.headers['x-gitee-token']", 'webhook 必须读取 Gitee token 请求头');
 includes(route, "router.get('/deploy-status'", '部署必须提供可查询的状态接口');
-includes(route, "req.body && typeof req.body.ref === 'string'", 'webhook 应读取 Git 发布分支');
+includes(route, "req.body && typeof req.body.ref === 'string'", 'webhook 应读取 Gitee 发布分支');
 includes(route, '非发布分支，已跳过部署', '非发布分支不得触发部署');
 includes(route, 'crypto.timingSafeEqual', 'webhook token 比较必须使用 timingSafeEqual');
 includes(route, "spawn(process.env.DEPLOY_BASH || 'bash'", 'webhook 必须使用 spawn 启动部署脚本');
@@ -33,7 +33,7 @@ includes(script, 'set -Eeuo pipefail', '部署脚本必须在未处理错误时�
 includes(script, 'umask 022', '部署脚本不能把代码和依赖创建成服务用户不可读');
 includes(script, '/www/server/nodejs/*/bin/node', '部署脚本必须兼容宝塔面板的 Node.js 路径');
 includes(script, 'ensure_tool npm "$NPM"', '部署脚本必须在安装依赖前确认 npm 可用');
-assert.strictEqual(manifest.engines.node, '>=20.0.0', 'Node.js 运行版本要求必须写入 package.json');
+assert.strictEqual(manifest.engines.node, '>=20.9.0', 'Node.js 运行版本要求必须覆盖图片处理依赖');
 includes(script, 'process.versions.node.split(".")[0]) >= 20', '部署必须在切换服务前拒绝不兼容的 Node.js 版本');
 includes(script, '"$NPM" ci --omit=dev || return 1', '存在根锁文件时必须严格使用 npm ci 并在失败时终止部署');
 includes(script, '"$NPM" ci || return 1', '存在前端锁文件时必须严格使用 npm ci 并在失败时终止部署');
@@ -50,7 +50,7 @@ includes(script, 'DEPLOY_FRONTEND_PARENT', '静态目录必须有独立的受信
 includes(script, 'expected_dir="$parent_dir/frontend"', '静态目标必须精确等于受信任父目录下的 frontend');
 includes(script, 'target_real', '静态目标存在时必须校验真实路径，拒绝外部 symlink');
 assert(!script.includes('case "$DEPLOY_FRONTEND_DIR" in\n    */frontend)'), '不得仅凭 frontend 后缀授权删除');
-includes(script, '+refs/heads/$DEPLOY_BRANCH:$DEPLOY_REMOTE_REF', '部署脚本必须允许 Git 历史清理后的远端引用强制更新');
+includes(script, '+refs/heads/$DEPLOY_BRANCH:$DEPLOY_REMOTE_REF', '部署脚本必须允许 Gitee 历史清理后的远端引用强制更新');
 includes(script, 'git reset --hard "$TARGET_REV"', '部署脚本必须切换到拉取到的目标提交');
 includes(script, 'DEPLOY_REEXEC_AFTER_UPDATE', '切换提交后必须重新加载新版本部署脚本');
 includes(script, 'DEPLOY_PREVIOUS_REV', '重新加载部署脚本时必须保留原提交用于回滚');
@@ -66,16 +66,17 @@ includes(script, 'DEPLOY_STATUS_FILE', '部署必须写入状态文件');
 includes(script, 'write_status "$DEPLOY_STATE" "$TARGET_REV" "0"', '部署成功必须记录目标提交');
 assert(!/https?:\/\/[^/\s@]+:[^/\s@]+@/.test(script), '脚本不得内置带凭据的远端 URL');
 
-includes(server, 'function setAdminHtmlCacheHeaders(res)', '后台静态入口应允许短缓存');
-includes(server, "res.setHeader('Surrogate-Control', 'public, max-age=300, stale-while-revalidate=86400')", '后台静态入口和资源应同时声明 CDN 短缓存');
+includes(server, 'function setAdminHtmlCacheHeaders(res)', '后台静态入口应单独设置缓存策略');
+includes(server, "res.setHeader('Surrogate-Control', 'no-cache')", '后台入口 HTML 必须禁止 CDN 长时间缓存');
 includes(server, "if (/[\\\\/]admin[\\\\/]index\\.html$/i.test(filePath))", '后台入口 HTML 必须单独设置缓存策略');
 includes(server, 'function sendHtmlPage(res, relativePath)', '无扩展名页面别名必须复用 HTML 防缓存响应');
-includes(server, "app.get('/post/:id', (req, res) => sendHtmlPage", '动态帖子详情页面也必须携带 HTML 重新校验响应头');
+includes(server, "app.get('/post/:id', async (req, res) =>", '动态帖子详情必须走公开内容渲染');
+includes(server, 'setHtmlRevalidationHeaders(res);', '动态帖子详情必须保留 HTML 重新校验响应头');
 
 includes(architecture, 'node scripts/test-deployment-static.js', '部署文档必须记录部署静态检查');
 includes(architecture, '202 Accepted', '部署文档必须说明 webhook 仅代表异步启动已接受');
 
-console.log('[deployment-static] 通过：webhook 鉴权/异步启动、锁、Git 分支拉取、镜像同步、重启、退出码和回滚检查通过');
+console.log('[deployment-static] 通过：webhook 鉴权/异步启动、锁、Gitee 分支拉取、镜像同步、重启、退出码和回滚检查通过');
 
 const { parse, publicReport, STATIC_ASSET_LOCATION } = require('./configure-static-cache');
 const nginxSample = '# braces in comments: {}\nhttp { add_header X-Test "value { with } spaces" always;\n'
@@ -93,11 +94,11 @@ assert.strictEqual(publicReport({ revision: 'old', state: 'edge_cache_hit' }, 'n
 assert.deepStrictEqual(publicReport({ revision: 'new', state: 'origin_cache_ready', secret: 'excluded' }, 'new'),
   { revision: 'new', state: 'origin_cache_ready' });
 const staticAssetLocation = new RegExp(STATIC_ASSET_LOCATION, 'i');
-for (const resource of ['/css/style.css', '/js/theme-mode.js', '/admin/', '/admin/index.html',
+for (const resource of ['/css/style.css', '/js/theme-mode.js',
   '/admin/css/admin.css', '/admin/css/mp-draft.css', '/admin/js/admin.js', '/admin/js/admin-stories.js']) {
   assert(staticAssetLocation.test(resource), `公开静态资源应可缓存：${resource}`);
 }
-for (const resource of ['/admin/mp-draft.html', '/api/admin/posts', '/uploads/avatar.css']) {
+for (const resource of ['/admin/', '/admin/index.html', '/admin/mp-draft.html', '/api/admin/posts', '/uploads/avatar.css']) {
   assert(!staticAssetLocation.test(resource), `HTML、API 和上传路径不得进入静态缓存：${resource}`);
 }
 includes(script, 'configure-static-cache.js', '部署必须在源站核对实际 Nginx 缓存');

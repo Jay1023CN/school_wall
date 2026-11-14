@@ -191,7 +191,8 @@ body.radio-page .hot-song-vote .vote-btn:active {
 }
 [data-theme="dark"] body.radio-page .radio-form-card,
 [data-theme="dark"] body.radio-page .hot-songs-section,
-[data-theme="dark"] body.radio-page .playlist-section {
+[data-theme="dark"] body.radio-page .playlist-section,
+[data-theme="dark"] body.radio-page .radio-playlist-card {
   background: var(--bg-card) !important;
   border-color: var(--border-light) !important;
   box-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.4) !important;

@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../../config/database');
 const { requirePermission } = require('../../middleware/auth');
 const { notifySongApproved, notifySongRejected, notifySongPlayed } = require('../../services/email');
+const { createNotification } = require('../../services/notification');
 const { getPagination } = require('../../services/pagination');
 const { getErrorDetail } = require('../../services/async-utils');
 const { generateCoverPrompt } = require('../../services/cover-prompt');
@@ -11,6 +12,18 @@ const { parseSongSlotDateId, approveSong } = require('../../services/song-schedu
 const { normalizeSongRejectReasons } = require('../../services/song-reject-reasons');
 
 const router = express.Router();
+
+async function notifySongResultInApp(song, status, reason, songId) {
+  if (!song || !song.user_id || !['approved', 'rejected', 'played'].includes(status)) return;
+  const songName = song.song_name || '这首歌';
+  if (status === 'approved') {
+    return createNotification(song.user_id, 'song_approved', '点歌审核通过', '你点的《' + songName + '》已通过审核。', songId, 'song');
+  }
+  if (status === 'rejected') {
+    return createNotification(song.user_id, 'song_rejected', '点歌审核未通过', '你点的《' + songName + '》未通过审核。理由：' + (reason || '暂未提供具体理由，请联系管理员。'), songId, 'song');
+  }
+  return createNotification(song.user_id, 'song_played', '点歌已播放', '你点的《' + songName + '》已经播放啦。', songId, 'song');
+}
 router.get('/song-reject-reasons', requirePermission('songs:review'), async (req, res) => {
   try {
     const [rows] = await pool.execute('SELECT config_value FROM settings WHERE config_key = ?', ['song_reject_reasons']);
@@ -175,25 +188,26 @@ router.put('/songs/:id/status', requirePermission('songs:review'), async (req, r
            WHERE sr.id = ? AND sr.deleted_at IS NULL
         `, [req.params.id]);
 
-        if (songs.length > 0 && songs[0].email) {
+        if (songs.length > 0) {
           const song = songs[0];
           const userNickname = song.nickname || song.username || '用户';
+          await notifySongResultInApp(song, status, rejectReason, req.params.id);
 
-          if (status === 'approved') {
+          if (song.email && status === 'approved') {
             await notifySongApproved(song.email, userNickname, song.song_name || '未知', song.artist || '未知', song.slot_name || '未知时段', song.user_id, {
               playDate: song.play_date,
               slotName: song.slot_name,
               startTime: song.start_time,
               endTime: song.end_time
             });
-          } else if (status === 'rejected') {
+          } else if (song.email && status === 'rejected') {
             await notifySongRejected(song.email, userNickname, song.song_name || '未知', song.artist || '未知', rejectReason, song.user_id, {
               playDate: song.play_date,
               slotName: song.slot_name,
               startTime: song.start_time,
               endTime: song.end_time
             });
-          } else if (status === 'played') {
+          } else if (song.email && status === 'played') {
             await notifySongPlayed(song.email, userNickname, song.song_name || '未知', song.artist || '未知', song.user_id);
           }
         }
@@ -246,7 +260,7 @@ router.put('/songs/batch-status', requirePermission('songs:review'), async (req,
 
       const approvedPlaceholders = approvedIds.map(() => '?').join(',');
       const [approvedSongs] = await pool.execute(`
-        SELECT sr.song_name, sr.artist, sr.user_id, u.email, u.nickname, u.username, ts.name AS slot_name,
+        SELECT sr.id, sr.song_name, sr.artist, sr.user_id, u.email, u.nickname, u.username, ts.name AS slot_name,
                ts.start_time, ts.end_time, DATE_FORMAT(sd.play_date, '%Y-%m-%d') AS play_date
         FROM song_requests sr
         LEFT JOIN time_slots ts ON sr.slot_id = ts.id
@@ -256,8 +270,9 @@ router.put('/songs/batch-status', requirePermission('songs:review'), async (req,
       `, approvedIds);
       setImmediate(async () => {
         for (const song of approvedSongs) {
-          if (!song.email) continue;
           try {
+            await notifySongResultInApp(song, 'approved', null, song.id);
+            if (!song.email) continue;
             await notifySongApproved(song.email, song.nickname || song.username || '用户', song.song_name || '未知', song.artist || '未知', song.slot_name || '未知时段', song.user_id, {
               playDate: song.play_date,
               slotName: song.slot_name,
@@ -292,10 +307,10 @@ router.put('/songs/batch-status', requirePermission('songs:review'), async (req,
           if (!error.isSongReviewValidationError) throw error;
         }
       }
-      if (status === 'rejected' && changedIds.length) {
+      if (changedIds.length) {
         const placeholders = changedIds.map(() => '?').join(',');
         const [rows] = await connection.execute(`
-          SELECT sr.song_name, sr.artist, sr.user_id, u.email, u.nickname, u.username, ts.name AS slot_name,
+           SELECT sr.id, sr.song_name, sr.artist, sr.user_id, u.email, u.nickname, u.username, ts.name AS slot_name,
                  ts.start_time, ts.end_time, DATE_FORMAT(sd.play_date, '%Y-%m-%d') AS play_date
           FROM song_requests sr
           LEFT JOIN time_slots ts ON sr.slot_id = ts.id
@@ -314,9 +329,10 @@ router.put('/songs/batch-status', requirePermission('songs:review'), async (req,
     if (songsToNotify.length > 0) {
       setImmediate(async () => {
         for (const song of songsToNotify) {
-          if (!song.email) continue;
           const userNickname = song.nickname || song.username || '用户';
           try {
+            await notifySongResultInApp(song, status, rejectReason, song.id);
+            if (!song.email) continue;
             if (status === 'approved') {
               await notifySongApproved(song.email, userNickname, song.song_name || '未知', song.artist || '未知', song.slot_name || '未知时段', song.user_id, {
                 playDate: song.play_date,
@@ -324,13 +340,15 @@ router.put('/songs/batch-status', requirePermission('songs:review'), async (req,
                 startTime: song.start_time,
                 endTime: song.end_time
               });
-            } else {
+            } else if (status === 'rejected') {
               await notifySongRejected(song.email, userNickname, song.song_name || '未知', song.artist || '未知', rejectReason, song.user_id, {
                 playDate: song.play_date,
                 slotName: song.slot_name,
                 startTime: song.start_time,
                 endTime: song.end_time
               });
+            } else if (status === 'played') {
+              await notifySongPlayed(song.email, userNickname, song.song_name || '未知', song.artist || '未知', song.user_id);
             }
           } catch (err) {
             console.error('[Email] 批量发送点歌审核通知失败:', err.message);

@@ -7,38 +7,43 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>公众号推送 - 管理后台</title>
-    <link rel="stylesheet" href="/admin/css/mp-draft-inline.css?v=2026102501">
+    <link rel="stylesheet" href="/admin/css/mp-draft-inline.css?v=2026102507">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pacifico&family=Sacramento&family=Italianno&display=swap">
 <meta name="robots" content="noindex, nofollow">
-    <script src="/js/baidu-push.js?v=2026100401" defer></script>
-    <link rel="stylesheet" href="/admin/css/mp-draft.css?v=2026102501">
+
+    <link rel="stylesheet" href="/admin/css/mp-draft.css?v=2026111408">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
 </head>
 <body class="admin-page admin-mp-page">
 
-    <div class="top-bar">
-        <h1><span class="mp-brand-mark" aria-hidden="true">MP</span><span>公众号推送</span></h1>
-        <a href="/admin" class="back-link">← 返回管理后台</a>
-    </div>
+    <header class="top-bar">
+        <div class="mp-masthead">
+            <div>
+                <p class="mp-publication-name">校园墙</p>
+                <h1>公众号推送</h1>
+            </div>
+            <a href="/admin" class="back-link">← 管理后台</a>
+        </div>
+    </header>
 
-    <div class="container">
+    <main class="container">
 
-        <div class="tabs" role="tablist">
-            <button class="tab-btn active" data-action="switch-tab" data-tab="posts" aria-selected="true">
+        <nav class="tabs" aria-label="公众号推送工作区">
+            <button class="tab-btn active" data-action="switch-tab" data-tab="posts" aria-current="page">
                 选择帖子 <span class="badge" id="selectedCount">0</span>
             </button>
-            <button class="tab-btn" data-action="switch-tab" data-tab="preview" aria-selected="false">
+            <button class="tab-btn" data-action="switch-tab" data-tab="preview">
                 图文预览
             </button>
-            <button class="tab-btn" data-action="open-daily" data-tab="daily" data-super-admin-only="true" style="display:none" aria-selected="false">
+            <button class="tab-btn" data-action="open-daily" data-tab="daily" data-super-admin-only="true" style="display:none">
                 每日推歌 <span class="badge" id="dailySongTabCount" style="display:none;">0</span>
             </button>
-            <button class="tab-btn" data-action="switch-tab" data-tab="drafts" aria-selected="false">
+            <button class="tab-btn" data-action="switch-tab" data-tab="drafts">
                 发布指南
             </button>
-        </div>
-
+        </nav>
 
         <div class="tab-content active" id="tab-posts">
             <div class="post-selection-complete" id="postSelectionComplete" hidden aria-live="polite">
@@ -51,10 +56,10 @@
             <div id="postSelectionWorkspace">
             <div class="posts-workspace">
               <section class="card posts-main-card">
-                <div class="card-title">选择热点帖子</div>
-                <div class="card-desc">选择要推送到公众号的帖子，支持多选。按热度（点赞×2 + 评论×3 + 浏览×0.1）排序。</div>
+                <h2 class="card-title">热点帖子</h2>
+                <div class="card-desc">按热度排序，勾选要收录到本期的帖子。</div>
                 <div class="toolbar">
-                    <label>时间范围：</label>
+                    <label for="hoursSelect">时间范围</label>
                     <select id="hoursSelect" data-action="load-hot-posts">
                         <option value="6">最近 6 小时</option>
                         <option value="12">最近 12 小时</option>
@@ -66,13 +71,12 @@
                     <button class="btn btn-primary" data-action="load-hot-posts">刷新帖子</button>
                     <button class="btn btn-outline btn-sm" id="selectTop5" data-action="select-top" data-count="5" disabled>选前5</button>
                     <button class="btn btn-outline btn-sm" id="selectTop10" data-action="select-top" data-count="10" disabled>选前10</button>
-                    <span style="flex:1;"></span>
-                    <span style="font-size:12px;color:#999;" id="postStatus">未加载</span>
+                    <span id="postStatus" role="status">未加载</span>
                 </div>
                 <table class="post-table">
                     <thead>
                         <tr>
-                            <th class="checkbox-cell"><input type="checkbox" id="selectAllCheck" data-action="toggle-select-all"></th>
+                            <th class="checkbox-cell"><input type="checkbox" id="selectAllCheck" aria-label="全选帖子" data-action="toggle-select-all"></th>
                             <th style="width:40px;">#</th>
                             <th>标题</th>
                             <th style="width:80px;">作者</th>
@@ -80,7 +84,7 @@
                         </tr>
                     </thead>
                 <tbody id="postList">
-                        <tr class="post-empty-row"><td colspan="5" style="text-align:center;color:#bbb;padding:40px;">点击"刷新帖子"加载数据</td></tr>
+                        <tr class="post-empty-row"><td colspan="5" class="mp-empty">正在准备选题…</td></tr>
                     </tbody>
                 </table>
               </section>
@@ -88,9 +92,9 @@
               <aside class="post-support-column" aria-label="辅助选题">
 
                 <section class="card support-card" id="weeklyStarSection">
-                    <div class="card-title">每周之星</div>
+                    <h2 class="card-title">每周之星</h2>
                     <div class="card-desc">勾选要选入图文推送的同学，然后生成预览。</div>
-                    <div class="weekly-star-toolbar" style="display:flex;gap:12px;margin-bottom:12px;">
+                    <div class="weekly-star-toolbar">
                     <button class="btn btn-outline btn-sm weekly-period-btn" data-action="load-weekly-star" data-period="week">本周</button>
                     <button class="btn btn-outline btn-sm weekly-period-btn" data-action="load-weekly-star" data-period="month">本月</button>
                     <span style="font-size:12px;color:#999;margin-left:12px;" id="weeklyStarStatus"></span>
@@ -103,9 +107,9 @@
 
 
                 <section class="card support-card" id="todayHistorySection">
-                    <div class="card-title">那年今日</div>
+                    <h2 class="card-title">那年今日</h2>
                     <div class="card-desc">过去同月同日的热门帖子，打上 #那年今日 标签重现。</div>
-                    <div class="support-card-actions" style="display:flex;gap:12px;margin-bottom:12px;">
+                    <div class="support-card-actions">
                         <button class="btn btn-outline btn-sm" data-action="load-today-history">加载那年今日</button>
                         <span style="font-size:12px;color:#999;margin-left:12px;" id="todayHistoryStatus"></span>
                     </div>
@@ -124,58 +128,11 @@
                 <div class="daily-song-page-intro">
                     <div class="daily-song-page-icon">🎵</div>
                     <div>
-                        <div class="daily-song-page-kicker">DAILY MUSIC</div>
-                        <div class="daily-song-page-title">每日推歌</div>
+                        <h2 class="daily-song-page-title">每日推歌</h2>
                         <div class="daily-song-page-desc">未发布歌曲始终可选；已同步歌曲三天内可复用。只有同步到公众号成功后才会标为已发布。</div>
                     </div>
                 </div>
-                <div id="dailySongMount" class="daily-song-mount"></div>
-                <div class="daily-song-radio-addon" role="group" aria-labelledby="weeklyRadioSongLabel">
-                    <div class="daily-song-radio-addon-copy">
-                        <div id="weeklyRadioSongLabel"><span aria-hidden="true">📻</span> 同步加入本周审核通过歌单</div>
-                        <small id="weeklyRadioSongSummary">汇总本周审核通过的歌曲，不展示播放日期和时段</small>
-                    </div>
-                    <label class="daily-song-radio-switch">
-                        <input type="checkbox" id="includeWeeklyRadioSongs" checked>
-                        <span>加入推歌稿</span>
-                    </label>
-                </div>
-                <div class="daily-song-page-actions">
-                    <button class="btn btn-primary" data-action="generate-song" data-super-admin-only="true" style="display:none">🎵 生成推歌预览</button>
-                    <button class="btn btn-outline" data-action="generate-weekly" data-week="0" data-super-admin-only="true" style="display:none">📻 本周审核通过歌单</button>
-                    <button class="btn btn-outline" data-action="switch-tab" data-tab="preview">👁 打开完整图文预览</button>
-                </div>
-                <section class="daily-song-inline-preview" id="dailySongInlinePreview" hidden aria-live="polite">
-                    <div class="daily-song-inline-preview-head">
-                        <div>
-                            <div class="daily-song-inline-preview-kicker">LIVE PREVIEW · 同步前核对</div>
-                            <div class="daily-song-inline-preview-title" id="dailySongInlinePreviewTitle">推歌预览</div>
-                            <div class="daily-song-inline-preview-digest" id="dailySongInlinePreviewDigest">生成后会在这里显示与公众号同步相同的正文。</div>
-                        </div>
-                        <div class="daily-song-inline-preview-actions">
-                            <button class="btn btn-outline btn-sm" type="button" data-action="switch-tab" data-tab="preview">打开完整预览页</button>
-                            <button class="btn btn-info btn-sm" type="button" data-action="sync-draft">📱 同步到公众号</button>
-                            <button class="btn btn-outline btn-sm" type="button" id="inlineCoverPromptBtn" data-action="generate-cover-prompt" data-type="daily">🖼 根据正文生成封面提示词</button>
-                        </div>
-                    </div>
-                    <div class="daily-song-inline-preview-body" id="dailySongInlinePreviewArea"></div>
-                    <div class="daily-song-inline-preview-foot">当前内容与“图文预览”页、同步公众号的 <code>article.content</code> 使用同一份数据。</div>
-                    <div class="cover-prompt-panel" id="dailyCoverPromptPanel" hidden>
-                        <div class="cover-prompt-panel-head"><span id="dailyCoverPromptTitle">🖼 推歌正文封面提示词</span><small>依据上方已生成正文，不会自动生成图片</small></div>
-                        <textarea id="dailyCoverPromptText" readonly placeholder="点击上方按钮生成，可复制给图片 AI 使用"></textarea>
-                        <button class="btn btn-outline btn-sm" type="button" data-action="copy-cover-prompt" data-target="dailyCoverPromptText">📋 复制提示词</button>
-                    </div>
-                </section>
-            </div>
-        </div>
-
-
-        <div class="tab-content" id="tab-preview">
-            <div class="card">
-                <div class="card-title">🎨 图文预览</div>
-                <div class="card-desc">预览生成的公众号图文卡片效果。点击“刷新预览”会重新获取内容并切换本期主题背景；站内标题卡仅供核对，不会写入正文。</div>
-
-
+                <div id="dailySongMount" class="daily-song-mount">
                 <div id="dailySongSelector" class="daily-song-selector" data-super-admin-only="true" style="display:none;margin-bottom:20px;padding:24px;background:linear-gradient(135deg,#FFF5F8,#F8F0FF);border-radius:16px;border:1px solid rgba(255,107,157,0.15);">
                     <div class="daily-song-selector-head" style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
                         <div class="daily-song-selector-icon" style="width:48px;height:48px;background:linear-gradient(135deg,#FF6B9D,#FF8FB1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
@@ -263,141 +220,131 @@
                     </div>
                     </div>
                 </div>
-
-                <div class="preview-toolbar">
-                    <div class="toggle-group">
-                        <div class="preview-template-picker" id="previewThemePicker">
-                            <button class="preview-template-trigger" type="button" data-action="toggle-preview-theme-menu" aria-expanded="false" aria-controls="previewThemeMenu">
-                                <span class="preview-template-swatch" id="previewThemeSwatch"></span>
-                                <span class="preview-template-label"><strong id="previewThemeName">选择版式</strong><small>点击切换版式</small></span>
-                                <span class="preview-template-arrow">▾</span>
-                            </button>
-                            <div class="preview-theme-menu" id="previewThemeMenu" hidden></div>
+                </div>
+                <div class="daily-song-radio-addon" role="group" aria-labelledby="weeklyRadioSongLabel">
+                    <div class="daily-song-radio-addon-copy">
+                        <div id="weeklyRadioSongLabel"><span aria-hidden="true">📻</span> 同步加入本周审核通过歌单</div>
+                        <small id="weeklyRadioSongSummary">汇总本周审核通过的歌曲，不展示播放日期和时段</small>
+                    </div>
+                    <label class="daily-song-radio-switch">
+                        <input type="checkbox" id="includeWeeklyRadioSongs" checked>
+                        <span>加入推歌稿</span>
+                    </label>
+                </div>
+                <div class="daily-song-page-actions">
+                    <button class="btn btn-primary" data-action="generate-song" data-super-admin-only="true" style="display:none">🎵 生成推歌预览</button>
+                    <button class="btn btn-outline" data-action="generate-weekly" data-week="0" data-super-admin-only="true" style="display:none">📻 本周审核通过歌单</button>
+                    <button class="btn btn-outline" data-action="switch-tab" data-tab="preview">👁 打开完整图文预览</button>
+                </div>
+                <section class="daily-song-inline-preview" id="dailySongInlinePreview" hidden aria-live="polite">
+                    <div class="daily-song-inline-preview-head">
+                        <div>
+                            <div class="daily-song-inline-preview-kicker">LIVE PREVIEW · 同步前核对</div>
+                            <div class="daily-song-inline-preview-title" id="dailySongInlinePreviewTitle">推歌预览</div>
+                            <div class="daily-song-inline-preview-digest" id="dailySongInlinePreviewDigest">生成后会在这里显示与公众号同步相同的正文。</div>
                         </div>
-                        <label><input type="checkbox" id="cbWeather" checked> 🌤️ 包含天气</label>
-                        <label><input type="checkbox" id="cbHitokoto" checked> 📝 包含一言</label>
-                        <label><input type="checkbox" id="cbWeeklyStar" checked> ⭐ 包含每周之星</label>
-                        <label><input type="checkbox" id="cbGaokao" checked> 📚 包含高考倒计时</label>
-                        <label data-super-admin-only="true" style="display:none"><input type="checkbox" id="cbDailySong" checked> 🎵 合并已选推歌（使用推歌模板）</label>
+                        <div class="daily-song-inline-preview-actions">
+                            <button class="btn btn-outline btn-sm" type="button" data-action="switch-tab" data-tab="preview">打开完整预览页</button>
+                            <button class="btn btn-info btn-sm" type="button" data-action="sync-draft">📱 同步到公众号</button>
+                            <button class="btn btn-outline btn-sm" type="button" id="inlineCoverPromptBtn" data-action="generate-cover-prompt" data-type="daily">🖼 根据正文生成封面提示词</button>
+                        </div>
                     </div>
-                    <button class="btn btn-outline btn-sm" type="button" data-action="cycle-preview-theme" title="不重新请求内容，只更换本期版式">换一版</button>
-                    <button class="btn btn-outline btn-sm" type="button" id="btnRefreshPreview" data-action="generate-preview" title="重新获取素材并切换本期预览主题">🔄 刷新预览</button>
-                    <button class="btn btn-warning btn-sm" type="button" data-action="generate-song" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只生成每日推歌稿件">🎵 推送歌曲</button>
-                    <button class="btn btn-outline btn-sm" type="button" data-action="generate-weekly" data-week="0" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只汇总本周审核通过的点歌，不影响每日推歌发布状态">📻 本周点歌单</button>
-                    <button class="btn btn-success btn-sm" data-action="copy-content" id="btnCopy">
-                        📋 复制内容
-                    </button>
-                    <button class="btn btn-outline btn-sm" type="button" data-action="generate-cover-prompt" data-type="posts" title="先生成当前图文正文，再据正文生成可复制提示词">
-                        🖼 根据正文生成封面提示词
-                    </button>
-                    <button class="btn btn-primary btn-sm" data-action="download-html" id="btnDownload">
-                        ⬇️ 下载HTML
-                    </button>
-                    <button class="btn btn-info btn-sm" data-action="sync-draft" id="btnSync">
-                        📱 同步到公众号
-                    </button>
-                </div>
-
-                <div class="preview-article-meta" id="previewArticleMeta" hidden aria-live="polite">
-                    <div class="preview-article-meta-label" id="previewArticleMetaLabel">公众号 payload · 图文标题</div>
-                    <strong class="preview-article-meta-title" id="previewArticleTitle"></strong>
-                    <p class="preview-article-meta-desc" id="previewArticleDigest"></p>
-                    <div class="preview-article-meta-helper">管理端核对卡，不随公众号发送；下方正文与本次同步的 <code>article.content</code> 完全一致。</div>
-                </div>
-
-                <div class="preview-area" id="previewArea" role="region" aria-label="公众号图文内容预览" aria-live="polite">
-                    <div class="placeholder">
-                        <div class="icon">📝</div>
-                        <div class="text">先选择帖子，再点击"生成图文预览"</div>
+                    <div class="daily-song-inline-preview-body" id="dailySongInlinePreviewArea"></div>
+                    <div class="daily-song-inline-preview-foot">当前内容与“图文预览”页、同步公众号的 <code>article.content</code> 使用同一份数据。</div>
+                    <div class="cover-prompt-panel" id="dailyCoverPromptPanel" hidden>
+                        <div class="cover-prompt-panel-head"><span id="dailyCoverPromptTitle">🖼 推歌正文封面提示词</span><small>依据上方已生成正文，不会自动生成图片</small></div>
+                        <textarea id="dailyCoverPromptText" readonly placeholder="点击上方按钮生成，可复制给图片 AI 使用"></textarea>
+                        <button class="btn btn-outline btn-sm" type="button" data-action="copy-cover-prompt" data-target="dailyCoverPromptText">📋 复制提示词</button>
                     </div>
+                </section>
+            </div>
+        </div>
+
+
+        <div class="tab-content" id="tab-preview">
+            <div class="card">
+                <div class="mp-preview-heading">
+                    <h2 class="card-title">图文预览</h2>
+                    <button class="btn btn-outline btn-sm mp-preview-jump" type="button" data-action="jump-preview-tools">版式与同步 ↓</button>
                 </div>
-                <div class="cover-prompt-panel" id="articleCoverPromptPanel" hidden>
-                    <div class="cover-prompt-panel-head"><span id="articleCoverPromptTitle">🖼 当前正文封面提示词</span><small>依据当前已生成正文，可复制给图片 AI</small></div>
-                    <textarea id="articleCoverPromptText" readonly placeholder="先生成图文预览，再点击“根据正文生成封面提示词”"></textarea>
-                    <button class="btn btn-outline btn-sm" type="button" data-action="copy-cover-prompt" data-target="articleCoverPromptText">📋 复制提示词</button>
+                <p class="card-desc">核对本期标题和正文，再同步到公众号草稿箱。</p>
+
+
+                <div class="preview-workspace">
+                    <div class="preview-document">
+                        <div class="preview-article-meta" id="previewArticleMeta" hidden aria-live="polite">
+                            <div class="preview-article-meta-label" id="previewArticleMetaLabel">公众号标题</div>
+                            <strong class="preview-article-meta-title" id="previewArticleTitle"></strong>
+                            <p class="preview-article-meta-desc" id="previewArticleDigest"></p>
+                            <div class="preview-article-meta-helper">下方是同步到公众号的正文。</div>
+                        </div>
+
+                        <div class="preview-area" id="previewArea" role="region" aria-label="公众号图文内容预览" aria-live="polite">
+                            <div class="placeholder">
+                                <div class="mp-paper-icon" aria-hidden="true"></div>
+                                <strong>还没有生成图文</strong>
+                                <p>勾选本期帖子，生成后可在这里核对正文。</p>
+                                <button class="btn btn-outline" type="button" data-action="switch-tab" data-tab="posts">去选帖子</button>
+                            </div>
+                        </div>
+                        <div class="cover-prompt-panel" id="articleCoverPromptPanel" hidden>
+                            <div class="cover-prompt-panel-head"><span id="articleCoverPromptTitle">🖼 当前正文封面提示词</span><small>依据当前已生成正文，可复制给图片 AI</small></div>
+                            <textarea id="articleCoverPromptText" readonly placeholder="先生成图文预览，再点击“根据正文生成封面提示词”"></textarea>
+                            <button class="btn btn-outline btn-sm" type="button" data-action="copy-cover-prompt" data-target="articleCoverPromptText">📋 复制提示词</button>
+                        </div>
+                    </div>
+                    <aside class="preview-toolbar" id="previewTools" aria-label="图文操作" tabindex="-1">
+                        <div class="preview-control-section">
+                            <h3>版式与内容</h3>
+                            <div class="toggle-group">
+                                <div class="preview-template-picker" id="previewThemePicker">
+                                    <button class="preview-template-trigger" type="button" data-action="toggle-preview-theme-menu" aria-expanded="false" aria-controls="previewThemeMenu">
+                                        <span class="preview-template-swatch" id="previewThemeSwatch"></span>
+                                        <span class="preview-template-label"><strong id="previewThemeName">选择版式</strong><small>本期图文</small></span>
+                                        <span class="preview-template-arrow">▾</span>
+                                    </button>
+                                    <div class="preview-theme-menu" id="previewThemeMenu" hidden></div>
+                                </div>
+                                <label><input type="checkbox" id="cbWeather" checked> 天气</label>
+                                <label><input type="checkbox" id="cbHitokoto" checked> 一言</label>
+                                <label><input type="checkbox" id="cbWeeklyStar" checked> 每周之星</label>
+                                <label><input type="checkbox" id="cbGaokao" checked> 高考倒计时</label>
+                                <label data-super-admin-only="true" style="display:none"><input type="checkbox" id="cbDailySong" checked> 合并已选推歌</label>
+                            </div>
+                            <div class="preview-actions">
+                                <button class="btn btn-outline btn-sm" type="button" data-action="cycle-preview-theme" title="不重新请求内容，只更换本期版式">换一版</button>
+                                <button class="btn btn-outline btn-sm" type="button" id="btnRefreshPreview" data-action="generate-preview" title="重新获取素材并切换本期预览主题">刷新预览</button>
+                                <button class="btn btn-warning btn-sm" type="button" data-action="generate-song" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只生成每日推歌稿件">生成推歌</button>
+                                <button class="btn btn-outline btn-sm" type="button" data-action="generate-weekly" data-week="0" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只汇总本周审核通过的点歌，不影响每日推歌发布状态">本周点歌单</button>
+                            </div>
+                        </div>
+                        <div class="preview-control-section">
+                            <h3>草稿与导出</h3>
+                            <button class="btn btn-info btn-sm" data-action="sync-draft" id="btnSync">同步到公众号</button>
+                            <div class="msg" id="previewMsg" aria-live="polite"></div>
+                            <div class="preview-actions">
+                                <button class="btn btn-outline btn-sm" data-action="copy-content" id="btnCopy">复制正文</button>
+                                <button class="btn btn-outline btn-sm" data-action="download-html" id="btnDownload">下载 HTML</button>
+                                <button class="btn btn-outline btn-sm" type="button" data-action="generate-cover-prompt" data-type="posts" title="先生成当前图文正文，再据正文生成可复制提示词">生成封面提示词</button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </div>
 
-            <div class="msg" id="previewMsg"></div>
         </div>
 
 
         <div class="tab-content" id="tab-drafts">
             <div class="card">
-                <div class="card-title">📖 发布指南</div>
-                <div class="card-desc">个人订阅号无法通过API自动发布，请按照以下步骤手动发布到公众号。</div>
-
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
-
-                    <div style="background:linear-gradient(135deg,#667eea,#764ba2);border-radius:16px;padding:24px;color:#fff;position:relative;overflow:hidden;">
-                        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>
-                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                            <div style="width:40px;height:40px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📝</div>
-                            <div>
-                                <div style="font-size:11px;opacity:0.7;letter-spacing:1px;">STEP01</div>
-                                <div style="font-size:16px;font-weight:700;">生成图文预览</div>
-                            </div>
-                        </div>
-                        <div style="font-size:13px;opacity:0.9;line-height:1.7;">在"选择帖子"tab中勾选帖子，点击"生成图文预览"按钮，等待生成完成。</div>
-                       <div style="margin-top:14px;padding:8px 12px;background:rgba(255,255,255,0.15);border-radius:8px;font-size:12px;">💡 支持多选帖子批量生成</div>
-                    </div>
-
-
-                    <div style="background:linear-gradient(135deg,#43e97b,#38f9d7);border-radius:16px;padding:24px;color:#fff;position:relative;overflow:hidden;">
-                        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>
-                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                            <div style="width:40px;height:40px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📋</div>
-                            <div>
-                                <div style="font-size:11px;opacity:0.7;letter-spacing:1px;">STEP 02</div>
-                                <div style="font-size:16px;font-weight:700;">复制内容</div>
-                            </div>
-                        </div>
-                        <div style="font-size:13px;opacity:0.9;line-height:1.7;">点击"复制内容"一键复制带格式的内容，或"下载HTML"保存文件备用。</div>
-                        <div style="margin-top:14px;padding:8px 12px;background:rgba(255,255,255,0.15);border-radius:8px;font-size:12px;">💡 推荐使用Chrome浏览器复制</div>
-                    </div>
-
-
-                    <div style="background:linear-gradient(135deg,#FF6B9D,#FF8FB1);border-radius:16px;padding:24px;color:#fff;position:relative;overflow:hidden;">
-                        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>
-                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                            <div style="width:40px;height:40px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🌐</div>
-                            <div>
-                                <div style="font-size:11px;opacity:0.7;letter-spacing:1px;">STEP 03</div>
-                                <div style="font-size:16px;font-weight:700;">登录公众号</div>
-                            </div>
-                        </div>
-                        <div style="font-size:13px;opacity:0.9;line-height:1.7;">打开 <a href="https://mp.weixin.qq.com" target="_blank" style="color:#fff;text-decoration:underline;font-weight:600;">mp.weixin.qq.com</a> 进入图文编辑页。</div>
-                        <div style="margin-top:14px;padding:8px 12px;background:rgba(255,255,255,0.15);border-radius:8px;font-size:12px;">💡 建议收藏网址方便下次使用</div>
-                    </div>
-
-
-                    <div style="background:linear-gradient(135deg,#FFB74D,#FF9800);border-radius:16px;padding:24px;color:#fff;position:relative;overflow:hidden;">
-                        <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>
-                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                            <div style="width:40px;height:40px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🚀</div>
-                            <div>
-                                <div style="font-size:11px;opacity:0.7;letter-spacing:1px;">STEP 04</div>
-                                <div style="font-size:16px;font-weight:700;">粘贴发布</div>
-                            </div>
-                        </div>
-                        <div style="font-size:13px;opacity:0.9;line-height:1.7;">在编辑器中使用 <strong>Ctrl+V</strong> 粘贴内容，检查排版后点击"发布"。</div>
-                        <div style="margin-top:14px;padding:8px 12px;background:rgba(255,255,255,0.15);border-radius:8px;font-size:12px;">💡 可根据需要调整封面图片</div>
-                    </div>
-                </div>
-
-
-                <div style="margin-top:24px;padding:20px;background:linear-gradient(135deg,#F8F9FF,#F0F5FF);border-radius:16px;border:1px solid #E0E0FF;">
-                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-                        <span style="font-size:20px;">⚡</span>
-                        <span style="font-size:15px;font-weight:700;color:#667eea;">快捷操作</span>
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:10px;">
-                        <span style="padding:8px 16px;background:#fff;border-radius:20px;font-size:13px;color:#555;border:1px solid #E0E0FF;">📝 选择帖子 →</span>
-                        <span style="padding:8px 16px;background:#fff;border-radius:20px;font-size:13px;color:#555;border:1px solid #E0E0FF;">🎨 生成预览 →</span>
-                        <span style="padding:8px 16px;background:#fff;border-radius:20px;font-size:13px;color:#555;border:1px solid #E0E0FF;">📋 复制内容 →</span>
-                        <span style="padding:8px 16px;background:#fff;border-radius:20px;font-size:13px;color:#555;border:1px solid #E0E0FF;">🚀粘贴发布</span>
-                    </div>
-                </div>
+                <h2 class="card-title">发布指南</h2>
+                <p class="card-desc">校对正文后，可同步到草稿箱，也可复制正文手动发布。</p>
+                <ol class="mp-publish-steps">
+                    <li><strong>选好本期内容</strong><p>勾选帖子，点击「生成图文预览」。推歌稿可从「每日推歌」单独生成。</p></li>
+                    <li><strong>核对标题与正文</strong><p>在「图文预览」里换版式、调整附加内容，再检查标题和摘要。</p></li>
+                    <li><strong>保存草稿</strong><p>点击「同步到公众号」。如果要手动搬运，点击「复制正文」或「下载 HTML」。</p></li>
+                    <li><strong>在微信后台发布</strong><p>打开 <a href="https://mp.weixin.qq.com" target="_blank" rel="noopener">微信公众平台</a>，检查草稿或粘贴正文，确认封面和排版后发布。</p></li>
+                </ol>
             </div>
         </div>
 
@@ -413,12 +360,13 @@
         </div>
 
 
-        <div class="status-bar" id="statusBar">✅ 就绪</div>
-    </div>
+        <div class="status-bar" id="statusBar" role="status">就绪</div>
+    </main>
 
-    <script src="/admin/js/mp-draft-utils.js?v=2026102501"></script>
-    <script src="/admin/js/mp-draft-ui.js?v=2026102501"></script>
-    <script src="/admin/js/mp-draft-theme-visuals.js?v=2026102501"></script>
-    <script src="/admin/js/mp-draft.js?v=2026102501"></script>
+    <script src="/js/content-links.js?v=0615ab0d23a0"></script>
+    <script src="/admin/js/mp-draft-utils.js?v=2026102507"></script>
+    <script src="/admin/js/mp-draft-ui.js?v=2026111401"></script>
+    <script src="/admin/js/mp-draft-preview-themes.js?v=2026102501"></script>
+    <script src="/admin/js/mp-draft.js?v=2026111491"></script>
 </body>
 </html>

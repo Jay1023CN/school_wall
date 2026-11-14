@@ -3,37 +3,32 @@ var SITE = 'https://campus.example.com';
 
 module.exports = {
   about: function() {
-    return '我是校园助手，校园墙的学姐助手～🌸\n\n' +
-      '我可以陪你聊天，也能帮你投稿、推荐歌曲、查看点歌说明和绑定账号。\n' +
+    return '我是墙墙，校园墙的学姐助手～🌸\n\n' +
+      '你可以在这里投稿、推荐歌曲、查看点歌说明和绑定账号。\n' +
       '想看功能菜单就回复「帮助」吧~';
   },
 
   greet: function(name) {
     name = name || '同学';
-    return '嗨 ' + name + '～我是校园助手，校园墙的学姐助手！有什么可以帮你的吗？🌸\n\n回复「帮助」看看我能做什么吧~';
+    return '嗨 ' + name + '～我是墙墙，校园墙的学姐助手！有什么可以帮你的吗？🌸\n\n回复「帮助」看看我能做什么吧~';
   },
 
   help: function() {
     return '🌸 学姐小助手 · 功能菜单\n\n' +
       '📝 **投稿** —— 跟我说「投稿」就能在微信里直接发帖~\n' +
       '📻 **点歌** —— 申请让校园广播播放歌曲，提交后等待审核，具体播放时间不另行通知 👉 ' + SITE + '/radio\n' +
-      '🎶 **推歌** —— 推荐歌曲给公众号「每日歌曲推荐」，审核入选后会发布在公众号文章里~\n' +
+      '🎶 **推歌** —— 推荐歌曲给公众号「一首歌的时间」，审核入选后会发布在公众号文章里~\n' +
       '🔗 **绑定微信** —— 回复「绑定」把账号和微信连起来\n' +
       '🔑 **找回密码** —— 回复「找回密码」重置\n' +
-      '🌤️ **天气** —— 回复「天气」看看今天冷不冷\n\n' +
-      '💬 或者直接跟我聊天也行~ 有什么事尽管说！';
+      '🌤️ **天气** —— 回复「天气」看看今天冷不冷';
   },
 
   noActiveFlow: function() {
-    return '诶？现在没有进行中的操作哦😅\n\n📝 想发帖就说「投稿」\n🎶 想投递「每日歌曲推荐」就说「推歌」\n📖 回复「帮助」看全部功能~';
+    return '诶？现在没有进行中的操作哦😅\n\n📝 想发帖就说「投稿」\n🎶 想投递「一首歌的时间」就说「推歌」\n📖 回复「帮助」看全部功能~';
   },
 
   tooLong: function() {
     return '哇，好长呀😅 我有点看不过来~\n\n要不简化一下跟我说？或者直接说「投稿」来发帖哦！\n\n🌐 ' + SITE;
-  },
-
-  aiFallback: function() {
-    return '不好意思呀，我现在有点卡卡的😅\n\n📝 发「投稿」可以发帖\n🎶 发「推歌」投递公众号「每日歌曲推荐」\n📖 发「帮助」查看所有功能\n🌐 ' + SITE;
   },
 
   submitNeedBind: function() {
@@ -48,32 +43,8 @@ module.exports = {
     return '📝 标题：「' + title + '」\n\n好的！现在请告诉我**内容**是什么？✏️\n\n（回复「取消」可以随时终止投稿）';
   },
 
-  submitAskPolish: function() {
-    return '✏️ 内容已收到！要不要让 AI 润色一下？\n\n✅ 回复「要」让学姐帮忙润色\n❌ 回复「不要」直接使用原文';
-  },
-
-  submitPolishing: function() {
-    return '⏳ 学姐正在帮你润色，请稍等...';
-  },
-
-  submitPolishDone: function(original, polished, title) {
-    return '✨ AI润色完成！请选择：\n\n📝 原文：\n' + original.substring(0, 150) + '\n\n✨ 润色版：\n' + polished.substring(0, 150) + '\n\n✅ 回复「确认」使用润色版\n📄 回复「原文」使用原版\n🔄 回复「重写」重新填\n❌ 回复「取消」放弃';
-  },
-
-  submitPolishFailed: function(title, content) {
-    return '✏️ AI暂时忙不过来，咱们直接发布：\n\n📌 标题：' + title + '\n💬 内容：' + content.substring(0, 100) + (content.length > 100 ? '...' : '') + '\n\n✅ 回复「确认」提交\n🔄 回复「重写」重新来\n❌ 回复「取消」放弃';
-  },
-
-  submitSkipPolish: function(title, content) {
-    return '📄 好的，直接用原文发布：\n\n📌 标题：' + title + '\n💬 内容：' + content.substring(0, 100) + (content.length > 100 ? '...' : '') + '\n\n✅ 回复「确认」提交\n🔄 回复「重写」重新来\n❌ 回复「取消」放弃';
-  },
-
-  submitUsePolished: function(title, content) {
-    return '✅ 已使用润色版！\n\n📌 标题：' + title + '\n💬 润色后：' + content.substring(0, 100) + '\n\n✅ 回复「确认」提交\n🔄 回复「重写」重来\n❌ 回复「取消」放弃';
-  },
-
-  submitUseOriginal: function(title, content) {
-    return '📄 已使用原文！\n\n📌 标题：' + title + '\n💬 内容：' + content.substring(0, 100) + '\n\n✅ 回复「确认」提交\n🔄 回复「重写」重来\n❌ 回复「取消」放弃';
+  submitPreview: function(title, content) {
+    return '📄 请确认投稿内容：\n\n📌 标题：' + title + '\n💬 内容：' + content.substring(0, 100) + (content.length > 100 ? '...' : '') + '\n\n✅ 回复「确认」继续\n🔄 回复「重写」重新来\n❌ 回复「取消」放弃';
   },
 
   submitAskReTitle: function() {
@@ -100,7 +71,7 @@ module.exports = {
   },
 
   songStartPush: function() {
-    return '🎶 推歌｜每日歌曲推荐\n\n推歌是推荐歌曲到公众号「每日歌曲推荐」，审核入选后会发布在公众号文章里；它和申请校园广播播放的「点歌」是两件事。\n\n先告诉我想推荐的**歌曲名**吧 🎵\n\n（回复「取消」可以随时终止）';
+    return '🎶 推歌｜一首歌的时间\n\n推歌是推荐歌曲到公众号「一首歌的时间」，审核入选后会发布在公众号文章里；它和申请校园广播播放的「点歌」是两件事。\n\n先告诉我想推荐的**歌曲名**吧 🎵\n\n（回复「取消」可以随时终止）';
   },
 
   songAskArtist: function(name) {
@@ -130,7 +101,7 @@ module.exports = {
   songConfirm: function(name, artist, displayName) {
     var info = '🎵 ' + name + (artist ? ' - ' + artist : '');
     var byline = displayName ? '\n署名：' + displayName + '\n' : '\n';
-    return '━━━━━━━━━━━━━━\n' + info + byline + '━━━━━━━━━━━━━━\n\n确认投递到「每日歌曲推荐」吗？\n✅ 回复「确认」提交\n❌ 回复「取消」重填';
+    return '━━━━━━━━━━━━━━\n' + info + byline + '━━━━━━━━━━━━━━\n\n确认投递到「一首歌的时间」吗？\n✅ 回复「确认」提交\n❌ 回复「取消」重填';
   },
 
   songConfirmRetry: function(name, artist) {
@@ -145,7 +116,7 @@ module.exports = {
   songPushSuccess: function(name, artist, displayName) {
     var info = '🎵 ' + name + (artist ? ' - ' + artist : '');
     var byline = displayName ? '\n署名：' + displayName : '';
-    return '🎉 已收到这首歌！\n\n' + info + byline + '\n\n它已进入「每日歌曲推荐」候选，审核入选后会随公众号图文和大家见面。🎶\n\n🌐 ' + SITE;
+    return '🎉 已收到这首歌！\n\n' + info + byline + '\n\n它已进入「一首歌的时间」候选，审核入选后会随公众号图文和大家见面。🎶\n\n🌐 ' + SITE;
   },
 
   songPushFail: function() {
@@ -153,7 +124,7 @@ module.exports = {
   },
 
   radioSongGuide: function() {
-    return '📻 点歌和推歌是两件事哦~\n\n「点歌」是申请让歌曲在校园广播播放，需要到网站提交并等待审核，具体播放时间不另行通知。\n「推歌」是向公众号推荐歌曲，审核入选后会发布在公众号「每日歌曲推荐」文章里。\n\n想申请校园广播播放，请打开点歌页面：\n🌐 ' + SITE + '/radio\n\n想推荐到公众号，回复「推歌」即可~';
+    return '📻 点歌和推歌是两件事哦~\n\n「点歌」是申请让歌曲在校园广播播放，需要到网站提交并等待审核，具体播放时间不另行通知。\n「推歌」是向公众号推荐歌曲，审核入选后会发布在公众号「一首歌的时间」文章里。\n\n想申请校园广播播放，请打开点歌页面：\n🌐 ' + SITE + '/radio\n\n想推荐到公众号，回复「推歌」即可~';
   },
 
   bindGuide: function() {
@@ -243,18 +214,6 @@ module.exports = {
     return '🌤️ 天气服务暂时不可用~';
   },
 
-  imageReply: function() {
-    var tips = [
-      '这张图看起来好有意思呀！🖼️',
-      '哇塞！这是谁拍的/画的？太强了！🌟',
-      '这图我存了！嘿嘿~ 📸',
-      '好康好康！多发点（疯狂暗示）👀',
-    ];
-    return '🖼️ ' + tips[Math.floor(Math.random() * tips.length)] +
-      '\n\n这次没能看清图片内容😅 你可以再发一张清晰图片，或发文字跟我聊天~\n\n' +
-      '🔹 回复「帮助」查看所有功能\n📤 或者去 ' + SITE + ' 发帖';
-  },
-
   voiceReply: function() {
     var tips = [
       '哎呀我这耳朵不太好使😅',
@@ -262,7 +221,7 @@ module.exports = {
       '抱歉我还没学会听语音呢🙉',
     ];
     return '🎤 ' + tips[Math.floor(Math.random() * tips.length)] +
-      '\n\n暂时听不懂语音消息啦，发文字跟我聊天吧！\n\n' +
+      '\n\n请发送文字指令。\n\n' +
       '🔹 回复「帮助」查看所有功能';
   },
 
@@ -273,7 +232,7 @@ module.exports = {
       '原来你在这里呀！🗺️',
     ];
     return '📍 ' + tips[Math.floor(Math.random() * tips.length)] +
-      '\n\n不过我不会追踪你的位置啦，放心~😄\n回复关键词跟我聊天吧！\n\n' +
+      '\n\n不过我不会追踪你的位置啦，放心~😄\n回复「帮助」查看功能。\n\n' +
       '🌐 ' + SITE;
   },
 
@@ -289,7 +248,7 @@ module.exports = {
   },
 
   welcome: function() {
-    return '👋 欢迎关注校园墙！我是校园助手，你的学姐助手~🌸\n\n可以直接跟我聊天，或者去 ' + SITE + ' 逛逛哦~\n投稿、吃瓜、点歌都行~ 有什么想问的尽管说！';
+    return '👋 欢迎关注校园墙！我是墙墙，你的学姐助手~🌸\n\n回复「帮助」查看投稿、推歌和绑定等功能，也可以去 ' + SITE + ' 逛逛哦~';
   },
 
   cancel: function() {

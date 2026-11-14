@@ -7,22 +7,6 @@
       document.documentElement.setAttribute('data-theme', 'dark');
     }
     updateIcon();
-    const btn = document.getElementById('themeSwitch');
-    if (btn) {
-      btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        if (isDark) {
-          document.documentElement.removeAttribute('data-theme');
-          localStorage.setItem('theme', 'light');
-        } else {
-          document.documentElement.setAttribute('data-theme', 'dark');
-          localStorage.setItem('theme', 'dark');
-        }
-        updateIcon();
-        if (typeof updateThemeColor === 'function') updateThemeColor();
-      });
-    }
   }
 
   function updateIcon() {

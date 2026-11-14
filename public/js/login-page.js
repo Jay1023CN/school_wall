@@ -12,18 +12,13 @@
     var action = target.getAttribute('data-action');
     if (action === 'reload-captcha') {
       window.loadLoginCaptcha();
-    } else if (action === 'toggle-theme') {
-      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      if (dark) {
-        document.documentElement.removeAttribute('data-theme');
-        localStorage.setItem('theme', 'light');
-        target.textContent = '🌙';
-      } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        localStorage.setItem('theme', 'dark');
-        target.textContent = '☀️';
-      }
-      if (typeof window.updateThemeColor === 'function') window.updateThemeColor();
+    } else if (action === 'toggle-password') {
+      var passwordInput = document.getElementById('password');
+      if (!passwordInput) return;
+      var visible = passwordInput.type === 'password';
+      passwordInput.type = visible ? 'text' : 'password';
+      target.setAttribute('aria-pressed', visible ? 'true' : 'false');
+      target.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
     } else {
       return;
     }
@@ -66,7 +61,7 @@
     if (!errDiv) return;
     var msg = e.detail;
     if (typeof e.detail === 'object' && e.detail.ban_reason) {
-      msg = e.detail.message + '（原因：' + e.detail.ban_reason + '）\n请联系管理员 support@campus.example.com 申诉';
+      msg = e.detail.message + '（原因：' + e.detail.ban_reason + '）\n请联系管理员 admin@example.com 申诉';
     }
     errDiv.textContent = msg;
     errDiv.classList.add('show');

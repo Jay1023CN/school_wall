@@ -5,6 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { ipKeyGenerator } = require('express-rate-limit');
 const avatarFileStorage = require('../services/avatar-storage');
+const { optimizeUploadedImage } = require('../services/image-optimization');
 const { auth } = require('../middleware/auth');
 const { pool } = require('../config/database');
 const router = express.Router();
@@ -208,6 +209,7 @@ async function handlePostImagesUpload(req, res) {
         return res.json({ code: 400, message: '图片内容无效，请重新选择图片' });
       }
     }
+    for (const file of req.files) await optimizeUploadedImage(file);
     const ts = Date.now();
     const paths = req.files.map(f => `/uploads/posts/${f.filename}?t=${ts}`);
     res.json({ code: 200, message: '上传成功', data: { images: paths } });
@@ -242,6 +244,7 @@ async function handlePostVideoUpload(req, res) {
       removeUploadedFiles([videoFile, posterFile]);
       return res.json({ code: 400, message: '视频封面无效，请重新选择视频' });
     }
+    if (posterFile) await optimizeUploadedImage(posterFile);
     const video = `/uploads/videos/${videoFile.filename}`;
     const poster = posterFile ? `/uploads/posts/${posterFile.filename}` : null;
     return res.json({ code: 200, message: '视频上传成功', data: { video, poster } });
@@ -273,6 +276,8 @@ async function handleAvatarUpload(req, res) {
       avatarFileStorage.removeStoredFile(req.file.path, '回收无效头像');
       return res.json({ code: 400, message: '图片内容无效，请重新选择图片' });
     }
+
+    await optimizeUploadedImage(req.file);
 
     let existingFilename = await avatarFileStorage.findExistingAvatar(req.file.path);
     let selectedFilename = existingFilename || req.file.filename;

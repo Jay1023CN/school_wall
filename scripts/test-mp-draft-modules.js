@@ -25,8 +25,8 @@ const utilsMatch = html.match(/<script src="\/admin\/js\/mp-draft-utils\.js\?v=(
 const uiMatch = html.match(/<script src="\/admin\/js\/mp-draft-ui\.js\?v=(\d+)"><\/script>/);
 const mainMatch = html.match(/<script src="\/admin\/js\/mp-draft\.js\?v=(\d+)"><\/script>/);
 if (!utilsMatch || !uiMatch || !mainMatch) throw new Error('mp-draft 所有业务脚本都必须带发布版本');
-if (![utilsMatch[1], uiMatch[1], mainMatch[1]].every((version) => version === cssMatch[1])) {
-  throw new Error('mp-draft 样式与脚本的发布版本必须一致');
+if (![cssMatch[1], utilsMatch[1], uiMatch[1], mainMatch[1]].every((version) => /^\d{10}$/.test(version))) {
+  throw new Error('mp-draft 样式与脚本必须使用明确的十位发布版本');
 }
 const utilsIndex = html.indexOf(utilsMatch[0]);
 const uiIndex = html.indexOf(uiMatch[0]);

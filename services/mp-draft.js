@@ -141,7 +141,7 @@ function generateArticleTitle(options) {
   } else if (type === 'song' || (type === 'daily' && posts.length === 0 && songs.length > 0)) {
     topics = getSongTopics(songs, 2);
     var songSuffix = makeTopicSuffix(topics, songs.length, '首');
-    title = songSuffix ? ('每日歌曲推荐｜' + songSuffix) : '每日歌曲推荐｜今天想分享给你';
+    title = songSuffix ? ('一首歌的时间｜' + songSuffix) : '一首歌的时间｜今天想分享给你';
     digest = songSuffix ? ('留一点时间给 ' + songSuffix + '，愿它陪你度过一段校园时光。') : '今天挑了几首歌，想和你分享。';
     type = 'song';
   } else if (type === 'daily') {
@@ -184,19 +184,10 @@ function generateArticleTitle(options) {
 async function uploadMedia(imageUrl, type = 'image') {
   try {
     const token = await getAccessToken();
-    
-    let imageBuffer;
-    if (imageUrl.startsWith('http')) {
-      imageBuffer = await downloadImage(imageUrl);
-    } else if (imageUrl.startsWith('/')) {
-      imageBuffer = fs.readFileSync(resolvePublicFile(imageUrl));
-    } else {
-      imageBuffer = fs.readFileSync(imageUrl);
-    }
-
-    var ext = path.extname(imageUrl).toLowerCase();
-    var contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-    var filename = 'image' + ext;
+    var prepared = await prepareWechatUpload(imageUrl, { publicPath: true });
+    var imageBuffer = prepared.buffer;
+    var contentType = prepared.contentType;
+    var filename = prepared.filename;
 
     return new Promise((resolve, reject) => {
       const url = `https://api.weixin.qq.com/cgi-bin/media/upload?access_token=${token}&type=${type}`;
@@ -671,10 +662,11 @@ function resolvePublicFile(imageUrl) {
   return resolved;
 }
 
-function getImageExtension(imageUrl) {
-  var pathname = String(imageUrl || '').split(/[?#]/)[0];
-  var ext = path.extname(pathname).toLowerCase();
-  return ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp'].includes(ext) ? ext : '.jpg';
+async function prepareWechatUpload(source, options = {}) {
+  const buffer = options.publicPath && source.startsWith('http')
+    ? await downloadImage(source, options.timeoutMs)
+    : await fs.promises.readFile(options.publicPath && source.startsWith('/') ? resolvePublicFile(source) : source);
+  return require('./image-optimization').prepareWechatImage(buffer, source);
 }
 
 async function compressImageWithMagick(srcBuffer, targetBytes) {
@@ -718,16 +710,8 @@ async function compressImageWithMagick(srcBuffer, targetBytes) {
 async function uploadMpImage(imageUrl) {
   try {
     const token = await getAccessToken();
-    let imageBuffer;
-    if (imageUrl.startsWith('http')) {
-      imageBuffer = await downloadImage(imageUrl, 10000);
-    } else if (imageUrl.startsWith('/')) {
-      var localPath = resolvePublicFile(imageUrl);
-      imageBuffer = fs.readFileSync(localPath);
-    } else {
-      imageBuffer = fs.readFileSync(imageUrl);
-    }
-
+    var prepared = await prepareWechatUpload(imageUrl, { publicPath: true, timeoutMs: 10000 });
+    var imageBuffer = prepared.buffer;
     if (imageBuffer.length > 9 * 1024 * 1024) {
       var compressed = await compressImageWithMagick(imageBuffer, 9 * 1024 * 1024);
       if (compressed && compressed.buffer.length <= imageBuffer.length) {
@@ -737,14 +721,14 @@ async function uploadMpImage(imageUrl) {
         var filename = 'image' + ext;
       } else {
         console.warn('[MP素材] 压缩失败,仍按原图上传');
-        var ext = getImageExtension(imageUrl);
-        var contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-        var filename = 'image' + ext;
+        var ext = prepared.ext;
+        var contentType = prepared.contentType;
+        var filename = prepared.filename;
       }
     } else {
-      var ext = getImageExtension(imageUrl);
-      var contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-      var filename = 'image' + ext;
+      var ext = prepared.ext;
+      var contentType = prepared.contentType;
+      var filename = prepared.filename;
     }
 
     return new Promise(function(resolve, reject) {
@@ -824,10 +808,14 @@ function getArticleTextStats(article) {
 
 async function uploadPermanentImage(filePath) {
   var token = await getAccessToken();
-  var ext = path.extname(filePath).toLowerCase();
-  var contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-  var filename = 'image' + ext;
-  var imageBuffer = fs.readFileSync(filePath);
+  var prepared = await prepareWechatUpload(filePath);
+  return uploadPermanentPrepared(prepared, token);
+}
+
+function uploadPermanentPrepared(prepared, token) {
+  var contentType = prepared.contentType;
+  var filename = prepared.filename;
+  var imageBuffer = prepared.buffer;
 
   return new Promise(function(resolve, reject) {
     var url = `https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=${token}&type=image`;
@@ -1111,7 +1099,7 @@ function translateWeather(text) {
   return text;
 }
 async function getWeather(city = CONFIG.WEATHER_CITY) {
-  if (!String(city || '').trim()) return null;
+  if (!city) return null;
   try {
     if (CONFIG.WEATHER_API_KEY) {
       const nowDataStr = await httpGetWithTimeout(
@@ -1352,51 +1340,9 @@ async function createDraftWithConfig(article, config) {
 }
 
 async function uploadMediaWithToken(filePath, token) {
-  var ext = path.extname(filePath).toLowerCase();
-  var contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-  var filename = 'image' + ext;
-  var imageBuffer = fs.readFileSync(filePath);
-
-  return new Promise(function(resolve, reject) {
-    var url = `https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=${token}&type=image`;
-    var boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
-    var postData = Buffer.concat([
-      Buffer.from(`--${boundary}\r\n`),
-      Buffer.from(`Content-Disposition: form-data; name="media"; filename="${filename}"\r\n`),
-      Buffer.from(`Content-Type: ${contentType}\r\n\r\n`),
-      imageBuffer,
-      Buffer.from(`\r\n--${boundary}--\r\n`)
-    ]);
-    var options = {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'multipart/form-data; boundary=' + boundary,
-        'Content-Length': postData.length
-      }
-    };
-    var req = https.request(url, options, function(res) {
-      var data = '';
-      res.on('data', function(chunk) { data += chunk; });
-      res.on('end', function() {
-        try {
-          var json = JSON.parse(data);
-          if (json.media_id) {
-            resolve(json.media_id);
-          } else {
-            console.error('[MP永久素材] 上传失败:', data);
-            resolve(null);
-          }
-        } catch (e) { resolve(null); }
-      });
-    });
-    req.setTimeout(30000, function() {
-      try { req.destroy(); } catch(e) {}
-      resolve(null);
-    });
-    req.on('error', function() { resolve(null); });
-    req.write(postData);
-    req.end();
-  });
+  var prepared = await prepareWechatUpload(filePath);
+  try { return await uploadPermanentPrepared(prepared, token); }
+  catch (_) { return null; }
 }
 
 async function getTodayInHistory() {

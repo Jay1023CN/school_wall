@@ -6,6 +6,38 @@ const path = require('path');
 const { routeSource } = require('./lib/source-sections');
 
 function readRoute(name) {
+  if (name === 'admin.js') {
+    // 管理路由已按功能拆分；拼接入口和其挂载的子路由，保持旧的静态断言覆盖实际源码。
+    return [
+      'admin.js',
+      'admin/daily-songs.js',
+      'admin/slots.js',
+      'admin/system.js',
+      'admin/posts.js',
+      'admin/users.js',
+      'admin/songs.js',
+      'admin/feedbacks.js',
+      'admin/notifications.js',
+      'admin/logs.js',
+      'admin/gamification.js',
+      'admin/communications.js',
+      'admin/notices.js',
+      'admin/settings.js',
+      'admin/post-views.js',
+      'admin-stories.js'
+    ].map(file => `{\n${fs.readFileSync(path.join(__dirname, '..', 'routes', file), 'utf8')}\n}`).join('\n');
+  }
+  if (name === 'posts.js') {
+    // 帖子路由同样由入口和功能子路由组成，静态断言需覆盖实际挂载模块。
+    return [
+      'posts.js',
+      'posts/profiles.js',
+      'posts/feed.js',
+      'posts/write.js',
+      'posts/comments.js',
+      'posts/interactions.js'
+    ].map(file => `{\n${fs.readFileSync(path.join(__dirname, '..', 'routes', file), 'utf8')}\n}`).join('\n');
+  }
   return fs.readFileSync(path.join(__dirname, '..', 'routes', name), 'utf8');
 }
 
@@ -50,7 +82,7 @@ assert(songs.includes('beginTransaction()') && songs.includes('FOR UPDATE'), '�
 assert(songs.includes("CONVERT_TZ(?, '+08:00', @@session.time_zone)"), '点歌每日限制应按中国日期转换时间边界');
 assert(songs.includes('LIMIT ? OFFSET ?'), '点歌列表应使用受限分页参数');
 const songsList = routeSource(songs, 'get', '/list');
-assert(songsList.includes('WHERE sr.deleted_at IS NULL AND sr.status IN ("approved","played")'), '点歌列表必须排除软删除记录并保留状态筛选');
+assert(songsList.includes("'WHERE ' + PUBLIC_SONG_CONDITIONS") && songs.includes('sr.deleted_at IS NULL AND sr.status = "approved"') && songs.includes('sd.play_date >= ? AND sd.is_active = 1 AND ts.is_active = 1'), '公开点歌列表只展示已审核、未删除且日期和时段仍有效的点歌');
 assert(songsList.includes("'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'"), '点歌列表响应必须禁止缓存');
 assert(songsList.includes("'Pragma': 'no-cache'") && songsList.includes("'Expires': '0'"), '点歌列表响应应提供旧客户端兼容的防缓存头');
 
@@ -80,7 +112,8 @@ assert(reservations.includes("CONVERT_TZ(CONCAT(sr.reservation_date"), '预约�
 
 const site = readRoute('site.js');
 assert(site.includes('weatherRequest'), '天气请求应合并并发缓存未命中请求');
-assert(site.includes('LIMIT 50000'), 'Sitemap 查询应有标准数量边界');
+const publicSearch = fs.readFileSync(path.join(__dirname, '..', 'services', 'public-search.js'), 'utf8');
+assert(publicSearch.includes('MAX_SITEMAP_URLS = 50000') && publicSearch.includes('MAX_SITEMAP_URLS - PUBLIC_PAGES.length'), 'Sitemap 查询应给固定页面预留数量边界');
 assert(site.includes('config_key IN (${placeholders})'), '站点设置查询应限制在公开配置键');
 assert(site.includes("'festival_theme', 'festival_enabled', 'special_mode_520'"), '公开设置白名单应包含节日主题和新开关');
 assert(site.includes('festival_mode: festivalEnabled'), '公开接口应由新节日开关计算节日模式');
@@ -105,24 +138,22 @@ releaseNotes.forEach((note) => {
 const admin = readRoute('admin.js');
 const slotsAdmin = readRoute('admin/slots.js');
 const dailySongsAdmin = readRoute('admin/daily-songs.js');
-const systemAdmin = readRoute('admin/system.js');
-const postsAdmin = readRoute('admin/posts.js');
-const usersAdmin = readRoute('admin/users.js');
-const songsAdmin = readRoute('admin/songs.js');
-const settingsAdmin = readRoute('admin/settings.js');
-const postViewsAdmin = readRoute('admin/post-views.js');
-const communicationsAdmin = readRoute('admin/communications.js');
-const gamificationAdmin = readRoute('admin/gamification.js');
-const messagesAdmin = readRoute('admin/messages.js');
-
-const adminStats = routeSource(systemAdmin, 'get', '/stats');
+const adminFrontend = fs.readFileSync(path.join(__dirname, '..', 'frontend/admin/js/admin.js'), 'utf8');
+const overviewLoader = adminFrontend.slice(adminFrontend.indexOf('async function loadOverview()'), adminFrontend.indexOf('function updateBadge('));
+assert(overviewLoader.includes('Promise.allSettled(['), '后台概览的统计、公众号候选帖子和点歌请求应并行加载');
+assert(overviewLoader.includes("authFetch('/api/mp/hot-posts?hours=24&limit=5&excludeSynced=1')"), '后台概览应复用公众号候选来源并排除已同步帖子');
+assert(overviewLoader.includes('postIds=${encodeURIComponent(postId)}') && overviewLoader.includes('overview-mp-posts'), '后台概览的候选帖子应能带入公众号选帖工作台');
+assert(!overviewLoader.includes("authFetch('/api/admin/posts?status=pending&limit=5')"), '后台概览不再把待审核队列当作公众号候选');
+const mpDraftFrontend = fs.readFileSync(path.join(__dirname, '..', 'frontend/admin/js/mp-draft.js'), 'utf8');
+assert(mpDraftFrontend.includes("new URLSearchParams(window.location.search).get('postIds')") && mpDraftFrontend.includes('preselectedSet.has(String(p.id))'), '公众号工作台应预选从概览带入的帖子');
+const adminStats = routeSource(admin, 'get', '/stats');
 assert(adminStats.includes('SELECT COUNT(*) as total, COALESCE(SUM(status = "pending"), 0) as pending') && adminStats.includes('as today FROM posts WHERE is_deleted = 0'), '后台帖子总数、待审核和今日新帖聚合必须统一排除已删除帖子');
 assert(adminStats.includes('SUM(created_at >= CURDATE() AND created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY))'), '后台今日新帖应使用当天起止范围');
-const adminPostsList = routeSource(postsAdmin, 'get', '/posts');
+const adminPostsList = routeSource(admin, 'get', '/posts');
 assert(adminPostsList.includes('SELECT p.id, p.title, p.category, p.status, p.created_at, p.ip_region, p.is_pinned, u.username, u.nickname'), '后台帖子列表只应查询页面实际展示字段');
 const authMiddleware = fs.readFileSync(path.join(__dirname, '..', 'middleware', 'auth.js'), 'utf8');
 const checkin = readRoute('checkin.js');
-const usersList = routeSource(usersAdmin, 'get', '/users');
+const usersList = routeSource(admin, 'get', '/users');
 assert(usersList.includes("const { search = '', keyword = '', role = '' } = req.query"), '用户列表接口应接收角色筛选参数');
 assert(usersList.includes("const validRoles = ['user', 'reviewer', 'radio_admin', 'admin', 'super_admin']"), '用户列表角色筛选必须覆盖所有既有角色');
 assert(usersList.includes("conditions.push('role = ?')") && usersList.includes('params.push(roleFilter)'), '用户列表角色筛选必须传给 SQL 参数');
@@ -135,40 +166,39 @@ const slotsUpdate = slotsAdmin.slice(
 assert(!slotsUpdate.includes('debugInfo') && !slotsUpdate.includes('debug:'), '时段修改成功响应不得包含调试字段');
 assert(!slotsUpdate.includes('[DEBUG]') && !/console\.log\([^\n]*(?:weekday|SQL|affected)/i.test(slotsUpdate), '时段接口不得输出 weekday、SQL 或影响行调试信息');
 assert(slotsUpdate.includes("res.json({ code: 200, message: '修改成功' })"), '时段修改成功响应应保留');
-const settings = settingsAdmin;
-const songAdminList = songsAdmin.slice(songsAdmin.indexOf("router.get('/songs'"), songsAdmin.indexOf("router.get('/songs/:id'"));
+const settings = admin.slice(
+  admin.indexOf("router.get('/settings'"),
+  admin.indexOf("router.post('/test-email'")
+);
+const songAdminList = admin.slice(admin.indexOf("router.get('/songs'"), admin.indexOf("router.get('/songs/:id'"));
 assert(songAdminList.includes("CASE sr.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END"), '点歌管理应先显示待审核，再显示已通过未播放');
 assert(songAdminList.indexOf('ORDER BY CASE sr.status') < songAdminList.indexOf('LIMIT ? OFFSET ?'), '点歌状态排序必须在数据库分页之前');
-const oldViewsRoute = routeSource(postViewsAdmin, 'delete', '/post-views/old');
-const adminFrontend = fs.readFileSync(path.join(__dirname, '..', 'frontend/admin/js/admin.js'), 'utf8');
-const overviewLoader = adminFrontend.slice(adminFrontend.indexOf('async function loadOverview()'), adminFrontend.indexOf('function updateBadge('));
-assert(overviewLoader.includes('Promise.allSettled(['), '后台概览的统计、待审帖子和点歌请求应并行加载');
+const oldViewsRoute = routeSource(admin, 'delete', '/post-views/old');
 const writeTransactionTests = fs.readFileSync(path.join(__dirname, 'test-write-transaction.js'), 'utf8');
 const clearOldViews = adminFrontend.slice(adminFrontend.indexOf('window.clearOldPostViews ='), adminFrontend.indexOf('window.clearAllPostViews ='));
 assert(oldViewsRoute.includes('Number(days) < 1') && oldViewsRoute.includes('Number(days) > 36500'), '清理旧浏览记录必须拒绝非法天数');
-assert(clearOldViews.includes('const days = prompt(') && !clearOldViews.includes('confirm('), '清理旧浏览记录填写天数后应直接执行');
+assert(clearOldViews.includes('const days = prompt(') && clearOldViews.includes('confirm('), '清理旧浏览记录填写天数后应二次确认再执行');
 assert(settings.includes('festival_theme'), '后台系统设置应支持 festival_theme');
 assert(settings.includes('festival_enabled'), '后台系统设置应使用 festival_enabled 开关');
 assert(settings.includes('await connection.beginTransaction()') && settings.includes('await connection.commit()') && settings.includes('await rollbackOrDiscard(connection, dbErr)'), '后台设置保存失败必须回滚事务或销毁状态不明的连接');
 assert(writeTransactionTests.includes('db.failRollback = true') && writeTransactionTests.includes('discardedConnection.destroyed, 1'), '回滚失败专项必须验证事务连接被销毁而非放回连接池');
-assert(settingsAdmin.includes('siteRouter.invalidateSiteInfoCache()'), '保存后台设置后应清理公开站点设置缓存');
-assert(songsAdmin.includes("router.get('/song-reject-reasons', requirePermission('songs:review')") && songsAdmin.includes("router.put('/song-reject-reasons', requirePermission('songs:review')"), '打回理由预设应由点歌审核权限维护，而非系统设置权限');
-assert(songsAdmin.includes("router.get('/songs/:id', requirePermission('songs:review')"), '广播管理员应可查看点歌详情与预约播放时间');
+assert(admin.includes('siteRouter.invalidateSiteInfoCache()'), '保存后台设置后应清理公开站点设置缓存');
+assert(admin.includes("router.get('/song-reject-reasons', requirePermission('songs:review')") && admin.includes("router.put('/song-reject-reasons', requirePermission('songs:review')"), '打回理由预设应由点歌审核权限维护，而非系统设置权限');
+assert(admin.includes("router.get('/songs/:id', requirePermission('songs:review')"), '广播管理员应可查看点歌详情与预约播放时间');
 assert(authMiddleware.includes("reviewer: ['posts:review']"), '审核员只能保留帖子管理权限');
 assert(authMiddleware.includes("radio_admin: ['songs:review', 'songs:delete', 'slots:manage', 'stats:view']"), '广播管理员应只保留点歌、时段和数据概览权限');
 assert(authMiddleware.includes("admin: ['posts:review', 'posts:delete', 'songs:review', 'songs:delete', 'slots:manage', 'users:view', 'users:status', 'notices:manage', 'feedbacks:manage']"), '管理员权限必须限定为日常运营菜单');
-assert(gamificationAdmin.includes("router.get('/gamification', superAdminOnly") && gamificationAdmin.includes("router.post('/points', superAdminOnly") && messagesAdmin.includes("router.get('/messages', superAdminOnly"), '积分运营和私信管理接口必须仅允许最高管理员');
+assert(admin.includes("router.get('/gamification', superAdminOnly") && admin.includes("router.post('/points', superAdminOnly"), '积分运营接口必须仅允许最高管理员');
 assert(checkin.includes("router.post('/weekly-star', auth, superAdminOnly"), '本周之星发放必须仅允许最高管理员');
 assert(!settings.includes("console.log('[Settings]"), '系统设置接口不得输出无意义调试日志');
-const emailRoutes = [['get', '/email/recipients'], ['post', '/email/send-batch'], ['get', '/email/history']].map(([method, url]) => routeSource(communicationsAdmin, method, url)).join('\n');
+const emailRoutes = [['get', '/email/recipients'], ['post', '/email/send-batch'], ['get', '/email/history']].map(([method, url]) => routeSource(admin, method, url)).join('\n');
 assert(!emailRoutes.includes('console.log('), '邮件接口不得输出无意义调试日志');
 assert(!/console\.error\([^\n;]*,\s*err\s*\)/.test(emailRoutes), '邮件接口错误日志不得输出完整错误对象');
 assert(emailRoutes.includes('const [historyInsertResult] = await pool.execute(') && emailRoutes.includes('const historyId = historyInsertResult.insertId;'), '群发历史 ID 必须直接读取同一次 INSERT 结果，不能跨连接读取 LAST_INSERT_ID');
 assert(!emailRoutes.includes("SELECT LAST_INSERT_ID() as id"), '连接池中不得用另一条查询获取群发历史 ID');
-const storiesAdmin = readRoute('admin-stories.js');
-const storyStreamRoute = storiesAdmin.slice(
-  storiesAdmin.indexOf("router.get('/stories/generate-chapter-stream'"),
-  storiesAdmin.indexOf('const { escapeHtml }', storiesAdmin.indexOf("router.get('/stories/generate-chapter-stream'"))
+const storyStreamRoute = admin.slice(
+  admin.indexOf("router.get('/stories/generate-chapter-stream'"),
+  admin.indexOf('const { escapeHtml }', admin.indexOf("router.get('/stories/generate-chapter-stream'"))
 );
 assert(storyStreamRoute.includes("res.on('close'") && storyStreamRoute.includes('if (pingTimer) clearInterval(pingTimer);'), '小说 SSE 在客户端断开和结束时都必须清理心跳定时器');
 assert(storyStreamRoute.includes('res.writableEnded || res.destroyed'), '小说 SSE 不得向已关闭响应继续写入');
@@ -181,18 +211,16 @@ const songVoteRoute = songsRoute.slice(
 assert(songVoteRoute.includes('beginTransaction()') && songVoteRoute.includes('FOR UPDATE'), '歌曲热度投票必须在事务中锁定歌曲，避免并发覆盖分数');
 assert(songVoteRoute.includes('connection.commit()') && songVoteRoute.includes('connection.rollback()'), '歌曲热度投票必须完整提交或回滚');
 
-const postsComments = readRoute('posts/comments.js');
-const postsInteractions = readRoute('posts/interactions.js');
-const commentLikeRoute = postsComments.slice(
-  postsComments.indexOf("router.post('/comments/:commentId/like'"),
-  postsComments.indexOf("router.get('/:postId/comments/:commentId/replies'")
+const commentLikeRoute = readRoute('posts.js').slice(
+  readRoute('posts.js').indexOf("router.post('/comments/:commentId/like'"),
+  readRoute('posts.js').indexOf("router.get('/:postId/comments/:commentId/replies'")
 );
 assert(commentLikeRoute.includes('beginTransaction()') && commentLikeRoute.includes('FOR UPDATE'), '评论点赞切换必须串行化并保持点赞记录与计数一致');
-const replyLikeRoute = routeSource(postsComments, 'post', '/:postId/comments/:commentId/replies/:replyId/like');
+const replyLikeRoute = routeSource(readRoute('posts.js'), 'post', '/:postId/comments/:commentId/replies/:replyId/like');
 assert(replyLikeRoute.includes('beginTransaction()') && replyLikeRoute.includes('FOR UPDATE'), '回复点赞切换必须串行化并保持点赞记录与计数一致');
-const postViewRoute = postsInteractions.slice(
-  postsInteractions.indexOf("router.post('/:id/view'"),
-  postsInteractions.indexOf("router.get('/:id/views'")
+const postViewRoute = readRoute('posts.js').slice(
+  readRoute('posts.js').indexOf("router.post('/:id/view'"),
+  readRoute('posts.js').indexOf("router.get('/:id/views'")
 );
 assert(postViewRoute.includes('beginTransaction()') && postViewRoute.includes('FOR UPDATE'), '浏览记录去重与计数更新必须在同一事务中完成');
 assert(postViewRoute.indexOf('INSERT INTO post_views') < postViewRoute.indexOf('UPDATE posts SET view_count'), '浏览记录应先写入，再在同一事务中增加计数');
@@ -216,8 +244,9 @@ assert(notifySettings.includes("res.json({ code: 500, message: '服务器错误'
 
 const adminPageHtml = readPage('admin/index.html');
 const adminPage = `${adminPageHtml}\n${['admin.js', 'admin-stories.js']
+  .concat(['admin-operations.js'])
   .map((name) => readPage('admin/js/' + name)).join('\n')}`;
-const adminCss = readPage('admin/css/admin.css');
+const adminCss = `${readPage('admin/css/admin.css')}\n${readPage('admin/css/admin-panels.css')}`;
 assert(adminPage.includes('<tbody id="posts-tbody">') && adminPage.includes('<td colspan="8">'), '帖子管理空状态应覆盖实际八列');
 assert(adminPage.includes('<tbody id="users-tbody">') && adminPage.includes('<td colspan="9">'), '用户管理空状态应覆盖实际九列');
 assert(adminPage.includes('id="users-role-filter"') && adminPage.includes('value="radio_admin"'), '用户管理应提供广播管理员等身份筛选选项');
@@ -233,8 +262,8 @@ assert(adminPage.includes('推歌候选曲库') && adminPage.includes('多首歌
 assert(adminPage.includes('待在公众号页统一推送') && !adminPage.includes('title="去公众号推送页"'), '候选页不得提供单曲推送按钮，应统一到公众号推送页处理');
 assert(adminPage.includes('data-panel="daily-songs"') && adminPage.includes('data-super-admin-only="true"') && adminPage.includes('data-title="推歌候选"'), '推歌候选菜单必须标记为最高管理员专属');
 assert(adminPage.includes('href="/admin/mp-draft"') && adminPage.includes('data-super-admin-only="true"') && adminPage.includes('data-title="公众号推送"'), '公众号推送入口必须标记为最高管理员专属');
-assert(adminPage.includes('data-panel="messages" data-super-admin-only="true"') && adminPage.includes('href="/admin/gamification.html" class="sidebar-link" data-super-admin-only="true"'), '私信管理和积分运营入口必须仅对最高管理员显示');
-assert(adminPage.includes("const menuLinks = document.querySelectorAll('.sidebar-link[data-permission], .sidebar-link[data-super-admin-only]')"), '后台菜单权限检查必须覆盖最高管理员专属入口');
+assert(!adminPage.includes('data-panel="messages"') && adminPage.includes('href="/admin/gamification.html" class="sidebar-link" data-super-admin-only="true"'), '后台不显示私信管理，积分运营入口仅对最高管理员显示');
+assert(adminPage.includes("const menuLinks = document.querySelectorAll('.sidebar-link[data-permission], .sidebar-link[data-super-admin-only], #panel-overview [data-permission]')"), '后台菜单权限检查必须覆盖最高管理员专属入口');
 assert(admin.includes("router.use('/daily-songs', dailySongsRouter)"), '每日推歌路由必须从管理入口挂载在原 API 前缀下');
 assert(admin.includes("router.use('/slots', slotsRouter)"), '时段管理路由必须从管理入口挂载在原 API 前缀下');
 assert(admin.indexOf('router.use(auth, isStaff)') < admin.indexOf("router.use('/slots', slotsRouter)"), '时段子路由必须继承管理后台登录和员工身份校验');
@@ -258,10 +287,10 @@ assert(mpDraftRoute.includes("const { auth, isStaff, superAdminOnly, requirePerm
 assert(mpDraftRoute.includes("router.get('/weekly-song-schedule', superAdminOnly") && mpDraftRoute.includes('仅超级管理员可同步每日推歌'), '公众号点歌排期和每日推歌同步必须仅允许最高管理员');
 assert(mpDraftRoute.includes("const canPushDailySongs = req.user && req.user.role === 'super_admin'") && mpDraftRoute.includes('includeDailySongs'), '普通广播推送员生成普通图文时不得注入每日推歌');
 const releaseNotesService = readService('release-notes.js');
-assert(systemAdmin.includes("router.get('/deployment-status', requirePermission('settings:view')"), '部署状态只能通过管理后台权限接口读取');
+assert(adminRoute.includes("router.get('/deployment-status', requirePermission('settings:view')"), '部署状态只能通过管理后台权限接口读取');
 assert(adminPage.includes('id="deployment-state"') && adminPage.includes("authFetch('/api/admin/deployment-status?ts='"), '系统设置应展示并刷新线上部署状态');
-assert(systemAdmin.includes("router.get('/release-notes', requirePermission('settings:view')"), '更新记录只能通过后台设置权限接口读取');
-assert(!systemAdmin.includes("router.put('/release-notes'") && !systemAdmin.includes("router.post('/release-notes'"), '更新记录接口不得提供后台编辑能力');
+assert(adminRoute.includes("router.get('/release-notes', requirePermission('settings:view')"), '更新记录只能通过后台设置权限接口读取');
+assert(!adminRoute.includes("router.put('/release-notes'") && !adminRoute.includes("router.post('/release-notes'"), '更新记录接口不得提供后台编辑能力');
 assert(releaseNotesService.includes('normalizeReleaseNote') && releaseNotesService.includes('MAX_RELEASE_NOTES'), '更新记录必须经过统一字段校验和数量限制');
 assert(adminPage.includes('id="admin-release-notes"') && adminPage.includes("authFetch('/api/admin/release-notes?ts='"), '系统设置应展示并读取管理员更新记录');
 assert(adminPage.includes('changeItem.textContent = change'), '后台更新记录必须按文本节点渲染');
@@ -276,7 +305,7 @@ assert(!homePage.includes('app-booting::after'), '首页不得显示独立的粉
 
 const publicPageNames = [
   '404.html', 'agreement.html', 'edit-post.html', 'edit-profile.html', 'feedback.html', 'index.html',
-  'login.html', 'messages.html', 'new-post.html', 'post-detail.html', 'privacy.html', 'profile.html',
+  'login.html', 'new-post.html', 'post-detail.html', 'privacy.html', 'profile.html',
   'radio.html', 'register.html', 'reset-password.html'
 ];
 publicPageNames.forEach((pageName) => {

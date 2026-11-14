@@ -112,7 +112,7 @@ async function prepareWriteRequest(url, options) {
   var method = String(options.method || 'GET').toUpperCase();
   var path;
   try { path = new URL(url, window.location.origin).pathname; } catch (_) { return null; }
-  var supported = method === 'POST' && (/^\/api\/(songs|feedback|posts)\/?$/.test(path) || /^\/api\/posts\/\d+\/comments$/.test(path) || /^\/api\/messages\/conversations\/\d+\/messages$/.test(path));
+  var supported = method === 'POST' && (/^\/api\/(songs|feedback|posts)\/?$/.test(path) || /^\/api\/posts\/\d+\/comments$/.test(path));
   if (!supported || typeof options.body !== 'string' || hasHeader(options.headers, 'Idempotency-Key')) return null;
   if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') return null;
   var input = method + ':' + path + ':' + (getToken() || '') + ':' + options.body;
@@ -157,6 +157,9 @@ async function requestJson(url, options, withAuth) {
   if (!hasHeader(options.headers, 'Content-Type') && !(options.body instanceof FormData)) {
     options.headers['Content-Type'] = 'application/json';
   }
+  if (!hasHeader(options.headers, 'Accept')) {
+    options.headers.Accept = 'application/json';
+  }
   var writeFingerprint = await prepareWriteRequest(url, options);
   var requestOptions = Object.assign({}, options);
   var timeoutMs = Number.parseInt(options.timeoutMs, 10);
@@ -169,7 +172,7 @@ async function requestJson(url, options, withAuth) {
     var res = await fetch(url, requestOptions);
     if (res.status === 401) {
       logout();
-      window.location.href = '/login';
+      window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search + location.hash);
       return { code: 401, message: '请先登录' };
     }
 
@@ -230,40 +233,82 @@ function formatTime(dateStr) {
 
 function convertContentWithLinks(content, currentHost) {
   if (!content) return '';
-  var escaped = escapeHtml(content)
-    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
-    .replace(/\n/g, '<br>');
-  var myHost = currentHost || window.location.hostname;
-  var linkPattern = /((https?:\/\/)[^\s<>"]+)/gi;
-  var converted = escaped.replace(linkPattern, function(match, url, protocol) {
-    var cleanUrl = url.replace(/^https?:\/\//, '').substring(0, 40);
-    var isExternal = !url.includes(myHost) && !url.includes('localhost') && !url.includes('127.0.0.1');
-    var onclick = isExternal ? " onclick=\"event.stopPropagation();showExternalLinkWarning('" + escapeHtml(url) + "')\"" : '';
-    var className = isExternal ? ' class="external-link"' : '';
-    return '<a href="' + escapeHtml(url) + '"' + className + onclick + ' target="_blank" rel="noopener noreferrer">' + escapeHtml(cleanUrl) + '</a>';
-  });
-  return converted;
+  if (window.CampusLinks) return CampusLinks.render(content, { markdown: true, host: currentHost || window.location.hostname });
+  return escapeHtml(content).replace(/\n/g, '<br>');
 }
 
-window.showExternalLinkWarning = function(url) {
-  var modal = document.createElement('div');
-  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:10000;display:flex;align-items:center;justify-content:center';
-  modal.innerHTML = '<div style="background:#FFF;border-radius:16px;padding:28px 32px;max-width:380px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)">' +
-    '<div style="font-size:48px;margin-bottom:12px">⚠️</div>' +
-    '<div style="font-size:1.1rem;font-weight:700;color:#1F2937;margin-bottom:8px">安全风险提示</div>' +
-    '<div style="font-size:0.9rem;color:#6B7280;margin-bottom:16px;word-break:break-all;text-align:left;padding:10px;background:#F9FAFB;border-radius:8px;border:1px solid #E5E7EB">' + escapeHtml(url) + '</div>' +
-    '<div style="font-size:0.85rem;color:#EF4444;margin-bottom:20px;line-height:1.5">该链接指向外部网站，可能存在安全风险<br>请确认链接来源是否可信</div>' +
-    '<div style="display:flex;gap:10px;justify-content:center">' +
-      '<button onclick="document.body.removeChild(this.closest(\'div[style*="z-index:10000"]\'))" style="padding:10px 20px;border-radius:8px;border:1px solid #E5E7EB;background:#FFF;color:#6B7280;font-size:0.9rem;cursor:pointer;flex:1">取消</button>' +
-      '<button onclick="window.open(\'' + escapeHtml(url) + '\',\'_blank\');document.body.removeChild(this.closest(\'div[style*="z-index:10000"]\'))" style="padding:10px 20px;border-radius:8px;border:none;background:linear-gradient(135deg,#EF4444,#F87171);color:#FFF;font-size:0.9rem;font-weight:600;cursor:pointer;flex:1;box-shadow:0 4px 12px rgba(239,68,68,0.3)">继续访问</button>' +
-    '</div>' +
-  '</div>';
-  document.body.appendChild(modal);
-  modal.onclick = function(e) {
-    if (e.target === modal) modal.remove();
+(function () {
+  var overlay = null, returnFocus = null;
+
+  function closeLinkGuard() {
+    if (!overlay) return;
+    document.removeEventListener('keydown', overlay._onKey, true);
+    overlay.remove();
+    overlay = null;
+    if (returnFocus && returnFocus.focus) returnFocus.focus();
+    returnFocus = null;
+  }
+
+  window.showExternalLinkWarning = function (url) {
+    var target;
+    try { target = new URL(url, window.location.href); } catch (error) { return; }
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') return;
+    closeLinkGuard();
+    returnFocus = document.activeElement;
+    overlay = document.createElement('div');
+    overlay.className = 'link-guard-overlay';
+    overlay.innerHTML =
+      '<div class="link-guard" role="dialog" aria-modal="true" aria-labelledby="linkGuardTitle">' +
+        '<div class="link-guard-icon" aria-hidden="true"></div>' +
+        '<h2 class="link-guard-title" id="linkGuardTitle">即将离开校园墙</h2>' +
+        '<div class="link-guard-host"></div>' +
+        '<div class="link-guard-url"></div>' +
+        '<p class="link-guard-tip">这是外部网站，请确认来源可信，不要在其中输入密码或支付信息。</p>' +
+        '<div class="link-guard-actions">' +
+          '<button type="button" class="link-guard-btn" data-guard="cancel">取消</button>' +
+          '<button type="button" class="link-guard-btn" data-guard="copy">复制链接</button>' +
+          '<button type="button" class="link-guard-btn link-guard-primary" data-guard="go">继续访问</button>' +
+        '</div>' +
+      '</div>';
+    overlay.querySelector('.link-guard-host').textContent = target.hostname;
+    overlay.querySelector('.link-guard-url').textContent = target.href;
+    overlay._onKey = function (event) {
+      if (event.key === 'Escape') { event.preventDefault(); closeLinkGuard(); return; }
+      if (event.key !== 'Tab') return;
+      var buttons = overlay.querySelectorAll('button');
+      var first = buttons[0], last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) { closeLinkGuard(); return; }
+      var button = event.target.closest ? event.target.closest('[data-guard]') : null;
+      if (!button) return;
+      var action = button.getAttribute('data-guard');
+      if (action === 'go') { window.open(target.href, '_blank', 'noopener,noreferrer'); closeLinkGuard(); }
+      else if (action === 'cancel') closeLinkGuard();
+      else if (action === 'copy') {
+        var done = function () { showToast('链接已复制'); closeLinkGuard(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(target.href).then(done, function () { showToast('复制失败，请手动复制', 'error'); });
+        else showToast('复制失败，请手动复制', 'error');
+      }
+    });
+    document.addEventListener('keydown', overlay._onKey, true);
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-guard="cancel"]').focus();
   };
-};
+
+  // 捕获阶段先于卡片自身的点击处理：点链接只打开链接，不会连带跳进帖子详情。
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('a.post-link') : null;
+    if (!link) return;
+    event.stopPropagation();
+    if (link.getAttribute('data-link-kind') === 'external') {
+      event.preventDefault();
+      window.showExternalLinkWarning(link.href);
+    }
+  }, true);
+})();
 
 var LIKE_CACHE_PREFIX = 'like_status_';
 var LIKE_CACHE_EXPIRY = 7 * 24 * 60 * 60 * 1000;
@@ -352,7 +397,7 @@ function updateAdminLink(role) {
 
   var link = document.createElement('a');
   link.id = 'navAdminLink';
-  link.href = '/admin';
+  link.href = '/admin/index.html?rev=3ce1f91';
   link.className = 'nav-link nav-admin-link';
   var adminIcon = document.body.classList.contains('home-page')
     ? '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'
@@ -403,15 +448,18 @@ function initBottomTabs() {
   var tabs = document.querySelectorAll('.bottom-tab-bar .tab-item');
   if (!tabs.length) return;
   var path = window.location.pathname.replace(/\/$/, '') || '/';
+  if (path.endsWith('.html')) path = path.slice(0, -5);
+  if (path === '/index') path = '/';
   tabs.forEach(function(tab) {
     var href = tab.getAttribute('href') || '';
     var tabPath = href.split('#')[0].split('?')[0].replace(/\/$/, '') || '/';
-    var isHomeLike = tab.getAttribute('data-tab') === 'home' && (path === '/' || path.indexOf('/post/') === 0);
-    var isActive = isHomeLike || path === tabPath || (tab.getAttribute('data-tab') === 'profile' && ['/feedback', '/edit-profile'].indexOf(path) !== -1);
+    var isHomeLike = tab.getAttribute('data-tab') === 'home' && (path === '/' || path === '/post-detail' || path.indexOf('/post/') === 0);
+    var isPostLike = tab.getAttribute('data-tab') === 'post' && path === '/edit-post';
+    var isActive = isHomeLike || isPostLike || path === tabPath || (tab.getAttribute('data-tab') === 'profile' && ['/feedback', '/edit-profile'].indexOf(path) !== -1);
     tab.classList.toggle('active', isActive);
     if (isActive) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
-    if (tab.classList.contains('tab-item-center')) tab.setAttribute('aria-label', '发布帖子');
+    if (tab.getAttribute('data-tab') === 'post') tab.setAttribute('aria-label', '投稿');
   });
 }
 

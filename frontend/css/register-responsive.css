@@ -1,0 +1,180 @@
+html,
+    body {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    body.register-page-shell {
+      min-height: 100svh;
+    }
+
+    body.register-page-shell .mobile-auth-bar {
+      box-sizing: border-box;
+      width: min(calc(100% - 24px), 460px);
+      margin: calc(var(--navbar-height, 64px) + 12px) auto 0;
+      border: 1px solid rgba(255, 107, 157, 0.12);
+      border-radius: 14px;
+    }
+
+    body.register-page-shell .register-page-wrap {
+      box-sizing: border-box;
+      min-height: 0;
+      padding: 18px 16px 36px;
+      align-items: flex-start;
+    }
+
+    body.register-page-shell .register-card {
+      box-sizing: border-box;
+      width: min(100%, 460px);
+      min-width: 0;
+    }
+
+    body.register-page-shell .input-wrap,
+    body.register-page-shell .agreement-section,
+    body.register-page-shell .verify-tabs,
+    body.register-page-shell .wechat-reg-step,
+    body.register-page-shell .reg-code-status {
+      min-width: 0;
+    }
+
+    body.register-page-shell .form-input,
+    body.register-page-shell .captcha-input,
+    body.register-page-shell .wechat-code-row .form-input {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    body.register-page-shell .captcha-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(82px, 100px);
+      align-items: center;
+    }
+
+    body.register-page-shell .captcha-img {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100px;
+      object-fit: cover;
+      box-sizing: border-box;
+    }
+
+    body.register-page-shell .verify-tab,
+    body.register-page-shell .agreement-text,
+    body.register-page-shell .step-text,
+    body.register-page-shell .reg-code-status {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    body.register-page-shell .agreement-checkbox {
+      align-items: flex-start;
+    }
+
+    body.register-page-shell .agreement-checkbox .checkmark {
+      margin-top: 2px;
+    }
+
+    body.register-page-shell .agreement-modal .modal-body {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    body.register-page-shell .wechat-code-row {
+      min-width: 0;
+    }
+
+    body.register-page-shell .btn-copy-code {
+      flex: 0 0 auto;
+      min-height: 44px;
+    }
+
+    @media (max-width: 768px) {
+      body.register-page-shell .register-page-wrap {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      body.register-page-shell .register-card {
+        padding: 26px 18px;
+        border-radius: 22px;
+      }
+
+      body.register-page-shell .verify-tabs {
+        gap: 4px;
+      }
+
+      body.register-page-shell .verify-tab {
+        min-height: 42px;
+        padding-left: 8px;
+        padding-right: 8px;
+        line-height: 1.35;
+      }
+
+      body.register-page-shell .wechat-code-row {
+        gap: 6px;
+      }
+
+      body.register-page-shell .btn-copy-code {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body.register-page-shell .mobile-auth-bar {
+        margin-top: calc(var(--navbar-height, 58px) + 8px);
+      }
+
+      body.register-page-shell .register-page-wrap {
+        padding-top: 12px;
+        padding-bottom: 28px;
+      }
+
+      body.register-page-shell .captcha-group {
+        grid-template-columns: minmax(0, 1fr) 84px;
+        gap: 8px;
+      }
+
+      body.register-page-shell .captcha-img {
+        height: 42px;
+      }
+
+      body.register-page-shell .wechat-code-row {
+        flex-wrap: wrap;
+      }
+
+      body.register-page-shell .wechat-code-row .form-input {
+        flex: 1 1 150px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      body.register-page-shell .register-card {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      body.register-page-shell .captcha-group {
+        grid-template-columns: minmax(0, 1fr) 78px;
+      }
+
+      body.register-page-shell .verify-tab {
+        font-size: 0.78rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.register-page-shell *,
+      body.register-page-shell *::before,
+      body.register-page-shell *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }

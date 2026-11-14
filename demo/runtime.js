@@ -185,7 +185,7 @@
   document.addEventListener('DOMContentLoaded', function() {
     var bar = document.createElement('div'); bar.id = 'campus-demo-bar';
     bar.innerHTML = '<strong>校园墙</strong>' +
-      '<a href="' + base + '">首页</a><a href="' + base + 'radio.html">点歌</a><a href="' + base + 'messages.html">私信</a><a href="' + base + 'admin/">后台</a>' +
+      '<a href="' + base + '">首页</a><a href="' + base + 'radio.html">点歌</a><a href="' + base + 'admin/">后台</a>' +
       '<button type="button" data-demo-role="guest">游客</button><button type="button" data-demo-role="user">登录体验</button><button type="button" id="demo-reset">重新体验</button>';
     document.body.prepend(bar);
     bar.querySelectorAll('[data-demo-role]').forEach(function(button) { button.onclick = function() { selectRole(button.dataset.demoRole); location.href = base; }; });

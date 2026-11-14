@@ -7,15 +7,32 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
 
-const adminFiles = fs.existsSync(path.join(root, 'routes/admin'))
-  ? fs.readdirSync(path.join(root, 'routes/admin')).filter(f => f.endsWith('.js')).map(f => read(path.join('routes/admin', f))).join('\n')
-  : '';
-const admin = read('routes/admin.js') + '\n' + adminFiles;
-
-const postFiles = fs.existsSync(path.join(root, 'routes/posts'))
-  ? fs.readdirSync(path.join(root, 'routes/posts')).filter(f => f.endsWith('.js')).map(f => read(path.join('routes/posts', f))).join('\n')
-  : '';
-const posts = read('routes/posts.js') + '\n' + postFiles;
+const admin = [
+  'routes/admin.js',
+  'routes/admin/daily-songs.js',
+  'routes/admin/slots.js',
+  'routes/admin/system.js',
+  'routes/admin/posts.js',
+  'routes/admin/users.js',
+  'routes/admin/songs.js',
+  'routes/admin/feedbacks.js',
+  'routes/admin/notifications.js',
+  'routes/admin/logs.js',
+  'routes/admin/gamification.js',
+  'routes/admin/communications.js',
+  'routes/admin/notices.js',
+  'routes/admin/settings.js',
+  'routes/admin/post-views.js',
+  'routes/admin-stories.js'
+].map(read).join('\n');
+const posts = [
+  'routes/posts.js',
+  'routes/posts/profiles.js',
+  'routes/posts/feed.js',
+  'routes/posts/write.js',
+  'routes/posts/comments.js',
+  'routes/posts/interactions.js'
+].map(read).join('\n');
 const follows = read('routes/follows.js');
 const feedback = read('routes/feedback.js');
 const database = read('config/database.js');
@@ -23,9 +40,9 @@ const email = read('services/email.js');
 const health = read('routes/health.js');
 const gamification = read('services/gamification.js');
 
-assert(admin.includes("services/song-scheduling'"), '后台点歌排期规则必须由独立服务维护');
+assert(admin.includes("require('../../services/song-scheduling')"), '后台点歌排期规则必须由独立服务维护');
 assert(!admin.includes('async function approveSongWithSchedule') && !admin.includes('async function rescheduleApprovedSong'), '后台路由不得继续内联排期事务规则');
-assert(admin.includes("config/jwt-secret'"), '后台代登录必须复用全站 JWT 密钥配置');
+assert(admin.includes("require('../../config/jwt-secret')"), '后台代登录必须复用全站 JWT 密钥配置');
 assert(!admin.includes('randomBytes(32)'), '后台不得在缺少配置时生成临时 JWT 密钥');
 
 assert(!/CREATE TABLE|ALTER TABLE/.test(follows), '关注路由加载和请求期间不得执行 DDL');
@@ -34,7 +51,7 @@ assert(!/CREATE TABLE IF NOT EXISTS feedbacks/.test(feedback), '反馈路由不�
 assert(database.includes('await ensureFollowsTable(connection)') && database.includes('await ensureFeedbackTable(connection)'), '业务表必须由启动初始化统一确保');
 assert(database.includes('SHOW COLUMNS FROM comments LIKE "mentioned_users"'), '评论提及字段升级必须在启动迁移中显式检查');
 
-assert(admin.includes("services/async-utils'"), '后台应复用异步工具');
+assert(admin.includes("require('../../services/async-utils')"), '后台应复用异步工具');
 assert(email.includes("require('./async-utils')"), '邮件超时应复用异步工具');
 assert(health.includes("require('../services/async-utils')"), '健康检查超时应复用异步工具');
 assert(!email.includes('function withTimeout(') && !health.includes('function withTimeout('), '超时实现不得在业务模块重复维护');

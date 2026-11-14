@@ -98,9 +98,30 @@ const ai = require('../services/ai');
 
   nextResponse = { statusCode: 429, body: { error: { code: '1305', message: '模型访问量过大' } } };
   requestCount = 0;
-  const busy = await ai.getAIReply('高峰期测试');
-  assert.match(busy, /访问量较大/);
+  await assert.rejects(ai.getAIReply('高峰期测试'), { statusCode: 429 });
   assert.strictEqual(requestCount, 2);
+
+  const deadline = AbortSignal.timeout(3500);
+  requestCount = 0;
+  await assert.rejects(ai.answerWechatQuestion('高峰期测试', deadline), { statusCode: 429 });
+  assert.strictEqual(requestCount, 1);
+  assert.strictEqual(lastRequest.options.signal, deadline);
+  assert.strictEqual(lastRequest.options.hostname, 'open.bigmodel.cn');
+  const wechatPayload = JSON.parse(lastRequest.body);
+  assert.strictEqual(wechatPayload.model, 'glm-4.7-flash');
+  assert.strictEqual(wechatPayload.thinking.type, 'disabled');
+  nextResponse = { statusCode: 200, body: { choices: [{ message: { content: '回复「投稿」开始。' } }] } };
+  const history = [
+    { role: 'user', content: '我想发个帖子' },
+    { role: 'assistant', content: '可以通过公众号投稿' }
+  ];
+  assert.strictEqual(await ai.answerWechatQuestion('如何投稿？', deadline, history), '回复「投稿」开始。');
+  assert.deepEqual(JSON.parse(lastRequest.body).messages.slice(1), [
+    ...history, { role: 'user', content: [{ type: 'text', text: '如何投稿？' }] }
+  ]);
+  await assert.rejects(ai.answerWechatQuestion('过期问题', AbortSignal.abort()), { name: 'AbortError' });
+  assert.strictEqual(requestCount, 2);
+
   musicResponseQueue = [
     { body: { result: { songs: [{ name: '测试歌', artists: [{ name: '错误歌手' }], album: { name: '错误专辑' }, duration: 120000 }] } } },
     { body: { data: { song: { list: [{ songname: '测试歌', singer: [{ name: '错误歌手' }], albumname: '错误专辑', interval: 120 }] } } } }

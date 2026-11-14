@@ -7,17 +7,24 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/admin/css/admin.css?v=2026101701">
-    <link rel="preload" href="/admin/js/admin-request-cache.js?v=2026101501" as="script">
-    <link rel="preload" href="/admin/js/admin.js?v=2026102001" as="script">
+    <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+    <!-- Keep these admin style modules in source order; later files contain intentional cascade overrides. -->
+    <link rel="stylesheet" href="/admin/css/admin.css?v=2026102501">
+    <link rel="stylesheet" href="/admin/css/admin-daily-songs.css?v=2026102501">
+    <link rel="stylesheet" href="/admin/css/admin-dashboard.css?v=2026102502">
+    <link rel="stylesheet" href="/admin/css/admin-tables.css?v=2026102501">
+    <link rel="stylesheet" href="/admin/css/admin-panels.css?v=2026102503">
+    <link rel="stylesheet" href="/admin/css/admin-overview.css?v=2026110506">
+    <link rel="preload" href="/admin/js/admin-request-cache.js?v=2026102502" as="script">
+    <link rel="preload" href="/admin/js/admin.js?v=82819115eb2f" as="script">
 
 
 
 
 <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
 </head>
-<body class="admin-page">
+<body class="admin-page admin-overview-design">
 
     <div id="adminLogin">
         <div class="kawaii-star">⭐</div>
@@ -84,14 +91,16 @@
             <div class="sidebar-header">
                 <a href="/" class="sidebar-logo" id="sidebar-logo" title="返回首页">
                     <svg class="logo-icon-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                    <span class="logo-text">校园墙管理 <span style="font-size:0.75em;opacity:0.5;">by EDITOR</span></span>
+                    <span class="logo-text">校园墙<span>管理后台</span></span>
                 </a>
-                <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="收起菜单">
+                <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" type="button" title="收起菜单" aria-label="收起菜单" aria-expanded="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
             </div>
 
-            <nav class="sidebar-nav" id="sidebar-nav">
+            <button class="sidebar-close-btn" id="sidebar-close-btn" type="button" aria-label="关闭管理菜单"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+
+            <nav class="sidebar-nav" id="sidebar-nav" aria-label="后台导航">
                 <div class="nav-section">
                     <div class="nav-section-title">主要功能</div>
                     <a href="#" class="sidebar-link active" data-panel="overview" data-permission="stats:view" data-title="数据概览">
@@ -153,6 +162,7 @@
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="9" y1="10" x2="15" y2="10"></line></svg>
                         </span>
                         <span class="link-text">反馈管理</span>
+                        <span class="link-badge" id="badge-pending-feedbacks" style="display:none;">0</span>
                     </a>
                     <a href="#" class="sidebar-link" data-panel="email" data-permission="notices:manage" data-title="邮件群发">
                         <span class="link-icon">
@@ -183,12 +193,6 @@
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/><path d="M9 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-2 2z"/></svg>
                         </span>
                         <span class="link-text">微信测试</span>
-                    </a>
-                    <a href="#" class="sidebar-link" data-panel="messages" data-super-admin-only="true" style="display:none" data-title="私信管理">
-                        <span class="link-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="8" cy="10" r="1"/></svg>
-                        </span>
-                        <span class="link-text">私信管理</span>
                     </a>
                     <div class="nav-section">
                         <div class="nav-section-title">运营工具</div>
@@ -236,12 +240,16 @@
                     <button class="admin-mobile-toggle" id="admin-mobile-toggle" type="button" aria-label="打开管理菜单" aria-controls="admin-sidebar" aria-expanded="false">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                     </button>
-                    <h1 id="panel-title">数据概览</h1>
+                    <div class="topbar-heading"><h1 id="panel-title">数据概览</h1><p id="overview-welcome">欢迎回来，今天也把校园里的小事照顾好。</p></div>
                 </div>
                 <div class="topbar-right">
                     <div class="topbar-search">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input type="text" placeholder="搜索功能..." id="topbar-search-input">
+                        <input type="text" placeholder="搜索管理功能…" aria-label="搜索管理功能" id="topbar-search-input" role="combobox" aria-autocomplete="list" aria-controls="topbar-search-results" aria-expanded="false" autocomplete="off">
+                        <div class="topbar-search-popup" id="topbar-search-popup" hidden>
+                            <div id="topbar-search-results" role="listbox" aria-label="管理功能"></div>
+                            <div class="topbar-search-empty" id="topbar-search-empty" role="status" hidden>没有找到对应功能，试试“点歌”或“帖子”</div>
+                        </div>
                     </div>
                     <button class="theme-toggle" id="themeToggle" title="切换深色/浅色模式">🌙</button>
                     <button class="topbar-bell" id="topbar-bell" title="通知">
@@ -283,55 +291,58 @@
             <div class="admin-panel active" id="panel-overview">
 
                 <div class="stats-grid">
-                    <div class="stat-card stat-blue" style="--stat-color: #60A5FA;">
-                        <span class="stat-icon">👥</span>
-                        <div class="stat-value" id="stat-total-users">0</div>
-                        <div class="stat-label">总用户数</div>
+                    <div class="stat-card stat-blue" data-metric="users">
+                        <div class="stat-heading"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="metric-users" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a390ff"/><stop offset="1" stop-color="#613ce5"/></linearGradient></defs><circle cx="12" cy="14" r="7" fill="#b5a6ff"/><circle cx="36" cy="14" r="7" fill="#9e84fa"/><path d="M1 37v-5a11 11 0 0 1 21 0v5zM26 37v-5a11 11 0 0 1 21 0v5z" fill="#a18afa"/><circle cx="24" cy="15" r="9" fill="url(#metric-users)" stroke="#f1edff" stroke-width="2"/><path d="M11 43v-7a13 13 0 0 1 26 0v7z" fill="url(#metric-users)" stroke="#f1edff" stroke-width="2"/></svg></span><div><div class="stat-label">总用户数</div><div class="stat-value" id="stat-total-users">—</div></div></div>
+                        <div class="stat-insight" id="insight-users">正在读取数据</div>
+                        <div class="stat-chart" id="chart-users" aria-label="近7日 · 新增用户"><span class="chart-status">趋势加载中</span></div>
+                        <div class="stat-bottom"><span>近7日 · 新增用户</span><button type="button" class="stat-more" data-admin-action="overview-open" data-panel="users" data-permission="users:view" aria-label="查看总用户数">›</button></div>
                     </div>
-                    <div class="stat-card stat-pink">
-                        <span class="stat-icon">📝</span>
-                        <div class="stat-value" id="stat-total-posts">0</div>
-                        <div class="stat-label">总帖子数</div>
+                    <div class="stat-card stat-pink" data-metric="posts">
+                        <div class="stat-heading"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="metric-posts" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc4dc"/><stop offset="1" stop-color="#ff679c"/></linearGradient></defs><path d="M8 3h24l8 8v32H8z" fill="url(#metric-posts)"/><path d="M32 3v10h8" fill="#ffe2ed"/><path d="M14 17h15M14 23h12M14 29h9" stroke="#fff" stroke-width="2" opacity=".8"/><path d="m23 34 17-19 7 7-17 19-10 3z" fill="#ff6c94" stroke="#fff0f5" stroke-width="1.5"/><path d="m23 34 7 7-10 3z" fill="#d7497b"/></svg></span><div><div class="stat-label">总帖子数</div><div class="stat-value" id="stat-total-posts">—</div></div></div>
+                        <div class="stat-insight" id="insight-posts">正在读取数据</div>
+                        <div class="stat-chart" id="chart-posts" aria-label="近7日 · 发帖趋势"><span class="chart-status">趋势加载中</span></div>
+                        <div class="stat-bottom"><span>近7日 · 发帖趋势</span><button type="button" class="stat-more" data-admin-action="overview-open" data-panel="posts" data-permission="posts:review" aria-label="查看总帖子数">›</button></div>
                     </div>
-                    <div class="stat-card stat-purple">
-                        <span class="stat-icon">✨</span>
-                        <div class="stat-value" id="stat-today-posts">0</div>
-                        <div class="stat-label">今日新帖</div>
+                    <div class="stat-card stat-purple" data-metric="today">
+                        <div class="stat-heading"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="metric-today" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffdf91"/><stop offset="1" stop-color="#ffb83b"/></linearGradient></defs><path d="M27 4c3 13 4 14 16 18-12 4-13 5-16 20-4-15-5-16-17-20C22 18 23 17 27 4z" fill="url(#metric-today)"/><path d="m8 1 2 7 6 2-6 3-2 7-2-7-6-3 6-2zM8 29l2 5 5 2-5 2-2 6-2-6-5-2 5-2z" fill="#ffe4a4"/></svg></span><div><div class="stat-label">今日新帖</div><div class="stat-value" id="stat-today-posts">—</div></div></div>
+                        <div class="stat-insight" id="insight-today">正在读取数据</div>
+                        <div class="stat-chart" id="chart-today" aria-label="近7日 · 每日新帖"><span class="chart-status">趋势加载中</span></div>
+                        <div class="stat-bottom"><span>近7日 · 每日新帖</span><button type="button" class="stat-more" data-admin-action="overview-open" data-panel="posts" data-permission="posts:review" aria-label="查看今日新帖">›</button></div>
                     </div>
-                    <div class="stat-card stat-yellow">
-                        <span class="stat-icon">🎵</span>
-                        <div class="stat-value" id="stat-pending-songs">0</div>
-                        <div class="stat-label">待审核点歌</div>
+                    <div class="stat-card stat-yellow" data-metric="songs">
+                        <div class="stat-heading"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="metric-songs" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a786ff"/><stop offset="1" stop-color="#6d47dd"/></linearGradient></defs><path d="M16 10 40 4v31h-6V14l-12 3v22h-6z" fill="url(#metric-songs)"/><ellipse cx="13" cy="39" rx="9" ry="7" transform="rotate(-20 13 39)" fill="#8460eb"/><ellipse cx="31" cy="34" rx="9" ry="7" transform="rotate(-20 31 34)" fill="#9370ed"/><path d="m19 12 18-4" stroke="#c9b6ff" stroke-width="2"/></svg></span><div><div class="stat-label">待审核点歌</div><div class="stat-value" id="stat-pending-songs">—</div></div></div>
+                        <div class="stat-insight" id="insight-songs">正在读取数据</div>
+                        <div class="stat-chart" id="chart-songs" aria-label="近7日提交 · 当前待审"><span class="chart-status">趋势加载中</span></div>
+                        <div class="stat-bottom"><span>近7日提交 · 当前待审</span><button type="button" class="stat-more" data-admin-action="overview-open" data-panel="songs" data-permission="songs:review" aria-label="查看待审核点歌">›</button></div>
                     </div>
-                    <div class="stat-card stat-green" style="--stat-color: #34D399;">
-                        <span class="stat-icon">👁️</span>
-                        <div class="stat-value" id="stat-today-views">0</div>
-                        <div class="stat-label">今日浏览量</div>
+                    <div class="stat-card stat-green" data-metric="views">
+                        <div class="stat-heading"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="metric-views" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#65efd4"/><stop offset="1" stop-color="#09ae95"/></linearGradient></defs><path d="M1 24C12 3 36 3 47 24 36 45 12 45 1 24z" fill="url(#metric-views)"/><ellipse cx="24" cy="24" rx="11" ry="14" fill="#087c77"/><ellipse cx="24" cy="25" rx="7" ry="10" fill="#075a62"/><circle cx="20" cy="17" r="4" fill="#e5fff8"/></svg></span><div><div class="stat-label">今日浏览量</div><div class="stat-value" id="stat-today-views">—</div></div></div>
+                        <div class="stat-insight" id="insight-views">正在读取数据</div>
+                        <div class="stat-chart" id="chart-views" aria-label="近7日 · 浏览趋势"><span class="chart-status">趋势加载中</span></div>
+                        <div class="stat-bottom"><span>近7日 · 浏览趋势</span><button type="button" class="stat-more" data-admin-action="overview-open" data-panel="postviews" data-permission="post-views:view" aria-label="查看今日浏览量">›</button></div>
                     </div>
                 </div>
-
                 <div class="overview-grid">
 
-                    <div class="overview-section">
-                        <div class="section-title">📋 待审核帖子</div>
-                        <div class="overview-list" id="overview-pending-posts">
+                    <div class="overview-section" id="overview-mp-posts-section" hidden>
+                        <div class="section-title">
+                            <span class="section-heading"><span class="section-icon" aria-hidden="true">▤</span>可推送到公众号</span>
+                            <a class="overview-section-action" href="/admin/mp-draft.html">打开推送工作台</a>
+                        </div>
+                        <p class="overview-section-note">最近 24 小时的公开帖子，可直接带入公众号图文。</p>
+                        <div class="overview-list" id="overview-mp-posts" aria-live="polite">
                             <div class="admin-empty">
-                                <span class="empty-emoji">🎉</span>
-                                <span>暂无待审核帖子</span>
+                                <span class="empty-emoji">📰</span>
+                                <span>正在加载可推送帖子</span>
                             </div>
                         </div>
                     </div>
 
 
-                    <div class="overview-section">
-                        <div class="section-title">🎵 待审核点歌</div>
-                        <div class="overview-list" id="overview-pending-songs">
-                            <div class="admin-empty">
-                                <span class="empty-emoji">🎉</span>
-                                <span>暂无待审核点歌</span>
-                            </div>
-                        </div>
-                    </div>
+                    <section class="overview-section" data-permission="songs:review">
+                        <div class="section-title"><span class="section-heading"><span class="section-icon" aria-hidden="true">♫</span>待审核点歌</span><button type="button" class="overview-more" data-admin-action="overview-open" data-panel="songs">查看更多 <span aria-hidden="true">→</span></button></div>
+                        <div class="overview-list" id="overview-pending-songs" aria-live="polite"><div class="overview-state">正在加载待审核点歌…</div></div>
+                    </section>
                 </div>
             </div>
 
@@ -1074,49 +1085,6 @@
             </div>
 
 
-            <div class="admin-panel" id="panel-messages">
-
-                <div class="msg-panel-header">
-                    <div class="msg-panel-heading">
-                        <span class="msg-panel-icon" aria-hidden="true">💬</span>
-                        <div>
-                            <h3>私信管理</h3>
-                            <p>查看用户会话、清理记录和永久删除单条消息</p>
-                        </div>
-                    </div>
-                    <div class="msg-panel-stats" aria-live="polite">
-                        <span class="msg-stat"><strong id="msg-count">0</strong><small>个会话</small></span>
-                        <span class="msg-stat"><strong id="msg-message-count">0</strong><small>条消息</small></span>
-                    </div>
-                </div>
-                <div id="msg-conversation-list">
-                    <div class="msg-list-toolbar">
-                        <div>
-                            <strong>会话列表</strong>
-                            <span>按最近消息快速查看</span>
-                        </div>
-                        <span id="msg-list-summary">共 0 个会话</span>
-                    </div>
-                    <div class="admin-table-wrapper msg-table-wrapper">
-                        <table class="msg-table">
-                            <thead><tr>
-                                <th>ID</th><th>用户A</th><th>用户B</th><th>最后消息</th><th>总消息</th><th>已删</th><th>清空状态</th><th>操作</th>
-                            </tr></thead>
-                            <tbody id="msg-conv-tbody">
-                                <tr><td colspan="8"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div id="msg-detail-view" style="display:none;">
-                    <div class="msg-detail-toolbar">
-                        <button type="button" class="msg-back" data-admin-action="back-to-message-list">← 返回会话列表</button>
-                        <span>会话详情</span>
-                    </div>
-                    <div class="msg-detail" id="msg-detail-content"></div>
-                </div>
-            </div>
-
 
             <div class="admin-panel" id="panel-trash">
                 <div class="admin-table-wrapper">
@@ -1156,8 +1124,8 @@
 
 
             <div class="admin-panel" id="panel-postviews">
-                <div class="admin-table-header" style="flex-wrap: wrap; gap: 12px;">
-                    <h3>👁️ 浏览记录</h3>
+                <div class="admin-table-header postviews-header" style="flex-wrap: wrap; gap: 12px;">
+                    <h3>浏览记录</h3>
                     <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <div class="table-size-selector">
                             <label>每页</label>
@@ -1167,10 +1135,26 @@
                                 <option value="100">100条</option>
                             </select>
                         </div>
-                        <button class="btn btn-sm btn-ghost" data-admin-action="clear-old-postviews">🗑️ 清空旧记录</button>
-                        <button class="btn btn-sm btn-danger" data-admin-action="clear-all-postviews">🗑️ 清空全部</button>
+                        <button class="btn btn-sm btn-ghost" data-admin-action="clear-old-postviews">清理旧记录</button>
+                        <button class="btn btn-sm btn-ghost postviews-clear-all" data-admin-action="clear-all-postviews">清空全部</button>
                     </div>
                 </div>
+                <form id="postviews-retention" class="view-retention" aria-label="浏览记录自动清理" aria-busy="true">
+                    <div class="view-retention-heading">
+                        <span class="view-retention-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L20 8M20 3v5h-5"/><path d="M12 7v5l3 2"/></svg></span>
+                        <div><h4>自动清理</h4><p id="retention-summary">正在读取设置…</p></div>
+                        <label class="retention-toggle"><input type="checkbox" id="retention-enabled" aria-label="开启自动清理" disabled><span aria-hidden="true"></span></label>
+                    </div>
+                    <fieldset id="retention-fields" disabled>
+                        <div class="retention-controls">
+                            <label for="retention-days">保留最近</label>
+                            <div class="retention-days-wrap"><input type="number" id="retention-days" min="1" max="36500" step="1" inputmode="numeric" required aria-describedby="retention-help"><span>天</span></div>
+                            <button type="submit" class="btn" id="retention-save" disabled>保存设置</button>
+                        </div>
+                    </fieldset>
+                    <p class="retention-help" id="retention-help">每天凌晨 3 点（服务器时间）及服务启动时执行。只清理浏览明细，不影响帖子累计浏览量。</p>
+                    <div class="retention-feedback"><span id="retention-status" role="status" aria-live="polite"></span><button type="button" id="retention-retry" hidden>重新读取</button></div>
+                </form>
                 <div class="admin-search-bar">
                     <input type="text" class="admin-search-input" id="postviews-search" placeholder="搜索帖子标题或内容...">
                     <button class="btn btn-primary" data-admin-action="load-postviews">搜索</button>
@@ -1387,7 +1371,7 @@
                             <div class="settings-label">SMTP 账号</div>
                             <div class="settings-desc">发送邮箱的完整地址</div>
                         </div>
-                        <input type="text" class="settings-input" id="setting-smtp-user" placeholder="support@campus.example.com" style="max-width:300px;" data-admin-action="auto-save-settings">
+                        <input type="text" class="settings-input" id="setting-smtp-user" placeholder="your@email.com" style="max-width:300px;" data-admin-action="auto-save-settings">
                     </div>
                     <div class="settings-row">
                         <div>
@@ -1737,9 +1721,11 @@
     </div>
 
 
-    <script src="/admin/js/admin-request-cache.js?v=2026101501"></script>
-    <script src="/admin/js/admin.js?v=2026102001"></script>
-    <script src="/admin/js/admin-stories.js?v=20260917"></script>
+    <script src="/admin/js/admin-request-cache.js?v=2026102502"></script>
+    <script src="/admin/js/admin-overview.js?v=2026102501"></script>
+    <script src="/admin/js/admin.js?v=82819115eb2f"></script>
+    <script src="/admin/js/admin-operations.js?v=2026102501"></script>
+    <script src="/admin/js/admin-stories.js?v=fc26ebd78b3c"></script>
 
 
 

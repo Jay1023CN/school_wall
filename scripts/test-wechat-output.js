@@ -9,12 +9,14 @@ const fs = require('fs');
 
 const replyPath = path.join(__dirname, '..', 'services', 'wechat-reply.js');
 const originalLoad = Module._load;
-let aiCalls = 0;
+delete process.env.WECHAT_AI_ENABLED;
+let modelResponse;
+const modelRequests = [];
 let availableRegCode = '';
 let pendingRegCode = '';
 let verifiedRegCode = '';
 
-Module._load = function(request, parent, isMain) {
+const mockLoad = function(request, parent, isMain) {
   if (request === '../config/database') {
     return {
       pool: {
@@ -42,14 +44,26 @@ Module._load = function(request, parent, isMain) {
       }
     };
   }
-  if (request === './ai') return { getAIReply: async function() { aiCalls += 1; return '不应出现的 AI 回复'; } };
-  if (request === './wechat-flows') return {};
+  if (request === './ai') return {
+    async answerWechatQuestion(text, signal, history) {
+      modelRequests.push({ text, history });
+      signal.throwIfAborted();
+      if (modelResponse instanceof Error) throw modelResponse;
+      return modelResponse;
+    }
+  };
+  if (request === './wechat-flows') return {
+    handleSubmitFlow: async () => null,
+    handleSongFlow: async () => null,
+    handleImageForSubmit: async () => null
+  };
   if (request === './mp-draft') return {};
   if (request === './wechat') return {};
   return originalLoad.call(this, request, parent, isMain);
 };
 
 let reply;
+Module._load = mockLoad;
 try {
   reply = require(replyPath);
 } finally {
@@ -70,16 +84,16 @@ const success = persona.songPushSuccess('A & B', '歌手');
 const namedConfirm = persona.songConfirm('A & B', '歌手', '账号昵称');
 const namedSuccess = persona.songPushSuccess('A & B', '歌手', '账号昵称');
 const nicknameRequired = persona.songNicknameRequired();
-assert.ok(help.includes('每日歌曲推荐'), '帮助菜单应说明公众号推歌入口');
+assert.ok(help.includes('一首歌的时间'), '帮助菜单应说明公众号推歌入口');
 assert.ok(help.includes('点歌') && help.includes('广播') && help.includes('推歌') && help.includes('公众号'), '帮助菜单应区分广播点歌和公众号推歌');
-assert.ok(start.includes('每日歌曲推荐'), '推歌首屏应说明投稿去向');
+assert.ok(start.includes('一首歌的时间'), '推歌首屏应说明投稿去向');
 assert.ok(start.includes('点歌') && start.includes('公众号'), '推歌首屏应说明其与校园广播点歌的区别');
 assert.ok(!persona.songAskArtist('测试曲').includes('跳过'), '推歌歌手不能再允许跳过');
 assert.ok(persona.songArtistRequired().includes('歌手姓名'), '未填写歌手时应提示必填');
 assert.ok(persona.songNotFound('测试曲', '测试歌手').includes('暂时没有搜到'), '搜不到歌曲时应明确告知');
 const radioGuide = persona.radioSongGuide();
 assert.ok(radioGuide.includes('校园广播') && radioGuide.includes('公众号') && radioGuide.includes('/radio'), '点歌指引应先区分用途，再提供校园广播网页入口');
-assert.ok(confirm.includes('每日歌曲推荐') && confirm.includes('确认'), '确认步骤应保留确认命令');
+assert.ok(confirm.includes('一首歌的时间') && confirm.includes('确认'), '确认步骤应保留确认命令');
 assert.ok(success.includes('候选') && success.includes('审核'), '成功反馈不能暗示未审核内容已发布');
 assert.ok(namedConfirm.includes('署名：账号昵称'), '点歌确认应展示实际署名');
 assert.ok(namedSuccess.includes('署名：账号昵称'), '点歌成功应展示实际署名');
@@ -106,11 +120,59 @@ assert.ok(!flowSource.includes("'匿名同学'"), '点歌和投稿流程不得�
   assert.ok(newCodeReply.includes('微信验证已完成') && newCodeReply.includes(availableRegCode), '新 REG 必须优先于旧的已验证待提交记录');
   const authSource = fs.readFileSync(path.join(__dirname, '..', 'routes', 'auth.js'), 'utf8');
   assert.ok(authSource.includes('used: !!record.used') && authSource.includes("state = record.used ? 'registered'"), '注册码状态接口必须区分已注册和仅微信验证');
-  const registerSource = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'register.html'), 'utf8');
+  const registerSource = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'register.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'register-page.js'), 'utf8');
   assert.ok(registerSource.includes('pollRegCodeStatus({ manual: true })'), '恢复 REG 验证码后必须立即主动检查状态');
   assert.ok(registerSource.includes('检查并继续') && registerSource.includes('暂时无法检查验证状态'), 'REG 恢复流程必须提供明确的操作和错误反馈');
   assert.ok(registerSource.includes('scheduleRegCodeStatusCheck') && registerSource.includes('clearRegCodePollTimer'), 'REG 轮询必须能管理定时器，避免重复轮询');
-  assert.strictEqual(aiCalls, 0, '注册/绑定指令及验证码不得调用 AI');
+  assert.ok((await reply.handleText('openid', 'account', '帮助')).includes('功能菜单'));
+  assert.strictEqual(await reply.handleText('openid', 'account', '如何投稿'), '', 'AI 问答默认关闭');
+  assert.strictEqual(await reply.handleImage('openid', 'account', 'test-media'), '', '非投稿图片不得发送识别回复');
+  assert.equal(modelRequests.length, 0, 'AI 问答默认关闭');
+
+  process.env.WECHAT_AI_ENABLED = 'true';
+  delete require.cache[replyPath];
+  Module._load = mockLoad;
+  let enabledReply;
+  try {
+    enabledReply = require(replyPath);
+  } finally {
+    Module._load = originalLoad;
+    delete process.env.WECHAT_AI_ENABLED;
+  }
+  const deadline = AbortSignal.timeout(3500);
+  assert.ok((await enabledReply.handleText('openid', 'account', '帮助', deadline)).includes('功能菜单'));
+  assert.equal(await enabledReply.handleText('openid', 'account', '   ', deadline), '');
+  assert.equal(modelRequests.length, 0);
+  let finishFirst;
+  modelResponse = new Promise(resolve => { finishFirst = resolve; });
+  const first = enabledReply.handleText('openid', 'account', '如何投稿', deadline);
+  const second = enabledReply.handleText('openid', 'account', '那要先绑定吗？', deadline);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(modelRequests, [{ text: '如何投稿', history: [] }]);
+  const firstAnswer = '回复「投稿」开始';
+  modelResponse = '是的，请先绑定微信';
+  finishFirst(firstAnswer);
+  assert.ok((await first).includes(firstAnswer));
+  assert.ok((await second).includes(modelResponse));
+  const firstTurn = [
+    { role: 'user', content: '如何投稿' },
+    { role: 'assistant', content: firstAnswer }
+  ];
+  assert.deepEqual(modelRequests[1], { text: '那要先绑定吗？', history: firstTurn });
+
+  await enabledReply.handleText('another-user', 'account', '如何投稿', deadline);
+  assert.deepEqual(modelRequests[2].history, []);
+
+  modelResponse = Object.assign(new Error('模型繁忙'), { statusCode: 429 });
+  assert.equal(await enabledReply.handleText('openid', 'account', '这个请求被限流', deadline), '');
+  assert.equal(await enabledReply.handleText('openid', 'account', '这个请求已过期', AbortSignal.abort()), '');
+  modelResponse = '可以发图';
+  await enabledReply.handleText('openid', 'account', '能发图吗？', deadline);
+  assert.deepEqual(modelRequests[4].history, [
+    ...firstTurn,
+    { role: 'user', content: '那要先绑定吗？' },
+    { role: 'assistant', content: '是的，请先绑定微信' }
+  ]);
   console.log('wechat output static checks passed');
 })().catch(function(error) {
   console.error(error);

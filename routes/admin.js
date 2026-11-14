@@ -17,7 +17,6 @@ const adminCommunicationsRouter = require('./admin/communications');
 const adminNoticesRouter = require('./admin/notices');
 const adminSettingsRouter = require('./admin/settings');
 const adminPostViewsRouter = require('./admin/post-views');
-const adminMessagesRouter = require('./admin/messages');
 
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -39,7 +38,6 @@ router.use(adminNotificationsRouter);
 router.use(adminPostViewsRouter);
 router.use(adminGamificationRouter);
 router.use(adminCommunicationsRouter);
-router.use(adminMessagesRouter);
 router.use(storiesRouter);
 
 module.exports = router;

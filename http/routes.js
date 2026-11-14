@@ -14,7 +14,6 @@ const API_ROUTES = Object.freeze([
   Object.freeze(["/api/follows","../routes/follows"]),
   Object.freeze(["/api/checkin","../routes/checkin"]),
   Object.freeze(["/api/wechat","../routes/wechat"]),
-  Object.freeze(["/api/messages","../routes/messages"]),
   Object.freeze(["/api/mp","../routes/mp-draft"]),
   Object.freeze(["/api/proxy/hitokoto","../routes/hitokoto"]),
   Object.freeze(["/api","../routes/site"]),

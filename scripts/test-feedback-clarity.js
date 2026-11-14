@@ -24,13 +24,12 @@ for (const category of postCategories) {
   assert(homeCategories.has(category), '发布分类必须可以从首页筛选：' + category);
 }
 
-assert(composer.includes('署名与可见范围') && composer.includes('所有访客都能浏览'), '编辑器必须说明署名方式和公开可见范围');
-assert(composer.includes('管理人员仍可按审核需要核对发布账号'), '匿名说明不得暗示对管理人员匿名');
+assert(!composer.includes('署名与可见范围') && !composer.includes('所有访客都能浏览') && !composer.includes('管理人员仍可按审核需要核对发布账号') && !composer.includes('匿名不能遮住正文'), '发帖页不应显示署名与可见范围说明');
 
-assert(radio.includes('今日可提交次数与各播放日期名额分别计算'), '个人每日次数与播放日期名额必须明确区分');
-assert(radio.includes('目前不提供候补'), '满额日期必须明确没有候补');
-assert(radioScript.includes("remaining === 0 ? ' disabled' : ''") && radioScript.includes('已满 · 暂不支持候补'), '满额日期必须显示状态并禁止选择');
+assert(radioScript.includes('今天还能点') && radioScript.includes('每天最多') && radio.includes('每个日期能播的歌有限'), '个人次数和日期名额分别放在对应位置说明');
+assert(radio.includes('暂时不能候补'), '满额日期必须明确没有候补');
+assert(radioScript.includes("remaining === 0 ? ' disabled' : ''") && radioScript.includes('已满，暂时不能候补'), '满额日期必须显示状态并禁止选择');
 assert(radioScript.includes('Number(selectedDate.remaining) <= 0'), '提交前必须再次拒绝已满日期');
 assert(songRoutes.includes("if (Number(countResult[0].cnt) >= Number(slotDate.max_songs))") && songRoutes.includes("message: '该时段点歌已满'"), '服务端仍须以事务中的名额检查为准');
 
-console.log('[feedback-clarity] 通过：评论数、匿名与可见范围、满额点歌提示和分类筛选');
+console.log('[feedback-clarity] 通过：评论数、发帖说明文案、满额点歌提示和分类筛选');

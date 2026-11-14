@@ -28,7 +28,6 @@ function normalizePostVideoPosterUrl(value) {
 
 const ORDER_BY_WHITELIST = {
   latest: 'p.is_pinned DESC, p.created_at DESC',
-  hot: 'p.is_pinned DESC, p.likes_count DESC, p.created_at DESC',
 };
 const ORDER_BY_MAP = ORDER_BY_WHITELIST;
 

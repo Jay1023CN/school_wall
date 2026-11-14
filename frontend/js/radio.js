@@ -10,6 +10,101 @@ document.addEventListener('DOMContentLoaded', function() {
   var slotSelect = document.getElementById('slotSelect');
   var dateSelect = document.getElementById('dateSelect');
   var dateSelectGroup = document.getElementById('dateSelectGroup');
+  var submitBtn = document.getElementById('submitSong');
+  var radioLoginPrompt = document.getElementById('radioLoginPrompt');
+  var hasRadioToken = !!(localStorage.getItem('token') || sessionStorage.getItem('token'));
+  var RADIO_DRAFT_TTL = 24 * 60 * 60 * 1000;
+  var pendingRadioDraft = null;
+  var radioSlotsReady = false;
+  var hotSongsPage = 0;
+  var hotSongsRequestId = 0;
+  var hotSongsLoading = false;
+  var HOT_SONG_PAGE_SIZE = 5;
+
+  function loginUrlForCurrentPage() {
+    return '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+  }
+
+  function radioDraftKey() {
+    var identity = currentUser && (currentUser.id || currentUser.username);
+    return hasRadioToken && identity ? 'radio_draft:' + String(identity) : '';
+  }
+
+  function saveRadioDraft() {
+    var key = radioDraftKey();
+    if (!key) return;
+    var draft = {
+      songName: document.getElementById('songName').value,
+      artist: document.getElementById('songArtist').value,
+      recipient: document.getElementById('songRecipient').value,
+      message: document.getElementById('songMessage').value,
+      slotId: selectedSlotId,
+      dateId: selectedDateId,
+      isAnonymous: document.getElementById('radioAnonymous').checked,
+      savedAt: Date.now()
+    };
+    if (!draft.songName && !draft.artist && !draft.recipient && !draft.message && !draft.slotId && !draft.dateId) {
+      localStorage.removeItem(key);
+      return;
+    }
+    try { localStorage.setItem(key, JSON.stringify(draft)); } catch (_) {}
+  }
+
+  function restoreRadioDraft() {
+    var key = radioDraftKey();
+    if (!key) return;
+    try {
+      var draft = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!draft || Date.now() - Number(draft.savedAt || 0) > RADIO_DRAFT_TTL) {
+        localStorage.removeItem(key);
+        return;
+      }
+      document.getElementById('songName').value = draft.songName || '';
+      document.getElementById('songArtist').value = draft.artist || '';
+      document.getElementById('songRecipient').value = draft.recipient || '';
+      document.getElementById('songMessage').value = draft.message || '';
+      document.getElementById('radioAnonymous').checked = !!draft.isAnonymous;
+      pendingRadioDraft = draft;
+    } catch (_) {}
+  }
+
+  function clearRadioDraft() {
+    var key = radioDraftKey();
+    if (key) localStorage.removeItem(key);
+    pendingRadioDraft = null;
+  }
+
+  function updateSubmitAvailability() {
+    if (!submitBtn) return;
+    var available = radioSlotsReady && timeSlots.some(function(slot) {
+      return slot.dates && slot.dates.some(function(date) { return Number(date.remaining) > 0; });
+    });
+    radioForm.querySelectorAll('input:not([type="hidden"]), textarea, select').forEach(function(control) {
+      control.disabled = !hasRadioToken || !available;
+    });
+    if (!hasRadioToken) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '登录后点歌';
+      return;
+    }
+    var selectedSlot = timeSlots.find(function(slot) { return String(slot.id) === String(selectedSlotId); });
+    var selectedSlotHasDate = selectedSlot && selectedSlot.dates && selectedSlot.dates.some(function(date) { return Number(date.remaining) > 0; });
+    submitBtn.disabled = !available || (selectedSlotId != null && !selectedSlotHasDate);
+    submitBtn.textContent = available ? '提交点歌' : (radioSlotsReady ? '暂无可点日期' : '正在核对开放日期…');
+    submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
+  }
+
+  if (!hasRadioToken && radioLoginPrompt) {
+    radioLoginPrompt.hidden = false;
+    var radioLoginLink = document.getElementById('radioLoginLink');
+    if (radioLoginLink) radioLoginLink.href = loginUrlForCurrentPage();
+    if (radioForm) {
+      radioForm.querySelectorAll('input, textarea, select, button').forEach(function(control) {
+        control.disabled = true;
+      });
+    }
+  }
+  restoreRadioDraft();
 
   function renderRadioState(container, message, type, retry) {
     if (!container) return;
@@ -37,8 +132,16 @@ document.addEventListener('DOMContentLoaded', function() {
         msgCount.style.color = len > 100 ? '#EF4444' : '#9CA3AF';
         if (len > 100) this.value = this.value.substring(0, 100);
       }
+      saveRadioDraft();
     });
   }
+
+  ['songName', 'songArtist', 'songRecipient'].forEach(function(id) {
+    var input = document.getElementById(id);
+    if (input) input.addEventListener('input', saveRadioDraft);
+  });
+  var radioAnonymous = document.getElementById('radioAnonymous');
+  if (radioAnonymous) radioAnonymous.addEventListener('change', saveRadioDraft);
 
   async function loadRemainingCount() {
     var token = localStorage.getItem('token') || sessionStorage.getItem('token') || '';
@@ -48,13 +151,17 @@ document.addEventListener('DOMContentLoaded', function() {
       if (data.code === 200 && data.data) {
         var el = document.getElementById('remainingCount');
         if (el) {
-          el.textContent = '今日可提交 ' + data.data.remaining + ' / ' + data.data.limit + ' 次';
+          var remaining = Math.max(0, Number(data.data.remaining) || 0);
+          var limit = Math.max(0, Number(data.data.limit) || 0);
+          el.innerHTML = '<span>今天还能点 <strong>' + remaining + '</strong> 首</span>' +
+            '<span class="remaining-limit">每天最多 ' + limit + ' 首</span>';
           el.style.display = 'inline-flex';
         }
       }
     } catch (err) {}
   }
 
+  updateSubmitAvailability();
   loadTimeSlots();
   loadPlaylist();
   loadMySongs();
@@ -80,26 +187,39 @@ document.addEventListener('DOMContentLoaded', function() {
 
   window.selectSlot = function(slotId) {
     selectedSlotId = slotId;
+    selectedDateId = null;
     slotSelect.value = slotId;
     syncSlotSelectionState();
 
     var slot = timeSlots.find(s => s.id == slotId);
     if (slot && slot.dates && slot.dates.length > 0) {
       dateSelectGroup.style.display = 'block';
-      var html = '<option value="">请选择希望播放的日期</option>';
+      var html = '<option value="">选一个还有名额的日期</option>';
       slot.dates.forEach(function(d) {
         var remaining = Math.max(0, Number(d.remaining) || 0);
         html += '<option value="' + d.id + '"' + (remaining === 0 ? ' disabled' : '') + '>' +
-          d.date + '(' + d.week + ') ' + (remaining > 0 ? '可点 · 剩余' + remaining + '首' : '已满 · 暂不支持候补') + '</option>';
+          d.date + '（' + d.week + '）' + (remaining > 0 ? ' 还剩 ' + remaining + ' 首' : ' 已满，暂时不能候补') + '</option>';
       });
       dateSelect.innerHTML = html;
+      if (pendingRadioDraft && String(pendingRadioDraft.slotId) === String(slotId) && pendingRadioDraft.dateId) {
+        var draftDate = dateSelect.querySelector('option[value="' + String(pendingRadioDraft.dateId).replace(/"/g, '') + '"]');
+        if (draftDate && !draftDate.disabled) {
+          dateSelect.value = pendingRadioDraft.dateId;
+          selectedDateId = pendingRadioDraft.dateId;
+        }
+        pendingRadioDraft = null;
+      }
     } else {
       dateSelectGroup.style.display = 'none';
     }
+    updateSubmitAvailability();
+    saveRadioDraft();
   };
 
   dateSelect.addEventListener('change', function() {
     selectedDateId = this.value;
+    updateSubmitAvailability();
+    saveRadioDraft();
   });
 
   if (slotCardsGrid) {
@@ -128,10 +248,13 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   async function loadTimeSlots() {
+    radioSlotsReady = false;
+    updateSubmitAvailability();
     renderRadioState(slotCardsGrid, '加载播放时段...', 'loading');
     try {
       var data = await apiFetch('/api/songs/slots');
       if (data.code === 200) {
+        radioSlotsReady = true;
         timeSlots = data.data || [];
         renderSlotCards();
 
@@ -147,16 +270,23 @@ document.addEventListener('DOMContentLoaded', function() {
             });
           });
           if (availableDates.length + fullDates.length > 0) {
-            hint.innerHTML = '📅 可点歌：' + (availableDates.length ? availableDates.slice(0, 7).join('、') : '暂无') +
-              '；已满：' + (fullDates.length ? fullDates.slice(0, 7).join('、') + '（不接候补）' : '暂无');
+            hint.textContent = availableDates.length
+              ? '选好时段，就能查看各日期的剩余名额。'
+              : '这段时间的名额都满了，之后再来看看。';
             hint.style.display = 'block';
           }
         }
       } else {
+        timeSlots = [];
+        updateSubmitAvailability();
+        if (hasRadioToken) submitBtn.textContent = '日期加载失败，请重试';
         renderRadioState(slotCardsGrid, '播放时段加载失败', 'error', loadTimeSlots);
       }
     } catch (err) {
       console.error('加载时段失败:', err);
+      timeSlots = [];
+      updateSubmitAvailability();
+      if (hasRadioToken) submitBtn.textContent = '日期加载失败，请重试';
       renderRadioState(slotCardsGrid, '播放时段加载失败', 'error', loadTimeSlots);
     }
   }
@@ -164,6 +294,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function renderSlotCards() {
     if (!slotCardsGrid) return;
     if (!timeSlots || timeSlots.length === 0) {
+      updateSubmitAvailability();
       renderRadioState(slotCardsGrid, '暂无可用播放时段', 'empty');
       return;
     }
@@ -178,7 +309,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (hasDates) {
         var availableDateCount = slot.dates.filter(function(date) { return Number(date.remaining) > 0; }).length;
         var fullDateCount = slot.dates.length - availableDateCount;
-        html += '<div class="slot-card-remaining">' + availableDateCount + '天可点 · ' + fullDateCount + '天已满</div>';
+        html += '<div class="slot-card-remaining">' + (availableDateCount > 0 ? availableDateCount + ' 个日期可选' : '名额已满') + '</div>';
       } else {
         html += '<div class="slot-card-remaining">近期暂无开放日期</div>';
       }
@@ -189,6 +320,10 @@ document.addEventListener('DOMContentLoaded', function() {
     slotCardsGrid.setAttribute('aria-labelledby', 'slotSelectLabel');
     slotCardsGrid.innerHTML = html;
     syncSlotSelectionState();
+    if (pendingRadioDraft && pendingRadioDraft.slotId) {
+      window.selectSlot(pendingRadioDraft.slotId);
+    }
+    updateSubmitAvailability();
   }
 
   async function loadPlaylist() {
@@ -214,7 +349,6 @@ document.addEventListener('DOMContentLoaded', function() {
           var statusClass = 'waiting';
           var detailParts = [];
           if (s.to_whom) detailParts.push('送给 ' + escapeHtml(s.to_whom));
-          detailParts.push('审核通过 · 播放时间不另行通知');
           
           html += '<div class="playlist-item ' + statusClass + '">' +
             '<div class="song-main">' +
@@ -229,17 +363,17 @@ document.addEventListener('DOMContentLoaded', function() {
               '</div>' +
             '</div>' +
             '<div class="song-status-area">' +
-              '<span class="song-status">' + '审核通过' + '</span>' +
+              '<span class="song-status">待播</span>' +
             '</div>' +
           '</div>';
         });
         playlist.innerHTML = html;
         if (playlistNotice) playlistNotice.textContent = visibleCount > 0
           ? '📢 ' + visibleCount + ' 首点歌已通过审核'
-          : '📢 暂无播放记录，快去点一首吧~';
+          : '还没有待播的点歌，来点一首吧。';
       } else if (data.code === 200) {
         playlist.innerHTML = '';
-        if (playlistNotice) playlistNotice.textContent = '📢 暂无播放记录，快去点一首吧~';
+        if (playlistNotice) playlistNotice.textContent = '还没有待播的点歌，来点一首吧。';
       } else {
         playlist.innerHTML = '';
         showPlaylistLoadError();
@@ -287,6 +421,7 @@ document.addEventListener('DOMContentLoaded', function() {
               '</div>' +
               (s.to_whom ? '<div class="my-song-recipient">💝 ' + escapeHtml(s.to_whom) + '</div>' : '') +
               (s.message ? '<div class="my-song-msg">💌 ' + escapeHtml(s.message) + '</div>' : '') +
+              (s.reject_reason ? '<div class="my-song-reject" style="margin-top:8px;color:#B91C1C;line-height:1.5;">拒绝原因：' + escapeHtml(s.reject_reason) + '</div><button type="button" class="my-song-retry" data-song-id="' + Number(s.id) + '" style="margin-top:8px;padding:7px 12px;border:1px solid rgba(185,28,28,.25);border-radius:8px;background:transparent;color:#B91C1C;cursor:pointer;">重新填写</button>' : '') +
             '</div>' +
             (can撤回 ? '<button class="my-song-cancel" data-song-id="' + Number(s.id) + '"><span>撤回</span></button>' : '') +
           '</div>';
@@ -295,6 +430,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
         list.querySelectorAll('.my-song-cancel').forEach(function(btn, idx) {
           btn.onclick = function() { 撤回MySong(Number(this.dataset.songId), this); };
+        });
+        list.querySelectorAll('.my-song-retry').forEach(function(btn) {
+          btn.onclick = function() {
+            var song = data.data.find(function(item) { return String(item.id) === String(btn.dataset.songId); });
+            if (!song) return;
+            document.getElementById('songName').value = song.song_name || '';
+            document.getElementById('songArtist').value = song.artist || '';
+            document.getElementById('songRecipient').value = song.to_whom || '';
+            document.getElementById('songMessage').value = song.message || '';
+            saveRadioDraft();
+            document.querySelector('.radio-form-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('songName').focus();
+            showToast('已带入原信息，请重新选择有余量的日期后提交', 'success');
+          };
         });
 
         empty.style.display = 'none';
@@ -374,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return String(date.id) === String(dateId);
       });
       if (!selectedDate || Number(selectedDate.remaining) <= 0) {
-        showToast('这个播放日期已满或已关闭，目前不接候补，请刷新后选择其他日期', 'error');
+        showToast('这个日期已经满了或不再开放，刷新后换一天吧。暂时不能候补。', 'error');
         loadTimeSlots();
         return;
       }
@@ -396,6 +545,7 @@ document.addEventListener('DOMContentLoaded', function() {
       try {
         if (data.code === 200) {
           showToast('点歌成功！', 'success');
+          clearRadioDraft();
           radioForm.reset();
           slotSelect.value = '';
           selectedSlotId = null;
@@ -412,15 +562,14 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
           var errorMessage = data.message || '提交失败';
           if (errorMessage.indexOf('点歌已满') !== -1) {
-            errorMessage = '这个播放日期刚刚满额，目前不接候补，请选择其他日期';
+            errorMessage = '这个日期刚刚满了，换一天吧。暂时不能候补。';
             loadTimeSlots();
           }
           showToast(errorMessage, 'error');
         }
       } finally {
         songSubmitInFlight = false;
-        submitBtn.disabled = false;
-        submitBtn.textContent = '提交点歌';
+        updateSubmitAvailability();
       }
     });
   }
@@ -457,17 +606,31 @@ document.addEventListener('DOMContentLoaded', function() {
     };
   }
 
-  async function loadHotSongs() {
-    renderRadioState(document.getElementById('hotSongsEmpty'), '加载热门歌曲...', 'loading');
+  var hotSongsMore = document.getElementById('hotSongsMore');
+  if (hotSongsMore) hotSongsMore.addEventListener('click', function() { loadHotSongs(true); });
+
+  async function loadHotSongs(append) {
+    append = append === true;
+    if (append && hotSongsLoading) return;
+    var page = append ? hotSongsPage + 1 : 1;
+    var requestId = ++hotSongsRequestId;
+    hotSongsLoading = true;
+    var listEl = document.getElementById('hotSongsList');
+    var emptyEl = document.getElementById('hotSongsEmpty');
+    var moreEl = document.getElementById('hotSongsMore');
+    if (moreEl) { moreEl.disabled = true; moreEl.textContent = '正在加载…'; }
+    if (!append) {
+      emptyEl.style.display = 'block';
+      renderRadioState(emptyEl, '正在加载热门点歌…', 'loading');
+    }
     try {
-      var data = await apiFetch('/api/songs/hot');
-      var listEl = document.getElementById('hotSongsList');
-      var emptyEl = document.getElementById('hotSongsEmpty');
-      
+      var data = await apiFetch('/api/songs/hot?limit=' + HOT_SONG_PAGE_SIZE + '&page=' + page);
+      if (requestId !== hotSongsRequestId) return;
+      if (data.code !== 200) throw new Error(data.message || '榜单没加载出来，请重试');
       if (data.code === 200 && data.data && data.data.length > 0) {
         var html = '';
-        data.data.forEach(function(song, index) {
-          var rank = index + 1;
+        data.data.slice(0, HOT_SONG_PAGE_SIZE).forEach(function(song, index) {
+          var rank = (page - 1) * HOT_SONG_PAGE_SIZE + index + 1;
           var hotScore = song.hot_score || 0;
           var hotClass = hotScore > 50 ? 'hot' : hotScore > 20 ? 'warm' : 'normal';
           var authorStr = song.is_anonymous ? '匿名用户' : (song.author_name || '用户');
@@ -492,21 +655,31 @@ document.addEventListener('DOMContentLoaded', function() {
             '</div>' +
           '</div>';
         });
-        listEl.innerHTML = html;
+        if (append) listEl.insertAdjacentHTML('beforeend', html);
+        else listEl.innerHTML = html;
+        hotSongsPage = page;
         listEl.style.display = 'block';
         emptyEl.style.display = 'none';
-      } else if (data.code === 200) {
-        listEl.style.display = 'none';
-        emptyEl.style.display = 'block';
-        renderRadioState(emptyEl, '暂无热门歌曲', 'empty');
+        if (moreEl) moreEl.hidden = typeof data.has_more === 'boolean' ? !data.has_more : data.data.length < HOT_SONG_PAGE_SIZE;
       } else {
-        listEl.style.display = 'none';
-        emptyEl.style.display = 'block';
-        renderRadioState(emptyEl, data.message || '热门歌曲加载失败', 'error', loadHotSongs);
+        if (moreEl) moreEl.hidden = true;
+        if (!append) {
+          listEl.innerHTML = '';
+          listEl.style.display = 'none';
+          emptyEl.style.display = 'block';
+          renderRadioState(emptyEl, '还没有可以上榜的点歌，先点一首吧。', 'empty');
+        }
       }
     } catch (err) {
-      console.error('加载热门歌曲失败:', err);
-      renderRadioState(document.getElementById('hotSongsEmpty'), '热门歌曲加载失败', 'error', loadHotSongs);
+      if (requestId !== hotSongsRequestId) return;
+      emptyEl.style.display = 'block';
+      if (moreEl) moreEl.hidden = true;
+      renderRadioState(emptyEl, err.message || '榜单没加载出来，请重试', 'error', function() { loadHotSongs(append); });
+    } finally {
+      if (requestId === hotSongsRequestId) {
+        hotSongsLoading = false;
+        if (moreEl) { moreEl.disabled = false; moreEl.textContent = '再看 5 首'; }
+      }
     }
   }
 

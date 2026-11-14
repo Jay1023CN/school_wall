@@ -1,118 +1,24 @@
         var API_BASE = '/api/mp';
         var selectedPosts = [];
         var allPosts = [];
+        var initialPostIdsFromUrl = null;
+        try {
+            var postIdsParam = new URLSearchParams(window.location.search).get('postIds');
+            if (postIdsParam) {
+                initialPostIdsFromUrl = Array.from(new Set(postIdsParam.split(',').map(function(value) {
+                    var id = Number(value.trim());
+                    return Number.isSafeInteger(id) && id > 0 ? String(id) : '';
+                }).filter(Boolean)));
+                if (initialPostIdsFromUrl.length === 0) initialPostIdsFromUrl = null;
+            }
+        } catch (error) {}
         var generatedArticles = null;
         var previewGenerationState = { generated: false };
         var hotPostsRequestVersion = 0;
         var previewGenerationVersion = 0;
         var PREVIEW_THEME_STORAGE_KEY = 'campus_wall_mp_preview_theme_v2';
         var previewThemeIndex = 0;
-        var previewThemes = [
-            {
-                id: 'morning-edition',
-                name: '晨读校刊', kicker: 'CAMPUS MORNING EDITION',
-                gradient: 'radial-gradient(circle at 14% 18%, rgba(255,255,255,.26) 0 3px, transparent 4px), radial-gradient(circle at 84% 28%, rgba(255,255,255,.2) 0 5px, transparent 6px), linear-gradient(135deg,#8d4167 0%,#be668a 48%,#667fae 100%)',
-                canvas: 'repeating-linear-gradient(0deg, transparent 0 27px, rgba(126,92,121,.065) 28px), linear-gradient(135deg,#fffafb 0%,#f5f8ff 100%)',
-                tagBg: 'rgba(255,255,255,.16)', tagBorder: 'rgba(255,255,255,.55)', tagText: '#ffffff', rule: 'rgba(255,255,255,.72)',
-                weatherBg: 'linear-gradient(135deg,#e7f0ff 0%,#f4eaff 100%)', weatherBorder: '#b9cdec', weatherAccent: '#315f9d', weatherCard: '#ffffff', weatherMutedCard: 'rgba(255,255,255,.76)', weatherText: '#24344d', weatherMuted: '#586779', weatherShadow: 'rgba(49,95,157,.14)'
-            },
-            {
-                id: 'club-noticeboard',
-                name: '社团布告栏', kicker: 'CAMPUS NOTICEBOARD',
-                gradient: 'linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px), linear-gradient(0deg,rgba(255,255,255,.07) 1px,transparent 1px), linear-gradient(135deg,#5b315d 0%,#823f54 52%,#b5683e 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(99,67,75,.04) 0 1px,transparent 1px 9px), linear-gradient(180deg,#fffaf4 0%,#fff7f8 100%)',
-                tagBg: 'rgba(28,16,30,.2)', tagBorder: 'rgba(255,235,210,.7)', tagText: '#fff8ee', rule: 'rgba(255,240,215,.72)',
-                weatherBg: 'linear-gradient(135deg,#fff0d6 0%,#f8e8ee 100%)', weatherBorder: '#dfb894', weatherAccent: '#8a4c35', weatherCard: '#fffdfa', weatherMutedCard: 'rgba(255,255,255,.72)', weatherText: '#462d29', weatherMuted: '#705c56', weatherShadow: 'rgba(138,76,53,.14)'
-            },
-            {
-                id: 'library-bookmark',
-                name: '图书馆书签', kicker: 'LIBRARY READING LIST',
-                gradient: 'repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 11px), linear-gradient(135deg,#365f5a 0%,#5f8068 46%,#aa8452 100%)',
-                canvas: 'radial-gradient(circle at 10% 0%,rgba(214,190,143,.19),transparent 30%), repeating-linear-gradient(0deg,transparent 0 25px,rgba(102,83,55,.055) 26px), #fffdf7',
-                tagBg: 'rgba(19,50,44,.25)', tagBorder: 'rgba(249,235,195,.72)', tagText: '#fffdf6', rule: 'rgba(249,235,195,.76)',
-                weatherBg: 'linear-gradient(135deg,#e3f2e9 0%,#f5ecd9 100%)', weatherBorder: '#afc9b7', weatherAccent: '#31665b', weatherCard: '#fffef9', weatherMutedCard: 'rgba(255,254,249,.74)', weatherText: '#263f38', weatherMuted: '#5d6f67', weatherShadow: 'rgba(49,102,91,.14)'
-            },
-            {
-                id: 'field-notes',
-                name: '操场天空', kicker: 'FIELD NOTES · CAMPUS SKY',
-                gradient: 'radial-gradient(ellipse at 22% 15%,rgba(255,255,255,.3) 0 7%,transparent 8%), radial-gradient(ellipse at 80% 32%,rgba(255,255,255,.16) 0 8%,transparent 9%), linear-gradient(135deg,#256b96 0%,#408eb6 48%,#5c9d78 100%)',
-                canvas: 'linear-gradient(115deg,rgba(119,190,224,.14) 25%,transparent 25%) 0 0/26px 26px, linear-gradient(180deg,#f6fcff 0%,#f5fff8 100%)',
-                tagBg: 'rgba(15,65,91,.24)', tagBorder: 'rgba(225,248,255,.75)', tagText: '#f7fdff', rule: 'rgba(232,250,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#d9f3ff 0%,#e6f8ea 100%)', weatherBorder: '#9fc9d9', weatherAccent: '#1e6c8f', weatherCard: '#fbfeff', weatherMutedCard: 'rgba(251,254,255,.76)', weatherText: '#1d3c4b', weatherMuted: '#52707b', weatherShadow: 'rgba(30,108,143,.14)'
-            },
-            {
-                id: 'evening-journal',
-                name: '晚自习手账', kicker: 'EVENING STUDY JOURNAL',
-                gradient: 'repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 12px), radial-gradient(circle at 86% 15%,rgba(255,230,173,.28) 0 5%,transparent 6%), linear-gradient(135deg,#463861 0%,#6a527d 50%,#a77963 100%)',
-                canvas: 'radial-gradient(circle at 88% 0%,rgba(255,222,168,.18),transparent 28%), repeating-linear-gradient(90deg,transparent 0 31px,rgba(105,78,120,.05) 32px), #fcfaff',
-                tagBg: 'rgba(26,18,45,.25)', tagBorder: 'rgba(255,234,199,.7)', tagText: '#fffaf1', rule: 'rgba(255,235,205,.76)',
-                weatherBg: 'linear-gradient(135deg,#ece6fb 0%,#f8ece4 100%)', weatherBorder: '#c5b8dd', weatherAccent: '#584777', weatherCard: '#fffdfc', weatherMutedCard: 'rgba(255,253,252,.76)', weatherText: '#352c48', weatherMuted: '#675f70', weatherShadow: 'rgba(88,71,119,.14)'
-            },
-            {
-                id: 'rainy-letter',
-                name: '雨天信笺', kicker: 'RAINY DAY LETTER',
-                gradient: 'radial-gradient(circle at 16% 18%,rgba(255,255,255,.20) 0 3px,transparent 4px), repeating-linear-gradient(112deg,transparent 0 16px,rgba(255,255,255,.08) 17px 18px), linear-gradient(135deg,#415777 0%,#647da0 52%,#9a7591 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 29px,rgba(86,108,137,.055) 30px), linear-gradient(135deg,#f5f8fc 0%,#fdf7fa 100%)',
-                tagBg: 'rgba(255,255,255,.14)', tagBorder: 'rgba(237,246,255,.70)', tagText: '#f9fcff', rule: 'rgba(237,246,255,.75)',
-                weatherBg: 'linear-gradient(135deg,#e5eef8 0%,#f4eaf1 100%)', weatherBorder: '#aec3d9', weatherAccent: '#4b668b', weatherCard: '#fcfdff', weatherMutedCard: 'rgba(255,255,255,.72)', weatherText: '#2e4059', weatherMuted: '#617083', weatherShadow: 'rgba(75,102,139,.14)'
-            },
-            {
-                id: 'campus-lab',
-                name: '实验室周报', kicker: 'CAMPUS LAB NOTES',
-                gradient: 'linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px), linear-gradient(0deg,rgba(255,255,255,.08) 1px,transparent 1px), linear-gradient(135deg,#185a64 0%,#267c7a 50%,#5c8f74 100%)',
-                canvas: 'radial-gradient(circle at 88% 8%,rgba(103,182,174,.17),transparent 25%), repeating-linear-gradient(90deg,transparent 0 24px,rgba(50,113,111,.045) 25px), #f8fffc',
-                tagBg: 'rgba(12,64,69,.22)', tagBorder: 'rgba(222,255,248,.72)', tagText: '#f2fffb', rule: 'rgba(226,255,249,.78)',
-                weatherBg: 'linear-gradient(135deg,#e0f5ef 0%,#eef7df 100%)', weatherBorder: '#a7cebf', weatherAccent: '#28746f', weatherCard: '#fcfffd', weatherMutedCard: 'rgba(252,255,253,.74)', weatherText: '#274c49', weatherMuted: '#5b7570', weatherShadow: 'rgba(40,116,111,.14)'
-            },
-            {
-                id: 'yearbook',
-                name: '毕业纪念册', kicker: 'YEARBOOK MEMORIES',
-                gradient: 'radial-gradient(circle at 16% 22%,rgba(255,255,255,.22) 0 5px,transparent 6px), radial-gradient(circle at 84% 18%,rgba(255,244,210,.18) 0 8px,transparent 9px), linear-gradient(135deg,#8a5f49 0%,#b8865d 48%,#83739a 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(135,103,78,.04) 0 1px,transparent 1px 10px), linear-gradient(180deg,#fffdf8 0%,#fbf8ff 100%)',
-                tagBg: 'rgba(81,49,37,.21)', tagBorder: 'rgba(255,242,210,.72)', tagText: '#fffaf0', rule: 'rgba(255,240,205,.76)',
-                weatherBg: 'linear-gradient(135deg,#fff0db 0%,#eee9fa 100%)', weatherBorder: '#dbc0ab', weatherAccent: '#8a604d', weatherCard: '#fffdf9', weatherMutedCard: 'rgba(255,253,249,.75)', weatherText: '#4d382f', weatherMuted: '#76675f', weatherShadow: 'rgba(138,96,77,.14)'
-            },
-            {
-                id: 'cherry-mailbox',
-                name: '樱花信箱', kicker: 'A LETTER FROM CAMPUS',
-                gradient: 'radial-gradient(circle at 20% 20%,rgba(255,255,255,.3) 0 5px,transparent 6px), radial-gradient(circle at 82% 26%,rgba(255,255,255,.18) 0 8px,transparent 9px), linear-gradient(135deg,#b45e7c 0%,#dd8c9a 48%,#8f7db7 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(190,103,132,.04) 0 1px,transparent 1px 11px), linear-gradient(180deg,#fff8fb 0%,#f9f5ff 100%)',
-                tagBg: 'rgba(100,38,63,.18)', tagBorder: 'rgba(255,238,245,.76)', tagText: '#fff9fc', rule: 'rgba(255,239,247,.78)',
-                weatherBg: 'linear-gradient(135deg,#ffe8ee 0%,#eee9ff 100%)', weatherBorder: '#e4b4c6', weatherAccent: '#a14d70', weatherCard: '#fffdfd', weatherMutedCard: 'rgba(255,253,253,.76)', weatherText: '#503542', weatherMuted: '#806674', weatherShadow: 'rgba(161,77,112,.14)'
-            },
-            {
-                id: 'blue-screening',
-                name: '蓝调放映室', kicker: 'CAMPUS SCREENING ROOM',
-                gradient: 'radial-gradient(circle at 76% 18%,rgba(255,255,255,.22) 0 5px,transparent 6px), linear-gradient(135deg,#263b70 0%,#3d6ca1 52%,#6d8ac1 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 25px,rgba(55,91,146,.05) 26px), linear-gradient(135deg,#f5f8ff 0%,#f8fbff 100%)',
-                tagBg: 'rgba(18,34,74,.24)', tagBorder: 'rgba(230,241,255,.74)', tagText: '#f8fbff', rule: 'rgba(230,242,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#e1edff 0%,#e6f6ff 100%)', weatherBorder: '#a9c4e7', weatherAccent: '#315f9f', weatherCard: '#fbfdff', weatherMutedCard: 'rgba(251,253,255,.76)', weatherText: '#263a5b', weatherMuted: '#607594', weatherShadow: 'rgba(49,95,159,.14)'
-            },
-            {
-                id: 'cream-zine',
-                name: '奶油社刊', kicker: 'THE CAMPUS ZINE',
-                gradient: 'linear-gradient(135deg,#9a7049 0%,#c59663 48%,#d8a6a0 100%)',
-                canvas: 'radial-gradient(circle at 8% 5%,rgba(221,182,126,.18),transparent 28%), linear-gradient(180deg,#fffdf6 0%,#fff8f0 100%)',
-                tagBg: 'rgba(73,45,25,.18)', tagBorder: 'rgba(255,244,216,.76)', tagText: '#fffaf0', rule: 'rgba(255,240,207,.78)',
-                weatherBg: 'linear-gradient(135deg,#fff0d9 0%,#ffece5 100%)', weatherBorder: '#dfc09d', weatherAccent: '#95643f', weatherCard: '#fffefa', weatherMutedCard: 'rgba(255,254,250,.76)', weatherText: '#523c2e', weatherMuted: '#7b6a5e', weatherShadow: 'rgba(149,100,63,.14)'
-            },
-            {
-                id: 'blackboard-notes',
-                name: '黑板手记', kicker: 'NOTES FROM THE CLASSROOM',
-                gradient: 'linear-gradient(135deg,#263d3a 0%,#416357 52%,#7c906c 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 29px,rgba(61,94,76,.055) 30px), #f9fff9',
-                tagBg: 'rgba(14,42,35,.25)', tagBorder: 'rgba(231,255,232,.72)', tagText: '#f3fff4', rule: 'rgba(227,255,230,.76)',
-                weatherBg: 'linear-gradient(135deg,#e2f2e3 0%,#eef3dc 100%)', weatherBorder: '#b7cfb4', weatherAccent: '#3c7152', weatherCard: '#fcfffb', weatherMutedCard: 'rgba(252,255,251,.76)', weatherText: '#2d4938', weatherMuted: '#657b68', weatherShadow: 'rgba(60,113,82,.14)'
-            },
-            {
-                id: 'moon-radio',
-                name: '月光电台', kicker: 'CAMPUS RADIO AFTER DARK',
-                gradient: 'radial-gradient(circle at 76% 18%,rgba(255,238,188,.28) 0 8px,transparent 9px), linear-gradient(135deg,#30264f 0%,#594d85 52%,#9e7190 100%)',
-                canvas: 'radial-gradient(circle at 90% 0%,rgba(147,116,187,.16),transparent 30%), linear-gradient(180deg,#faf8ff 0%,#fff8fb 100%)',
-                tagBg: 'rgba(32,21,61,.25)', tagBorder: 'rgba(245,235,255,.72)', tagText: '#fffaff', rule: 'rgba(243,232,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#ebe7ff 0%,#f8eaf3 100%)', weatherBorder: '#c2b7dd', weatherAccent: '#5c4c88', weatherCard: '#fffdfd', weatherMutedCard: 'rgba(255,253,253,.76)', weatherText: '#39304f', weatherMuted: '#6d6580', weatherShadow: 'rgba(92,76,136,.14)'
-            }
-        ];
+        var previewThemes = window.MPDraftPreviewThemes;
 
         function restorePreviewThemeIndex() {
             var fallback = new Date().getDate() % previewThemes.length;
@@ -151,15 +57,13 @@
             var swatch = document.getElementById('previewThemeSwatch');
             var menu = document.getElementById('previewThemeMenu');
             if (name) name.textContent = activeTheme.name;
-            if (swatch) swatch.style.cssText = MpDraftThemeVisuals.swatch(activeTheme);
+            if (swatch) swatch.style.background = activeTheme.gradient;
             if (!menu) return;
             menu.innerHTML = previewThemes.map(function(theme, index) {
-                var active = index === activeIndex;
-                var visual = MpDraftThemeVisuals.get(theme);
-                return '<button class="preview-theme-option' + (active ? ' is-active' : '') + '" type="button" aria-pressed="' + active + '" data-action="set-preview-theme" data-theme-id="' + escapeHtml(theme.id) + '">' +
-                    '<span class="preview-edition-sample" aria-hidden="true" style="' + MpDraftThemeVisuals.swatch(theme) + '"><span></span><i></i><i></i></span>' +
-                    '<span class="preview-edition-copy"><strong>' + escapeHtml(theme.name) + '</strong><small>' + escapeHtml(visual.description) + '</small></span>' +
-                    '<span class="preview-edition-selected" aria-hidden="true">' + (active ? '✓' : '') + '</span></button>';
+                var activeClass = index === activeIndex ? ' is-active' : '';
+                return '<button class="preview-theme-option' + activeClass + '" type="button" data-action="set-preview-theme" data-theme-id="' + escapeHtml(theme.id) + '">' +
+                    '<span class="preview-template-swatch" style="background:' + theme.gradient + '"></span>' +
+                    '<span>' + escapeHtml(theme.name) + '</span></button>';
             }).join('');
         }
 
@@ -346,7 +250,7 @@
             if (typeof article.title !== 'string' || !article.title.trim()) article.title = fallbackTitle;
             if (typeof article.digest !== 'string') article.digest = '';
             if (typeof article.author !== 'string' || !article.author.trim()) article.author = '校园墙';
-            if (!article.content_source_url) article.content_source_url = 'https://campus.example.com';
+            if (!article.content_source_url) article.content_source_url = getArticleSourceUrl();
             if (article.show_cover_pic === undefined) article.show_cover_pic = 1;
             if (article.need_open_comment === undefined) article.need_open_comment = 1;
             if (article.only_fans_can_comment === undefined) article.only_fans_can_comment = 0;
@@ -424,7 +328,7 @@
                 author: previewArea.dataset.generatedAuthor || '校园墙',
                 digest: previewArea.dataset.generatedDigest || '校园墙图文推送',
                 content: content,
-                content_source_url: 'https://campus.example.com',
+                content_source_url: getArticleSourceUrl(),
                 show_cover_pic: 1,
                 need_open_comment: 1,
                 only_fans_can_comment: 0
@@ -436,16 +340,20 @@
                 showToast('仅超级管理员可使用推歌功能', 'warning');
                 return;
             }
-            document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-            document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
             var tabButton = document.querySelector('.tab-btn[data-tab="' + name + '"]');
             var tabPanel = document.getElementById('tab-' + name);
             if (!tabButton || !tabPanel) return;
-            tabButton.classList.add('active');
-            tabPanel.classList.add('active');
-            document.querySelectorAll('.tab-btn').forEach(function(b) {
-                b.setAttribute('aria-selected', b === tabButton ? 'true' : 'false');
+            document.querySelectorAll('.tab-btn').forEach(function(button) {
+                var active = button === tabButton;
+                button.classList.toggle('active', active);
+                if (active) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
             });
+            document.querySelectorAll('.tab-content').forEach(function(panel) {
+                panel.classList.toggle('active', panel === tabPanel);
+            });
+            updateSelectedCount();
+            tabPanel.querySelector('h2, .card-title')?.scrollIntoView({ block: 'nearest' });
         }
         window.switchTab = switchTab;
 
@@ -454,19 +362,9 @@
                 showToast('仅超级管理员可使用推歌功能', 'warning');
                 return;
             }
-            var selector = document.getElementById('dailySongSelector');
-            var mount = document.getElementById('dailySongMount');
-            if (selector && mount && selector.parentNode !== mount) {
-                mount.appendChild(selector);
-            }
             switchTab('daily');
-            if (selector && selector.dataset.loaded !== 'true') {
+            if (document.getElementById('dailySongSelector').dataset.loaded !== 'true') {
                 loadDailySongSelector();
-            }
-            if (selector) {
-                setTimeout(function() {
-                    selector.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 0);
             }
         }
         window.openDailySongTab = openDailySongTab;
@@ -541,7 +439,7 @@
             var topTenBtn = document.getElementById('selectTop10');
             if (countEl) countEl.textContent = count;
             if (barCountEl) barCountEl.textContent = count;
-            if (actionBar) actionBar.hidden = count === 0;
+            actionBar.hidden = count === 0 || !document.getElementById('tab-posts').classList.contains('active');
             if (generateBtn) generateBtn.disabled = count === 0;
             if (topFiveBtn) topFiveBtn.disabled = checkboxes.length === 0;
             if (topTenBtn) topTenBtn.disabled = checkboxes.length === 0;
@@ -557,21 +455,37 @@
             var res = await apiFetch(API_BASE + '/hot-posts?hours=' + hours + '&limit=20');
             if (requestVersion !== hotPostsRequestVersion) return;
             if (res.code !== 200) {
-                statusEl.textContent = '❌ ' + (res.message || '加载失败');
+                statusEl.textContent = '加载失败，请刷新重试';
+                if (!allPosts.length) {
+                    document.getElementById('postList').innerHTML =
+                        '<tr class="post-empty-row"><td colspan="5" class="mp-empty">帖子加载失败，请点击「刷新帖子」重试</td></tr>';
+                }
                 setStatus('❌ 获取热点帖子失败: ' + (res.message || '未知错误'), 'error');
                 return;
             }
 
             allPosts = res.data || [];
-            renderPostList(allPosts);
+            var linkedPostIds = initialPostIdsFromUrl;
+            initialPostIdsFromUrl = null;
+            renderPostList(allPosts, linkedPostIds);
             statusEl.textContent = '✅ 共 ' + allPosts.length + ' 条热点帖子';
+            if (linkedPostIds) {
+                var availablePostIds = new Set(allPosts.map(function(post) { return String(post.id); }));
+                var matchedPostCount = linkedPostIds.filter(function(id) { return availablePostIds.has(id); }).length;
+                statusEl.textContent = matchedPostCount > 0
+                    ? '✅ 已带入 ' + matchedPostCount + ' 篇帖子' + (matchedPostCount < linkedPostIds.length ? '；部分帖子不在当前列表' : '')
+                    : '⚠️ 带入的帖子不在当前列表，请切换时间范围后刷新';
+            }
             setStatus('✅ 已加载 ' + allPosts.length + ' 条热点帖子');
         }
 
-        function renderPostList(posts) {
+        function renderPostList(posts, preselectedPostIds) {
             var tbody = document.getElementById('postList');
+            var preselectedSet = Array.isArray(preselectedPostIds)
+                ? new Set(preselectedPostIds.map(function(id) { return String(id); }))
+                : null;
             if (!posts || posts.length === 0) {
-                tbody.innerHTML = '<tr class="post-empty-row"><td colspan="5" style="text-align:center;color:#bbb;padding:40px;">暂无热点帖子</td></tr>';
+                tbody.innerHTML = '<tr class="post-empty-row"><td colspan="5" class="mp-empty">这个时间范围内暂无帖子</td></tr>';
                 updateSelectedCount();
                 return;
             }
@@ -586,14 +500,17 @@
                 var heat = likes * 2 + comments * 3 + views * 0.1;
                 var hasImg = false; try { var imgs = JSON.parse(p.images); hasImg = imgs && imgs.length > 0; } catch(e) {}
                 var hasVideo = !!getPreviewVideoUrl(p.video_url);
-                var cover = (hasImg ? '<span style="font-size:11px;color:#667eea;">🖼️</span>' : '') + (hasVideo ? '<span style="font-size:11px;color:#43a047;">🎬</span>' : '');
-                var checked = i < 5 ? 'checked' : '';
+                var cover = (hasImg ? '<span class="post-media-tag">图</span>' : '') + (hasVideo ? '<span class="post-media-tag is-video">视频</span>' : '');
+                var checked = preselectedSet
+                    ? (preselectedSet.has(String(p.id)) ? 'checked' : '')
+                    : (i < 5 ? 'checked' : '');
                 html += '<tr class="post-row ' + (checked ? 'row-selected' : '') + '">' +
                     '<td class="checkbox-cell"><input type="checkbox" value="' + p.id + '" ' + checked + ' data-action="toggle-row"></td>' +
-                    '<td data-label="#" style="color:#999;">' + (i + 1) + '</td>' +
-                    '<td><div class="post-title">' + cover + ' ' + escapeHtml(title) + '</div><div class="post-preview">' + escapeHtml(content) + '</div></td>' +
+                    '<td data-label="#" class="post-rank"><span class="post-rank-num' + (i < 3 ? ' is-top' : '') + '">' + (i + 1) + '</span></td>' +
+                    '<td><div class="post-title">' + cover + escapeHtml(title) + '</div><div class="post-preview">' + escapeHtml(content) + '</div></td>' +
                     '<td class="post-author">' + escapeHtml(author) + '</td>' +
-                    '<td class="post-stats">❤️' + likes + ' 💬' + comments + ' 👁️' + views + ' <span style="color:#667eea;">(' + heat.toFixed(0) + ')</span></td>' +
+                    '<td class="post-stats"><span class="post-heat" title="热度">' + heat.toFixed(0) + '</span>' +
+                    '<span class="post-stat-line"><span title="点赞">赞 ' + likes + '</span><span title="评论">评 ' + comments + '</span><span title="浏览">阅 ' + views + '</span></span></td>' +
                     '</tr>';
             });
             tbody.innerHTML = html;
@@ -739,11 +656,34 @@
         }
 
         function formatRichTextInline(text) {
+            // 微信只会打开自己的链接：公众号文章链接保留可点，其余网址显示为可复制的文字。
+            if (window.CampusLinks) return CampusLinks.renderWechat(String(text || ''), { markdown: true });
             var safe = escapeHtml(String(text || ''));
             return safe
                 .replace(/\*\*\*([^*\n]+?)\*\*\*/g, '<strong><em>$1</em></strong>')
                 .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
                 .replace(/\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>');
+        }
+
+        function buildWechatLinkNoteHtml(text) {
+            if (!window.CampusLinks) return '';
+            var external = CampusLinks.extract(text).filter(function(link) { return link.kind === 'external'; });
+            if (!external.length) return '';
+            var rows = external.slice(0, 3).map(function(link) {
+                return '<div style="margin-top:6px;padding:6px 10px;background:#fff;border-radius:8px;color:#D9467D;font-size:12px;font-weight:600;word-break:break-all;">' + escapeHtml(link.full) + '</div>';
+            }).join('');
+            return '<div style="margin-top:12px;padding:12px 14px;background:#FFF7FA;border:1px dashed #F7C5D8;border-radius:12px;">' +
+                '<div style="font-size:12px;color:#B94A78;line-height:1.7;font-weight:600;">🔗 帖内链接</div>' + rows +
+                '<div style="margin-top:8px;font-size:11px;color:#999;line-height:1.7;">微信里无法直接打开外部链接，请长按复制后到浏览器打开；也可点文末「阅读原文」回到墙墙查看。</div></div>';
+        }
+
+        function getArticleSourceUrl() {
+            var home = 'https://campus.example.com';
+            var dailyToggle = document.getElementById('cbDailySong');
+            var songsMerged = selectedDailySongs.length > 0 && dailyToggle && dailyToggle.checked;
+            // 只收录一篇帖子时，「阅读原文」直接回到这条帖子。
+            if (generatedPostIds.length === 1 && !songsMerged) return home + '/post/' + encodeURIComponent(generatedPostIds[0]);
+            return home;
         }
 
         function autoFormatContent(text) {
@@ -855,6 +795,20 @@
         }
 
         var generatedDailySongIds = [];
+        var generatedPostIds = [];
+
+        function collectPostIds(posts) {
+            var ids = [];
+            var seen = {};
+            (posts || []).forEach(function(post) {
+                var id = Number(post && post.id);
+                if (Number.isSafeInteger(id) && id > 0 && !seen[id]) {
+                    seen[id] = true;
+                    ids.push(id);
+                }
+            });
+            return ids;
+        }
 
         function collectDailySongIds(songs) {
             var ids = [];
@@ -1345,18 +1299,6 @@
             { accent: '#96CEB4', bg: '#F0FFF8', light: '#E0FFE8', border: '#C0F0D8', text: '#3A8A60' }
         ];
 
-        function fmtSongIntro(raw) {
-            if (!raw) return '';
-            var fi = escapeHtml(raw);
-            fi = fi.replace(/\n+/g, '|||BR|||');
-            fi = fi.replace(/。/g, '。|||BR|||');
-            fi = fi.replace(/？/g, '？|||BR|||');
-            fi = fi.replace(/！/g, '！|||BR|||');
-            fi = fi.replace(/；/g, '；<br>');
-            fi = fi.replace(/(\|\|\|BR\|\|\|){2,}/g, '|||BR|||');
-            fi = fi.replace(/^\|\|\|BR\|\|\|/, '').replace(/\|\|\|BR\|\|\|$/, '');
-            return fi.replace(/\|\|\|BR\|\|\|/g, '<br><br>');
-        }
 
         function fmtSongLyricsEx(lyrics, c, maxLines) {
             if (!lyrics) return '';
@@ -1408,7 +1350,7 @@
             if (intro) {
                 var trimmedIntro = String(intro).trim();
                 var firstChar = escapeHtml(trimmedIntro.charAt(0));
-                var restIntro = fmtSongIntro(trimmedIntro.substring(1));
+                var restIntro = formatSongIntro(trimmedIntro.substring(1));
                 h += '<div style="padding:8px 20px 16px;">';
                 h += '<div style="font-size:15px;color:#444;line-height:2.6;text-align:justify;letter-spacing:0.5px;">';
                 h += '<span style="float:left;font-size:40px;font-weight:700;color:' + c.accent + ';line-height:1;padding:4px 8px 0 0;">' + firstChar + '</span>' + restIntro;
@@ -1450,7 +1392,7 @@
             if (intro) {
                 var remaining = intro.replace(/^[^。！？]*[。！？]/, '');
                 if (remaining.trim()) {
-                    h += '<div style="margin-top:16px;font-size:14px;color:#666;line-height:2;position:relative;z-index:1;">' + fmtSongIntro(remaining) + '</div>';
+                    h += '<div style="margin-top:16px;font-size:14px;color:#666;line-height:2;position:relative;z-index:1;">' + formatSongIntro(remaining) + '</div>';
                 }
             }
             if (lyrics) {
@@ -1490,7 +1432,7 @@
             if (intro) {
                 h += '<div style="padding:16px 20px;border-top:1px solid #f5f5f5;">';
                 h += '<div style="font-size:9px;color:' + c.accent + ';letter-spacing:3px;margin-bottom:10px;opacity:0.6;">EDITOR\'S NOTE</div>';
-                h += '<div style="font-size:14px;color:#444;line-height:2.2;text-align:justify;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:14px;color:#444;line-height:2.2;text-align:justify;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (songMsg) {
                 h += '<div style="padding:0 20px 16px;">';
@@ -1515,7 +1457,7 @@
             h += '</div>';
             if (intro) {
                 h += '<div style="padding:0 24px 16px;">';
-                h += '<div style="font-size:15px;color:#555;line-height:2.4;text-indent:2em;text-align:justify;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:15px;color:#555;line-height:2.4;text-indent:2em;text-align:justify;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (lyrics) {
                 h += '<div style="margin:0 20px;padding:16px;border-top:1px dashed #E8E0C8;border-bottom:1px dashed #E8E0C8;">';
@@ -1558,7 +1500,7 @@
                 if (!firstSentence) firstSentence = intro;
                 h += '<div style="margin-top:14px;font-size:15px;color:' + c.text + ';line-height:2;font-style:italic;">「' + escapeHtml(firstSentence) + '」</div>';
                 if (restText && restText.trim()) {
-                    h += '<div style="margin-top:10px;font-size:14px;color:#666;line-height:2;">' + fmtSongIntro(restText) + '</div>';
+                    h += '<div style="margin-top:10px;font-size:14px;color:#666;line-height:2;">' + formatSongIntro(restText) + '</div>';
                 }
             }
             if (lyrics) {
@@ -1607,7 +1549,7 @@
             h += '</div>';
             if (songInfo) h += '<div style="margin-top:12px;">' + songTagsHtml(songInfo, c) + '</div>';
             if (intro) {
-                h += '<div style="margin-top:12px;font-size:14px;color:#555;line-height:2.2;text-align:center;padding:0 8px;">' + fmtSongIntro(intro) + '</div>';
+                h += '<div style="margin-top:12px;font-size:14px;color:#555;line-height:2.2;text-align:center;padding:0 8px;">' + formatSongIntro(intro) + '</div>';
             }
             if (lyrics) {
                 h += '<div style="margin-top:14px;padding:14px 16px;background:rgba(255,255,255,0.7);border-radius:12px;text-align:center;">';
@@ -1642,7 +1584,7 @@
             h += '<div style="height:3px;background:rgba(255,255,255,0.15);border-radius:2px;"><div style="width:' + (30 + idx * 8) + '%;height:100%;background:rgba(255,255,255,0.6);border-radius:2px;"></div></div>';
             h += '</div>';
             if (intro) {
-                h += '<div style="margin-top:16px;padding:14px;background:rgba(255,255,255,0.1);border-radius:12px;font-size:14px;line-height:2;position:relative;z-index:1;">' + fmtSongIntro(intro) + '</div>';
+                h += '<div style="margin-top:16px;padding:14px;background:rgba(255,255,255,0.1);border-radius:12px;font-size:14px;line-height:2;position:relative;z-index:1;">' + formatSongIntro(intro) + '</div>';
             }
             if (lyrics) {
                 h += '<div style="margin-top:14px;text-align:center;position:relative;z-index:1;">';
@@ -1685,7 +1627,7 @@
             if (songInfo) h += '<div style="padding:0 24px 12px;">' + songTagsHtml(songInfo, c) + '</div>';
             if (intro) {
                 h += '<div style="padding:8px 24px 16px;">';
-                h += '<div style="font-size:14px;color:#555;line-height:2.4;text-indent:2em;text-align:justify;letter-spacing:0.3px;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:14px;color:#555;line-height:2.4;text-indent:2em;text-align:justify;letter-spacing:0.3px;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (lyrics) {
                 h += '<div style="margin:0 20px 16px;padding:14px 16px;background:' + c.bg + ';border-radius:10px;border-bottom:1px dashed ' + c.border + ';">';
@@ -1717,7 +1659,7 @@
             if (songInfo) h += '<div style="margin-top:10px;position:relative;z-index:1;"><span style="font-size:10px;padding:3px 10px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.1);border-radius:20px;">' + escapeHtml(songInfo.album || '') + (songInfo.year ? ' · ' + songInfo.year : '') + '</span></div>';
             h += '<div style="margin:16px 0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);position:relative;z-index:1;"></div>';
             if (intro) {
-                h += '<div style="font-size:14px;color:rgba(255,255,255,0.7);line-height:2.2;position:relative;z-index:1;">' + fmtSongIntro(intro) + '</div>';
+                h += '<div style="font-size:14px;color:rgba(255,255,255,0.7);line-height:2.2;position:relative;z-index:1;">' + formatSongIntro(intro) + '</div>';
             }
             if (lyrics) {
                 h += '<div style="margin-top:16px;text-align:center;position:relative;z-index:1;">';
@@ -1760,7 +1702,7 @@
             if (songInfo) h += '<div style="margin:12px 0 0 40px;">' + songTagsHtml(songInfo, c) + '</div>';
             if (intro) {
                 h += '<div style="margin:14px 0 0 40px;padding:14px;background:' + c.bg + ';border-radius:10px;border-left:3px solid ' + c.accent + ';">';
-                h += '<div style="font-size:14px;color:#444;line-height:2.2;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:14px;color:#444;line-height:2.2;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (lyrics) {
                 h += '<div style="margin:14px 0 0 40px;">';
@@ -1801,7 +1743,7 @@
             h += '</div></div>';
             if (intro) {
                 h += '<div style="margin:0 20px 14px;padding:12px 16px;background:#f8f9fa;border-radius:10px;border-left:4px solid ' + c.accent + ';">';
-                h += '<div style="font-size:14px;color:#555;line-height:2.2;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:14px;color:#555;line-height:2.2;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (lyrics) {
                 h += '<div style="margin:0 20px 14px;padding:14px 16px;background:linear-gradient(135deg,' + c.bg + ',#fff);border-radius:10px;">';
@@ -1836,7 +1778,7 @@
             if (songInfo) h += '<div style="margin-bottom:8px;">' + songTagsHtml(songInfo, c) + '</div>';
             if (intro) {
                 h += '<div style="margin:14px 0 12px;padding:10px 0;border-top:1px dashed ' + c.border + ';">';
-                h += '<div style="font-size:14px;color:#555;line-height:2.4;background:repeating-linear-gradient(transparent,transparent 28px,#f0f0f0 28px,#f0f0f0 29px);padding:0 4px;">' + fmtSongIntro(intro) + '</div></div>';
+                h += '<div style="font-size:14px;color:#555;line-height:2.4;background:repeating-linear-gradient(transparent,transparent 28px,#f0f0f0 28px,#f0f0f0 29px);padding:0 4px;">' + formatSongIntro(intro) + '</div></div>';
             }
             if (lyrics) {
                 h += '<div style="margin:12px 0;padding:14px 12px;background:rgba(255,255,255,0.5);border-radius:10px;">';
@@ -1904,6 +1846,7 @@
                     generatedArticles = [buildSyncedPreviewArticle(data.article, previewHtml, data.postData, data.dateInfo)];
                     previewArea.innerHTML = generatedArticles[0].content;
                     generatedDailySongIds = collectDailySongIds(data.includeDailySong ? (data.dailySongs || []) : []);
+                    generatedPostIds = collectPostIds(data.postData);
                     updatePreviewArticleMeta(generatedArticles[0], 'posts');
                 } catch(e) { console.log('重渲时覆盖 articles 失败:', e); }
                 showMsg('previewMsg', '✅ 已按当前主题重新渲染：' + getActivePreviewTheme().name, 'success');
@@ -2031,48 +1974,59 @@
             var includeDailySong = canManageDailySongs && data.includeDailySong === true;
 
             var previewTheme = getActivePreviewTheme();
-            var visual = MpDraftThemeVisuals.get(previewTheme);
             var previewHtml = '';
-            previewHtml += '<div style="padding:0;background:' + visual.paper + ';color:' + visual.ink + ';font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;line-height:1.8;overflow-wrap:break-word;padding-bottom:24px;">';
+            previewHtml += '<div style="padding:0;background:' + previewTheme.canvas + ';min-height:100vh;">';
 
-            previewHtml += MpDraftThemeVisuals.header(previewTheme, dateInfo, escapeHtml);
+            var headerGradient = previewTheme.gradient;
+            previewHtml += '<div style="background:' + headerGradient + ';padding:28px 14px 24px;text-align:center;position:relative;overflow:hidden;">';
+            previewHtml += '<div style="position:absolute;top:16px;left:24px;width:10px;height:10px;background:rgba(255,255,255,0.2);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;top:36px;right:40px;width:16px;height:16px;background:rgba(255,255,255,0.15);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;top:60px;left:50%;width:8px;height:8px;background:rgba(255,255,255,0.25);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;bottom:24px;right:32px;width:12px;height:12px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;bottom:16px;left:60%;width:6px;height:6px;background:rgba(255,255,255,0.2);border-radius:50%;"></div>';
+            previewHtml += '<div style="display:inline-block;padding:6px 14px;background:' + previewTheme.tagBg + ';border:1px solid ' + previewTheme.tagBorder + ';border-radius:20px;margin-bottom:14px;">';
+            previewHtml += '<span style="font-size:10px;color:' + previewTheme.tagText + ';font-weight:700;letter-spacing:1.4px;">✦ ' + previewTheme.kicker + ' ✦</span>';
+            previewHtml += '</div>';
+            previewHtml += '<div style="font-size:22px;font-weight:900;color:#fff;letter-spacing:1.5px;text-shadow:0 2px 12px rgba(0,0,0,0.15);">❀ 今日校园精选</div>';
+            previewHtml += '<div style="margin:16px auto 0;width:60px;height:3px;background:' + previewTheme.rule + ';border-radius:2px;"></div>';
+            previewHtml += '<div style="font-size:13px;color:rgba(255,255,255,0.85);margin-top:14px;letter-spacing:2px;">' + escapeHtml(dateInfo.date || '') + ' · ' + escapeHtml(dateInfo.week || '') + '</div>';
+            previewHtml += '</div>';
 
             var totalChars = 0;
-            function countStr(s) { if (!s) return 0; return String(s).replace(/\s/g, '').length; }
             for (var pc = 0; pc < postData.length; pc++) {
                 var p = postData[pc];
-                totalChars += countStr(p.title) + countStr(p.content) + countStr(p.author);
+                totalChars += countNonWhitespaceText(p.title) + countNonWhitespaceText(p.content) + countNonWhitespaceText(p.author);
             }
             for (var postId in commentsByPost) {
                 var comments = commentsByPost[postId];
                 for (var ci = 0; ci < comments.length; ci++) {
-                    totalChars += countStr(comments[ci].content) + countStr(comments[ci].author);
+                    totalChars += countNonWhitespaceText(comments[ci].content) + countNonWhitespaceText(comments[ci].author);
                 }
             }
             if (hitokoto) {
-                totalChars += countStr(hitokoto.text) + countStr(hitokoto.from_who || hitokoto.from);
+                totalChars += countNonWhitespaceText(hitokoto.text) + countNonWhitespaceText(hitokoto.from_who || hitokoto.from);
             }
             var includeDailySongForCount = includeDailySong;
             if (includeDailySongForCount) {
                 var dailySongsForCount = data.dailySongs || [];
                 for (var si = 0; si < dailySongsForCount.length; si++) {
                     var s = dailySongsForCount[si];
-                    totalChars += countStr(s.song_name) + countStr(s.artist) + countStr(s.submitter) + countStr(s.to_whom) + countStr(s.intro) + countStr(s.lyrics) + countStr(s.message);
+                    totalChars += countNonWhitespaceText(s.song_name) + countNonWhitespaceText(s.artist) + countNonWhitespaceText(s.submitter) + countNonWhitespaceText(s.to_whom) + countNonWhitespaceText(s.intro) + countNonWhitespaceText(s.lyrics) + countNonWhitespaceText(s.message);
                 }
             }
             for (var sgi = 0; sgi < songs.length; sgi++) {
                 var sg = songs[sgi];
-                totalChars += countStr(sg.song_name) + countStr(sg.artist) + countStr(sg.nickname || sg.username) + countStr(sg.to_whom) + countStr(sg.message);
+                totalChars += countNonWhitespaceText(sg.song_name) + countNonWhitespaceText(sg.artist) + countNonWhitespaceText(sg.nickname || sg.username) + countNonWhitespaceText(sg.to_whom) + countNonWhitespaceText(sg.message);
             }
             if (weeklyStar && weeklyStar.length) {
                 for (var wsi = 0; wsi < weeklyStar.length; wsi++) {
-                    totalChars += countStr(weeklyStar[wsi].nickname || weeklyStar[wsi].username);
+                    totalChars += countNonWhitespaceText(weeklyStar[wsi].nickname || weeklyStar[wsi].username);
                 }
             }
             if (todayHistory && todayHistory.title) {
                 var htParts = todayHistory.title.split(' ');
                 var htEvent = htParts.length > 1 ? htParts.slice(1).join(' ') : todayHistory.title;
-                totalChars += countStr(todayHistory.title) + countStr(htEvent);
+                totalChars += countNonWhitespaceText(todayHistory.title) + countNonWhitespaceText(htEvent);
             }
             var readMinutes = Math.max(1, Math.ceil(totalChars / 300));
             previewHtml += buildWechatTextStatsHtml(readMinutes, postData.length);
@@ -2082,19 +2036,19 @@
             }
 
             if (includeHitokoto && hitokoto) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px 24px;background:' + visual.paper + ';border-radius:16px;border-left:5px solid ' + visual.accent + ';position:relative;overflow:hidden;">';
-                previewHtml += '<div style="position:absolute;top:10px;right:16px;font-size:60px;color:' + visual.accent + ';opacity:0.08;line-height:1;font-family:Georgia,serif;">"</div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px 24px;background:linear-gradient(135deg,#FFF9F5,#FFF5F0);border-radius:16px;border-left:5px solid #A78BFA;position:relative;overflow:hidden;">';
+                previewHtml += '<div style="position:absolute;top:10px;right:16px;font-size:60px;color:#A78BFA;opacity:0.08;line-height:1;font-family:Georgia,serif;">"</div>';
                 previewHtml += '<div style="position:relative;z-index:1;">';
-                previewHtml += '<div style="font-size:13px;color:' + visual.accent + ';font-weight:600;margin-bottom:10px;letter-spacing:2px;">❝ 每日一言</div>';
-                previewHtml += '<div style="font-size:16px;color:' + visual.ink + ';line-height:2;margin-bottom:10px;font-style:italic;">"' + escapeHtml(hitokoto.text || '') + '"</div>';
-                previewHtml += '<div style="text-align:right;font-size:12px;color:' + visual.muted + ';">—— ' + escapeHtml(hitokoto.from_who || hitokoto.from || '') + '</div>';
+                previewHtml += '<div style="font-size:13px;color:#A78BFA;font-weight:600;margin-bottom:10px;letter-spacing:2px;">❝ 每日一言</div>';
+                previewHtml += '<div style="font-size:16px;color:#555;line-height:2;margin-bottom:10px;font-style:italic;">"' + escapeHtml(hitokoto.text || '') + '"</div>';
+                previewHtml += '<div style="text-align:right;font-size:12px;color:#aaa;">—— ' + escapeHtml(hitokoto.from_who || hitokoto.from || '') + '</div>';
                 previewHtml += '</div></div>';
             }
 
             if (stats && stats.total > 0) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:18px 24px;background:' + visual.paper + ';border-radius:16px;border:1px solid ' + visual.border + ';display:flex;align-items:center;justify-content:center;gap:16px;">';
-                previewHtml += '<div style="font-size:28px;">📊</div><div style="font-size:15px;color:' + visual.ink + ';">今日校园 · 共 <strong style="color:' + visual.accent + ';font-size:20px;">' + stats.total + '</strong> 篇新帖子</div>';
-                previewHtml += '<div style="width:40px;height:2px;background:' + visual.paper + ';border-radius:1px;"></div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:18px 24px;background:linear-gradient(135deg,#F0FFF0,#E8FFE8);border-radius:16px;border:1px solid rgba(67,233,123,0.15);display:flex;align-items:center;justify-content:center;gap:16px;">';
+                previewHtml += '<div style="font-size:28px;">📊</div><div style="font-size:15px;color:#555;">今日校园 · 共 <strong style="color:#43e97b;font-size:20px;">' + stats.total + '</strong> 篇新帖子</div>';
+                previewHtml += '<div style="width:40px;height:2px;background:linear-gradient(90deg,#43e97b,transparent);border-radius:1px;"></div>';
                 previewHtml += '</div>';
             }
 
@@ -2105,16 +2059,16 @@
             if (categories && categories.length > 0) {
                 var cNames = { 'daily':'日常', 'confession':'表白', 'help':'求助', 'secondhand':'二手', 'club':'社团', 'other':'其他' };
                 var cEmoji = {'日常':'❀', '表白':'♥','求助':'‼', '二手':'◆', '社团':'★', '其他':'◆' };
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;border:1px solid ' + visual.border + ';">';
-                previewHtml += '<div style="font-size:14px;color:' + visual.muted + ';margin-bottom:14px;display:flex;align-items:center;gap:6px;">🏷️ 热门分类</div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.04);border:1px solid #f5f5f5;">';
+                previewHtml += '<div style="font-size:14px;color:#999;margin-bottom:14px;display:flex;align-items:center;gap:6px;">🏷️ 热门分类</div>';
                 previewHtml += '<div style="display:flex;flex-wrap:wrap;gap:10px;">';
                 for (var ci = 0; ci < categories.length; ci++) {
                     var cn = cNames[categories[ci].category] || categories[ci].category;
-                    var catColors = [visual.accent, visual.secondary];
+                    var catColors = ['#FFB6C1','#DDA0DD','#87CEEB','#98FB98','#FFD700','#FFA07A'];
                     var catColor = catColors[ci % catColors.length];
-                    previewHtml += '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:' + catColor + '18;border-radius:12px;border:1px solid ' + catColor + '44;">';
+                    previewHtml += '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:' + catColor + '18;border-radius:24px;border:1px solid ' + catColor + '44;">';
                     previewHtml += '<span style="font-size:15px;">' + (cEmoji[cn] || '📌') + '</span>';
-                    previewHtml += '<span style="font-size:14px;color:' + visual.ink + ';font-weight:500;">' + cn + '</span>';
+                    previewHtml += '<span style="font-size:14px;color:#555;font-weight:500;">' + cn + '</span>';
                     previewHtml += '<span style="font-size:13px;color:' + catColor + ';font-weight:700;">' + categories[ci].cnt + '</span>';
                     previewHtml += '</div>';
                 }
@@ -2125,15 +2079,15 @@
                 var htParts = (todayHistory.title || '').split(' ');
                 var datePart = htParts.length > 1 ? htParts[0] : '';
                 var eventPart = htParts.length > 1 ? htParts.slice(1).join(' ') : todayHistory.title;
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.paper + ';border-radius:16px;border:1px solid ' + visual.border + ';position:relative;overflow:hidden;">';
-                previewHtml += '<div style="position:absolute;top:-15px;right:-15px;width:80px;height:80px;background:' + visual.paper + ';border-radius:50%;"></div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:linear-gradient(135deg,#FFF5F0,#FFF0F5);border-radius:16px;border:1px solid rgba(255,182,193,0.2);position:relative;overflow:hidden;">';
+                previewHtml += '<div style="position:absolute;top:-15px;right:-15px;width:80px;height:80px;background:rgba(255,182,193,0.1);border-radius:50%;"></div>';
                 previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">';
-                previewHtml += '<div style="width:36px;height:36px;background:' + visual.paper + ';border-radius:10px;display:flex;align-items:center;justify-content:center;"><span style="font-size:18px;">📜</span></div>';
-                previewHtml += '<div style="font-size:15px;font-weight:700;color:' + visual.accent + ';">历史上的今天</div>';
+                previewHtml += '<div style="width:36px;height:36px;background:linear-gradient(135deg,#FFB6C1,#FF69B4);border-radius:10px;display:flex;align-items:center;justify-content:center;"><span style="font-size:18px;">📜</span></div>';
+                previewHtml += '<div style="font-size:15px;font-weight:700;color:#FF69B4;">历史上的今天</div>';
                 previewHtml += '</div>';
-                previewHtml += '<div style="background:' + visual.surface + ';border-radius:12px;padding:16px;box-shadow:none;">';
-                previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';font-weight:600;margin-bottom:8px;">' + escapeHtml(datePart) + '</div>';
-                previewHtml += '<div style="font-size:15px;color:' + visual.ink + ';line-height:1.7;">' + escapeHtml(eventPart) + '</div>';
+                previewHtml += '<div style="background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(255,182,193,0.1);">';
+                previewHtml += '<div style="font-size:12px;color:#FF69B4;font-weight:600;margin-bottom:8px;">' + escapeHtml(datePart) + '</div>';
+                previewHtml += '<div style="font-size:15px;color:#555;line-height:1.7;">' + escapeHtml(eventPart) + '</div>';
                 previewHtml += '</div></div>';
             }
 
@@ -2142,20 +2096,20 @@
             }
 
             if (songs && songs.length > 0) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;border:1px solid ' + visual.border + ';">';
-                previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;"><div style="font-size:18px;">🎵</div><div style="font-size:14px;font-weight:700;color:' + visual.accent + ';">最近点歌</div></div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.04);border:1px solid #f5f5f5;">';
+                previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;"><div style="font-size:18px;">🎵</div><div style="font-size:14px;font-weight:700;color:#4b3d68;">最近点歌</div></div>';
                 for (var si2 = 0; si2 < songs.length; si2++) {
                     var song = songs[si2];
                     var authorStr = song.is_anonymous ? '匿名用户' : (song.nickname || song.username || '同学');
-                    previewHtml += '<div style="padding:12px;background:' + visual.surface + ';border-radius:12px;margin-bottom:' + (si2 < songs.length - 1 ? '10px' : '0') + ';">';
+                    previewHtml += '<div style="padding:12px;background:#FFF5F8;border-radius:12px;margin-bottom:' + (si2 < songs.length - 1 ? '10px' : '0') + ';">';
                     previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">';
                     previewHtml += '<span style="font-size:16px;">🎶</span>';
-                    previewHtml += '<div style="flex:1;"><div style="font-size:15px;font-weight:600;color:' + visual.accent + ';">' + escapeHtml(song.song_name || '') + '</div>';
-                    if (song.artist) previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';">' + escapeHtml(song.artist) + '</div>';
+                    previewHtml += '<div style="flex:1;"><div style="font-size:15px;font-weight:600;color:#2e2438;">' + escapeHtml(song.song_name || '') + '</div>';
+                    if (song.artist) previewHtml += '<div style="font-size:12px;color:#75677b;">' + escapeHtml(song.artist) + '</div>';
                     previewHtml += '</div>';
-                    if (song.to_whom) previewHtml += '<span style="font-size:11px;padding:4px 10px;background:' + visual.border + ';color:' + visual.accent + ';border-radius:12px;">💝 ' + escapeHtml(song.to_whom) + '</span>';
+                    if (song.to_whom) previewHtml += '<span style="font-size:11px;padding:4px 10px;background:#F9D5E5;color:#A2376C;border-radius:12px;">💝 ' + escapeHtml(song.to_whom) + '</span>';
                     previewHtml += '</div>';
-                    previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';line-height:1.6;">';
+                    previewHtml += '<div style="font-size:12px;color:#6f6077;line-height:1.6;">';
                     previewHtml += '审核通过';
                     if (song.message) previewHtml += ' · ❝ ' + escapeHtml(song.message.length > 30 ? song.message.substring(0, 30) + '...' : song.message);
                     previewHtml += ' · 👤 ' + escapeHtml(authorStr);
@@ -2167,12 +2121,12 @@
             if (includeDailySong) {
                 var dailySongs = data.dailySongs || [];
                 if (dailySongs && dailySongs.length > 0) {
-                    previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.paper + ';border-radius:12px;border:1px solid ' + visual.border + ';position:relative;overflow:hidden;">';
-                    previewHtml += '<div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:' + visual.paper + ';border-radius:50%;"></div>';
+                    previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:linear-gradient(135deg,#FFF5F8,#FFE4EE);border-radius:20px;border:1px solid rgba(255,107,157,0.15);position:relative;overflow:hidden;">';
+                    previewHtml += '<div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,107,157,0.08);border-radius:50%;"></div>';
                     previewHtml += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:0;">';
-                    previewHtml += '<div style="width:40px;height:40px;background:' + visual.paper + ';border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:none;"><span style="font-size:20px;color:#fff;">🎵</span></div>';
-                    previewHtml += '<div style="flex:1;"><div style="font-size:11px;color:' + visual.accent + ';letter-spacing:2px;font-weight:700;">MUSIC RECOMMENDATION</div>';
-                    previewHtml += '<div style="font-size:16px;font-weight:700;color:' + visual.accent + ';">每日推歌 · ' + dailySongs.length + ' 首</div></div>';
+                    previewHtml += '<div style="width:40px;height:40px;background:linear-gradient(135deg,#FF6B9D,#FF8FB1);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(255,107,157,0.3);"><span style="font-size:20px;color:#fff;">🎵</span></div>';
+                    previewHtml += '<div style="flex:1;"><div style="font-size:11px;color:#9A315F;letter-spacing:2px;font-weight:700;">MUSIC RECOMMENDATION</div>';
+                    previewHtml += '<div style="font-size:16px;font-weight:700;color:#A2376C;">每日推歌 · ' + dailySongs.length + ' 首</div></div>';
                     previewHtml += '</div></div>';
 
                     for (var dsI = 0; dsI < dailySongs.length; dsI++) {
@@ -2189,9 +2143,9 @@
                         }
                         var choice = s._tpl || 'random';
                         var dividerStyles = [
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">· TRACK ' + (dsI+1) + ' ·</div><div style="width:40px;height:2px;background:linear-gradient(90deg,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">— ' + (dsI+1) + ' —</div><div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">NO.' + (dsI+1) + '</div><div style="width:6px;height:6px;background:' + c.accent + ';border-radius:50%;margin:6px auto 0;opacity:0.3;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">· TRACK ' + (dsI+1) + ' ·</div><div style="width:40px;height:2px;background:linear-gradient(90deg,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">— ' + (dsI+1) + ' —</div><div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">NO.' + (dsI+1) + '</div><div style="width:6px;height:6px;background:' + c.accent + ';border-radius:50%;margin:6px auto 0;opacity:0.3;"></div></div>',
                             '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:8px;color:' + c.accent + ';letter-spacing:4px;opacity:0.4;">✦ TRACK ' + (dsI+1) + ' ✦</div><div style="width:30px;height:1px;background:' + c.accent + ';margin:8px auto 0;opacity:0.2;"></div></div>'
                         ];
                         previewHtml += '<div style="margin:24px 16px 0;">';
@@ -2206,24 +2160,24 @@
 
             previewHtml += '<div style="margin:24px 16px 0;text-align:center;">';
             previewHtml += '<div style="display:flex;align-items:center;gap:16px;">';
-            previewHtml += '<div style="flex:1;height:1px;background:' + visual.border + ';"></div>';
-            previewHtml += '<div style="padding:10px 20px;background:' + visual.paper + ';border-radius:12px;border:1px solid ' + visual.border + ';">';
-            previewHtml += '<span style="font-size:13px;color:' + visual.accent + ';letter-spacing:4px;">❀ 热门帖子 ❀</span>';
+            previewHtml += '<div style="flex:1;height:1px;background:linear-gradient(90deg,transparent,#FFD1DC);"></div>';
+            previewHtml += '<div style="padding:10px 20px;background:linear-gradient(135deg,#FFF5F8,#FFF0F8);border-radius:24px;border:1px solid rgba(255,182,193,0.3);">';
+            previewHtml += '<span style="font-size:13px;color:#FF69B4;letter-spacing:4px;">❀ 热门帖子 ❀</span>';
             previewHtml += '</div>';
-            previewHtml += '<div style="flex:1;height:1px;background:' + visual.border + ';"></div>';
+            previewHtml += '<div style="flex:1;height:1px;background:linear-gradient(90deg,#FFD1DC,transparent);"></div>';
             previewHtml += '</div></div>';
 
-            var accentColors = [visual.accent, visual.secondary];
+            var accentColors = ['#FF6B9D','#667eea','#43e97b','#FFB74D','#AB47BC'];
             postData.forEach(function(p, i) {
                 var accent = accentColors[i % accentColors.length];
                 var allImgs = [];
                 try { if (p.images) { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) allImgs = parsed; } } catch(e) {}
                 var imgsHtml = '';
                 for (var ii = 0; ii < allImgs.length; ii++) {
-                    imgsHtml += '<div style="margin:12px 0;border-radius:12px;overflow:hidden;box-shadow:none;"><img src="' + allImgs[ii] + '" style="width:100%;display:block;" alt="封面"></div>';
+                    imgsHtml += '<div style="margin:12px auto;text-align:center;"><img src="' + escapeHtml(allImgs[ii]) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
                 }
                 var content_text = p.content || '';
-                previewHtml += '<div style="margin:20px 16px 0;background:' + visual.surface + ';border-radius:12px;overflow:hidden;box-shadow:none;border:1px solid ' + visual.border + ';">';
+                previewHtml += '<div style="margin:20px 16px 0;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);border:1px solid #f0f0f0;">';
                 previewHtml += '<div style="height:6px;background:linear-gradient(90deg,' + accent + ',transparent);"></div>';
                 previewHtml += '<div style="padding:20px 20px 16px;">';
                 previewHtml += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
@@ -2231,55 +2185,56 @@
                 previewHtml += '<span style="font-size:16px;font-weight:800;color:#fff;">' + (i+1) + '</span></div>';
                 previewHtml += '<div style="flex:1;"><div style="font-size:12px;color:' + accent + ';font-weight:600;">热门帖子</div></div>';
                 previewHtml += '<div style="font-size:18px;">♥</div></div>';
-                previewHtml += '<div style="font-size:19px;font-weight:800;color:' + visual.ink + ';line-height:1.4;margin-bottom:14px;letter-spacing:0.5px;">' + escapeHtml(p.title || '无标题') + '</div>';
+                previewHtml += '<div style="font-size:19px;font-weight:800;color:#333;line-height:1.4;margin-bottom:14px;letter-spacing:0.5px;">' + escapeHtml(p.title || '无标题') + '</div>';
                 previewHtml += imgsHtml;
-                previewHtml += renderPostVideoCard(p);
-                previewHtml += '<div style="margin:16px 0 0 0;padding:14px 16px;background:' + visual.surface + ';border-radius:12px;border-left:4px solid ' + accent + ';">';
-                previewHtml += '<div style="font-size:15px;color:' + visual.ink + ';line-height:1.95;text-align:left;">' + autoFormatContent(content_text) + '</div></div>';
-                previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid ' + visual.border + ';display:flex;align-items:center;justify-content:space-between;">';
+                previewHtml += buildPreviewVideoHtml(p);
+                previewHtml += '<div style="margin:16px 0 0 0;padding:14px 16px;background:#FAFAFA;border-radius:12px;border-left:4px solid ' + accent + ';">';
+                previewHtml += '<div style="font-size:14px;color:#555;line-height:2;text-align:justify;">' + autoFormatContent(content_text) + '</div></div>';
+                previewHtml += buildWechatLinkNoteHtml(content_text);
+                previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #f5f5f5;display:flex;align-items:center;justify-content:space-between;">';
                 previewHtml += '<div style="display:flex;align-items:center;gap:8px;">';
-                previewHtml += '<div style="width:28px;height:28px;background:linear-gradient(135deg,' + accent + ',' + visual.accent + ');border-radius:50%;display:flex;align-items:center;justify-content:center;"><span style="font-size:12px;color:#fff;">👤</span></div>';
-                previewHtml += '<span style="font-size:13px;color:' + visual.ink + ';font-weight:500;">' + escapeHtml(p.author || '匿名同学') + '</span></div>';
+                previewHtml += '<div style="width:28px;height:28px;background:linear-gradient(135deg,' + accent + ',#FFB6C1);border-radius:50%;display:flex;align-items:center;justify-content:center;"><span style="font-size:12px;color:#fff;">👤</span></div>';
+                previewHtml += '<span style="font-size:13px;color:#555;font-weight:500;">' + escapeHtml(p.author || '匿名同学') + '</span></div>';
                 previewHtml += '<div style="display:flex;gap:16px;">';
-                previewHtml += '<span style="font-size:14px;color:' + visual.accent + ';">❤️ ' + (p.likes_count || 0) + '</span>';
-                previewHtml += '<span style="font-size:14px;color:' + visual.accent + ';">❝ ' + (p.comment_count || 0) + '</span>';
+                previewHtml += '<span style="font-size:14px;color:#FF6B9D;">❤️ ' + (p.likes_count || 0) + '</span>';
+                previewHtml += '<span style="font-size:14px;color:#667eea;">❝ ' + (p.comment_count || 0) + '</span>';
                 previewHtml += '</div></div>';
                 var postComments = commentsByPost[p.id];
                 if (postComments && postComments.length > 0) {
-                    previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed ' + visual.border + ';">';
-                    previewHtml += '<div style="font-size:12px;color:' + visual.muted + ';margin-bottom:10px;display:flex;align-items:center;gap:4px;">❝ 热评精选</div>';
+                    previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed #f0f0f0;">';
+                    previewHtml += '<div style="font-size:12px;color:#999;margin-bottom:10px;display:flex;align-items:center;gap:4px;">❝ 热评精选</div>';
                     postComments.forEach(function(c) {
                         var ca = escapeHtml(c.author || '同学');
                         var ct = escapeHtml(c.content || '');
-                        previewHtml += '<div style="background:' + visual.paper + ';border-radius:12px;padding:12px 14px;margin-bottom:8px;">';
+                        previewHtml += '<div style="background:linear-gradient(135deg,#F8F9FF,#FFF5F8);border-radius:12px;padding:12px 14px;margin-bottom:8px;">';
                         previewHtml += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><span style="font-size:11px;font-weight:700;color:' + accent + ';">' + ca + '</span></div>';
-                        previewHtml += '<div style="font-size:13px;color:' + visual.ink + ';line-height:1.7;">' + ct + '</div></div>';
+                        previewHtml += '<div style="font-size:13px;color:#555;line-height:1.7;">' + ct + '</div></div>';
                     });
                     previewHtml += '</div>';
                 }
                 previewHtml += '</div></div>';
             });
 
-            previewHtml += '<div style="margin:24px 16px 0;background:' + visual.paper + ';border-radius:12px;overflow:hidden;box-shadow:none;border:1px solid ' + visual.border + ';">';
+            previewHtml += '<div style="margin:24px 16px 0;background:linear-gradient(135deg,#FFF5F8,#FFE4E1);border-radius:24px;overflow:hidden;box-shadow:0 4px 20px rgba(255,107,157,0.15);border:1px solid rgba(255,107,157,0.1);">';
             previewHtml += '<div style="padding:32px 24px;text-align:center;">';
             previewHtml += '<div style="margin-bottom:20px;">';
-            previewHtml += '<div style="font-size:24px;font-weight:900;color:' + visual.accent + ';letter-spacing:1px;margin-bottom:8px;">❀ 校园墙</div>';
-            previewHtml += '<div style="font-size:13px;color:' + visual.accent + ';letter-spacing:1px;">扫码关注 · 分享身边的美好</div></div>';
-            previewHtml += '<div style="margin:0 auto 24px;padding:20px;background:' + visual.surface + ';border-radius:16px;max-width:320px;box-shadow:none;">';
-            previewHtml += '<div style="font-size:13px;color:' + visual.ink + ';line-height:2.2;">';
+            previewHtml += '<div style="font-size:24px;font-weight:900;color:#FF69B4;letter-spacing:1px;margin-bottom:8px;">❀ 校园墙</div>';
+            previewHtml += '<div style="font-size:13px;color:#DDA0DD;letter-spacing:1px;">扫码关注 · 分享身边的美好</div></div>';
+            previewHtml += '<div style="margin:0 auto 24px;padding:20px;background:#fff;border-radius:16px;max-width:320px;box-shadow:0 2px 12px rgba(255,107,157,0.1);">';
+            previewHtml += '<div style="font-size:13px;color:#555;line-height:2.2;">';
             previewHtml += '如果你喜欢这篇内容<br>';
-            previewHtml += '<b style="color:' + visual.accent + ';font-size:13px;">点赞</b> · <b style="color:' + visual.accent + ';font-size:13px;">收藏</b> · <b style="color:' + visual.accent + ';font-size:13px;">分享</b> 给朋友<br>';
-            previewHtml += '<span style="font-size:12px;color:' + visual.muted + ';">你的支持是我们持续更新的动力</span>';
+            previewHtml += '<b style="color:#FF6B9D;font-size:13px;">点赞</b> · <b style="color:#FF6B9D;font-size:13px;">收藏</b> · <b style="color:#FF6B9D;font-size:13px;">分享</b> 给朋友<br>';
+            previewHtml += '<span style="font-size:12px;color:#999;">你的支持是我们持续更新的动力</span>';
             previewHtml += '</div></div>';
-            previewHtml += '<div style="display:inline-block;padding:6px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;margin-bottom:16px;">';
-            previewHtml += '<img src="https://campus.example.com/images/gzh.png" style="width:180px;display:block;border-radius:10px;" alt="校园墙二维码"></div>';
-            previewHtml += '<div style="font-size:12px;color:' + visual.muted + ';margin-bottom:8px;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</div>';
-            previewHtml += '<div style="font-size:14px;color:' + visual.accent + ';font-weight:700;word-break:break-all;letter-spacing:0.5px;">https://campus.example.com</div>';
+            previewHtml += '<div style="display:inline-block;padding:6px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,0.1);margin-bottom:16px;">';
+            previewHtml += '<img src="https://campus.example.com/images/gzh.jpg" style="width:180px;display:block;border-radius:10px;" alt="校园墙二维码"></div>';
+            previewHtml += '<div style="font-size:12px;color:#bbb;margin-bottom:8px;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</div>';
+            previewHtml += '<div style="font-size:14px;color:#FF69B4;font-weight:700;word-break:break-all;letter-spacing:0.5px;">https://campus.example.com</div>';
             previewHtml += '</div>';
-            previewHtml += '<div style="height:3px;background:' + visual.accent + ';"></div></div>';
-            previewHtml += '<div style="text-align:center;color:' + visual.muted + ';font-size:12px;margin:24px 16px 32px;padding:16px;background:' + visual.surface + ';border-radius:16px;">';
+            previewHtml += '<div style="height:3px;background:linear-gradient(90deg,#FFB6C1,#A78BFA,#FFB6C1);"></div></div>';
+            previewHtml += '<div style="text-align:center;color:#ddd;font-size:12px;margin:24px 16px 32px;padding:16px;background:#fff;border-radius:16px;">';
             previewHtml += '<div style="font-size:14px;margin-bottom:6px;">❀ ' + (dateInfo.year || '') + ' 校园墙 ❀</div>';
-            previewHtml += '<div style="font-size:11px;color:' + visual.muted + ';">感谢阅读 · 期待下次相见</div>';
+            previewHtml += '<div style="font-size:11px;color:#ccc;">感谢阅读 · 期待下次相见</div>';
             previewHtml += renderEditorSignature();
             previewHtml += '</div></div>';
 
@@ -2368,7 +2323,7 @@
             var includeDailySongEl = document.getElementById('cbDailySong');
             var includeDailySong = canManageDailySongs && (includeDailySongEl ? includeDailySongEl.checked : true);
 
-            setPreviewBusy(true, '正在生成图文... (含高考:' + includeGaokao + ',推歌:' + includeDailySong + ')...');
+            setPreviewBusy(true, '正在生成图文…');
 
             var selectedSongsForArticle = includeDailySong ? getSelectedDailySongs() : [];
             var selectedSongs = selectedSongsForArticle.map(function(song) {
@@ -2440,63 +2395,71 @@
 
             var previewArea = document.getElementById('previewArea');
             var previewTheme = getActivePreviewTheme();
-            var visual = MpDraftThemeVisuals.get(previewTheme);
             var previewHtml = '';
-            previewHtml += '<div style="padding:0;background:' + visual.paper + ';color:' + visual.ink + ';font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;line-height:1.8;overflow-wrap:break-word;padding-bottom:24px;">';
+            previewHtml += '<div style="padding:0;background:' + previewTheme.canvas + ';min-height:100vh;">';
 
-            previewHtml += MpDraftThemeVisuals.header(previewTheme, dateInfo, escapeHtml);
+            var headerGradient = previewTheme.gradient;
+            previewHtml += '<div style="background:' + headerGradient + ';padding:28px 14px 24px;text-align:center;position:relative;overflow:hidden;">';
+            previewHtml += '<div style="position:absolute;top:16px;left:24px;width:10px;height:10px;background:rgba(255,255,255,0.2);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;top:36px;right:40px;width:16px;height:16px;background:rgba(255,255,255,0.15);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;top:60px;left:50%;width:8px;height:8px;background:rgba(255,255,255,0.25);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;bottom:24px;right:32px;width:12px;height:12px;background:rgba(255,255,255,0.1);border-radius:50%;"></div>';
+            previewHtml += '<div style="position:absolute;bottom:16px;left:60%;width:6px;height:6px;background:rgba(255,255,255,0.2);border-radius:50%;"></div>';
+            previewHtml += '<div style="display:inline-block;padding:6px 14px;background:' + previewTheme.tagBg + ';border:1px solid ' + previewTheme.tagBorder + ';border-radius:20px;margin-bottom:14px;">';
+            previewHtml += '<span style="font-size:10px;color:' + previewTheme.tagText + ';font-weight:700;letter-spacing:1.4px;">✦ ' + previewTheme.kicker + ' ✦</span>';
+            previewHtml += '</div>';
+            previewHtml += '<div style="font-size:22px;font-weight:900;color:#fff;letter-spacing:1.5px;text-shadow:0 2px 12px rgba(0,0,0,0.15);">❀ 今日校园精选</div>';
+            previewHtml += '<div style="margin:16px auto 0;width:60px;height:3px;background:' + previewTheme.rule + ';border-radius:2px;"></div>';
+            previewHtml += '<div style="font-size:13px;color:rgba(255,255,255,0.85);margin-top:14px;letter-spacing:2px;">' + escapeHtml(dateInfo.date || '') + ' · ' + escapeHtml(dateInfo.week || '') + '</div>';
+            previewHtml += '</div>';
 
             var totalChars = 0;
-            function countStr(s) {
-                if (!s) return 0;
-                return String(s).replace(/\s/g, '').length;
-            }
 
             for (var pc = 0; pc < postData.length; pc++) {
                 var p = postData[pc];
-                totalChars += countStr(p.title);
-                totalChars += countStr(p.content);
-                totalChars += countStr(p.author);
+                totalChars += countNonWhitespaceText(p.title);
+                totalChars += countNonWhitespaceText(p.content);
+                totalChars += countNonWhitespaceText(p.author);
             }
 
             for (var postId in commentsByPost) {
                 var comments = commentsByPost[postId];
                 for (var ci = 0; ci < comments.length; ci++) {
-                    totalChars += countStr(comments[ci].content);
-                    totalChars += countStr(comments[ci].author);
+                    totalChars += countNonWhitespaceText(comments[ci].content);
+                    totalChars += countNonWhitespaceText(comments[ci].author);
                 }
             }
 
             if (hitokoto) {
-                totalChars += countStr(hitokoto.text);
-                totalChars += countStr(hitokoto.from_who || hitokoto.from);
+                totalChars += countNonWhitespaceText(hitokoto.text);
+                totalChars += countNonWhitespaceText(hitokoto.from_who || hitokoto.from);
             }
 
             var dailySongsForCount = selectedSongs;
             for (var si = 0; si < dailySongsForCount.length; si++) {
                 var s = dailySongsForCount[si];
-                totalChars += countStr(s.song_name);
-                totalChars += countStr(s.artist);
-                totalChars += countStr(s.submitter);
-                totalChars += countStr(s.to_whom);
-                totalChars += countStr(s.intro);
-                totalChars += countStr(s.lyrics);
-                totalChars += countStr(s.message);
+                totalChars += countNonWhitespaceText(s.song_name);
+                totalChars += countNonWhitespaceText(s.artist);
+                totalChars += countNonWhitespaceText(s.submitter);
+                totalChars += countNonWhitespaceText(s.to_whom);
+                totalChars += countNonWhitespaceText(s.intro);
+                totalChars += countNonWhitespaceText(s.lyrics);
+                totalChars += countNonWhitespaceText(s.message);
             }
 
             var songs = res.data.songs || [];
             for (var sgi = 0; sgi < songs.length; sgi++) {
                 var sg = songs[sgi];
-                totalChars += countStr(sg.song_name);
-                totalChars += countStr(sg.artist);
-                totalChars += countStr(sg.nickname || sg.username);
-                totalChars += countStr(sg.to_whom);
-                totalChars += countStr(sg.message);
+                totalChars += countNonWhitespaceText(sg.song_name);
+                totalChars += countNonWhitespaceText(sg.artist);
+                totalChars += countNonWhitespaceText(sg.nickname || sg.username);
+                totalChars += countNonWhitespaceText(sg.to_whom);
+                totalChars += countNonWhitespaceText(sg.message);
             }
 
             if (weeklyStar && weeklyStar.length) {
                 for (var wsi = 0; wsi < weeklyStar.length; wsi++) {
-                    totalChars += countStr(weeklyStar[wsi].nickname || weeklyStar[wsi].username);
+                    totalChars += countNonWhitespaceText(weeklyStar[wsi].nickname || weeklyStar[wsi].username);
                 }
             }
 
@@ -2504,7 +2467,7 @@
                 var htTitle = res.data.todayHistory.title || '';
                 var htParts = htTitle.split(' ');
                 var htEvent = htParts.length > 1 ? htParts.slice(1).join(' ') : htTitle;
-                totalChars += countStr(htTitle) + countStr(htEvent);
+                totalChars += countNonWhitespaceText(htTitle) + countNonWhitespaceText(htEvent);
             }
 
             var readMinutes = Math.max(1, Math.ceil(totalChars / 300));
@@ -2515,12 +2478,12 @@
             }
 
             if (includeHitokoto && hitokoto) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px 24px;background:' + visual.paper + ';border-radius:16px;border-left:5px solid ' + visual.accent + ';position:relative;overflow:hidden;">';
-                previewHtml += '<div style="position:absolute;top:10px;right:16px;font-size:60px;color:' + visual.accent + ';opacity:0.08;line-height:1;font-family:Georgia,serif;">"</div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px 24px;background:linear-gradient(135deg,#FFF9F5,#FFF5F0);border-radius:16px;border-left:5px solid #A78BFA;position:relative;overflow:hidden;">';
+                previewHtml += '<div style="position:absolute;top:10px;right:16px;font-size:60px;color:#A78BFA;opacity:0.08;line-height:1;font-family:Georgia,serif;">"</div>';
                 previewHtml += '<div style="position:relative;z-index:1;">';
-                previewHtml += '<div style="font-size:13px;color:' + visual.accent + ';font-weight:600;margin-bottom:10px;letter-spacing:2px;">❝ 每日一言</div>';
-                previewHtml += '<div style="font-size:16px;color:' + visual.ink + ';line-height:2;margin-bottom:10px;font-style:italic;">"' + escapeHtml(hitokoto.text || '') + '"</div>';
-                previewHtml += '<div style="text-align:right;font-size:12px;color:' + visual.muted + ';">—— ' + escapeHtml(hitokoto.from_who || hitokoto.from || '') + '</div>';
+                previewHtml += '<div style="font-size:13px;color:#A78BFA;font-weight:600;margin-bottom:10px;letter-spacing:2px;">❝ 每日一言</div>';
+                previewHtml += '<div style="font-size:16px;color:#555;line-height:2;margin-bottom:10px;font-style:italic;">"' + escapeHtml(hitokoto.text || '') + '"</div>';
+                previewHtml += '<div style="text-align:right;font-size:12px;color:#aaa;">—— ' + escapeHtml(hitokoto.from_who || hitokoto.from || '') + '</div>';
                 previewHtml += '</div>';
                 previewHtml += '</div>';
             }
@@ -2530,26 +2493,26 @@
             }
 
             if (stats && stats.total > 0) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:18px 24px;background:' + visual.paper + ';border-radius:16px;border:1px solid ' + visual.border + ';display:flex;align-items:center;justify-content:center;gap:16px;">';
+                previewHtml += '<div style="margin:16px 16px 0;padding:18px 24px;background:linear-gradient(135deg,#F0FFF0,#E8FFE8);border-radius:16px;border:1px solid rgba(67,233,123,0.15);display:flex;align-items:center;justify-content:center;gap:16px;">';
                 previewHtml += '<div style="font-size:28px;">📊</div>';
-                previewHtml += '<div style="font-size:15px;color:' + visual.ink + ';">今日校园 · 共 <strong style="color:' + visual.accent + ';font-size:20px;">' + stats.total + '</strong> 篇新帖子</div>';
-                previewHtml += '<div style="width:40px;height:2px;background:' + visual.paper + ';border-radius:1px;"></div>';
+                previewHtml += '<div style="font-size:15px;color:#555;">今日校园 · 共 <strong style="color:#43e97b;font-size:20px;">' + stats.total + '</strong> 篇新帖子</div>';
+                previewHtml += '<div style="width:40px;height:2px;background:linear-gradient(90deg,#43e97b,transparent);border-radius:1px;"></div>';
                 previewHtml += '</div>';
             }
 
             if (categories && categories.length > 0) {
                 var cNames = { 'daily':'日常', 'confession':'表白', 'help':'求助', 'secondhand':'二手', 'club':'社团', 'other':'其他' };
                 var cEmoji = {'日常':'❀', '表白':'♥','求助':'‼', '二手':'◆', '社团':'★', '其他':'◆' };
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;border:1px solid ' + visual.border + ';">';
-                previewHtml += '<div style="font-size:14px;color:' + visual.muted + ';margin-bottom:14px;display:flex;align-items:center;gap:6px;">🏷️ 热门分类</div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.04);border:1px solid #f5f5f5;">';
+                previewHtml += '<div style="font-size:14px;color:#999;margin-bottom:14px;display:flex;align-items:center;gap:6px;">🏷️ 热门分类</div>';
                 previewHtml += '<div style="display:flex;flex-wrap:wrap;gap:10px;">';
                 for (var ci = 0; ci < categories.length; ci++) {
                     var cn = cNames[categories[ci].category] || categories[ci].category;
-                    var catColors = [visual.accent, visual.secondary];
+                    var catColors = ['#FFB6C1','#DDA0DD','#87CEEB','#98FB98','#FFD700','#FFA07A'];
                     var catColor = catColors[ci % catColors.length];
-                    previewHtml += '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:' + catColor + '18;border-radius:12px;border:1px solid ' + catColor + '44;">';
+                    previewHtml += '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:' + catColor + '18;border-radius:24px;border:1px solid ' + catColor + '44;">';
                     previewHtml += '<span style="font-size:15px;">' + (cEmoji[cn] || '📌') + '</span>';
-                    previewHtml += '<span style="font-size:14px;color:' + visual.ink + ';font-weight:500;">' + cn + '</span>';
+                    previewHtml += '<span style="font-size:14px;color:#555;font-weight:500;">' + cn + '</span>';
                     previewHtml += '<span style="font-size:13px;color:' + catColor + ';font-weight:700;">' + categories[ci].cnt + '</span>';
                     previewHtml += '</div>';
                 }
@@ -2561,16 +2524,16 @@
                 var htParts = (todayHistory.title || '').split(' ');
                 var datePart = htParts.length > 1 ? htParts[0] : '';
                 var eventPart = htParts.length > 1 ? htParts.slice(1).join(' ') : todayHistory.title;
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.paper + ';border-radius:16px;border:1px solid ' + visual.border + ';position:relative;overflow:hidden;">';
-                previewHtml += '<div style="position:absolute;top:-15px;right:-15px;width:80px;height:80px;background:' + visual.paper + ';border-radius:50%;"></div>';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:linear-gradient(135deg,#FFF5F0,#FFF0F5);border-radius:16px;border:1px solid rgba(255,182,193,0.2);position:relative;overflow:hidden;">';
+                previewHtml += '<div style="position:absolute;top:-15px;right:-15px;width:80px;height:80px;background:rgba(255,182,193,0.1);border-radius:50%;"></div>';
                 previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">';
-                previewHtml += '<div style="width:36px;height:36px;background:' + visual.paper + ';border-radius:10px;display:flex;align-items:center;justify-content:center;">';
+                previewHtml += '<div style="width:36px;height:36px;background:linear-gradient(135deg,#FFB6C1,#FF69B4);border-radius:10px;display:flex;align-items:center;justify-content:center;">';
                 previewHtml += '<span style="font-size:18px;">📜</span></div>';
-                previewHtml += '<div style="font-size:15px;font-weight:700;color:' + visual.accent + ';">历史上的今天</div>';
+                previewHtml += '<div style="font-size:15px;font-weight:700;color:#FF69B4;">历史上的今天</div>';
                 previewHtml += '</div>';
-                previewHtml += '<div style="background:' + visual.surface + ';border-radius:12px;padding:16px;box-shadow:none;">';
-                previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';font-weight:600;margin-bottom:8px;">' + escapeHtml(datePart) + '</div>';
-                previewHtml += '<div style="font-size:15px;color:' + visual.ink + ';line-height:1.7;">' + escapeHtml(eventPart) + '</div>';
+                previewHtml += '<div style="background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(255,182,193,0.1);">';
+                previewHtml += '<div style="font-size:12px;color:#FF69B4;font-weight:600;margin-bottom:8px;">' + escapeHtml(datePart) + '</div>';
+                previewHtml += '<div style="font-size:15px;color:#555;line-height:1.7;">' + escapeHtml(eventPart) + '</div>';
                 previewHtml += '</div>';
                 previewHtml += '</div>';
             }
@@ -2580,23 +2543,23 @@
             }
 
             if (songs && songs.length > 0) {
-                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;border:1px solid ' + visual.border + ';">';
+                previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.04);border:1px solid #f5f5f5;">';
                 previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">';
                 previewHtml += '<div style="font-size:18px;">🎵</div>';
-                previewHtml += '<div style="font-size:14px;font-weight:700;color:' + visual.accent + ';">最近点歌</div>';
+                previewHtml += '<div style="font-size:14px;font-weight:700;color:#4b3d68;">最近点歌</div>';
                 previewHtml += '</div>';
                 for (var si = 0; si < songs.length; si++) {
                     var song = songs[si];
                     var authorStr = song.is_anonymous ? '匿名用户' : (song.nickname || song.username || '同学');
-                    previewHtml += '<div style="padding:12px;background:' + visual.surface + ';border-radius:12px;margin-bottom:' + (si < songs.length - 1 ? '10px' : '0') + ';">';
+                    previewHtml += '<div style="padding:12px;background:#FFF5F8;border-radius:12px;margin-bottom:' + (si < songs.length - 1 ? '10px' : '0') + ';">';
                     previewHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">';
                     previewHtml += '<span style="font-size:16px;">🎶</span>';
-                    previewHtml += '<div style="flex:1;"><div style="font-size:15px;font-weight:600;color:' + visual.accent + ';">' + escapeHtml(song.song_name || '') + '</div>';
-                    if (song.artist) previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';">' + escapeHtml(song.artist) + '</div>';
+                    previewHtml += '<div style="flex:1;"><div style="font-size:15px;font-weight:600;color:#2e2438;">' + escapeHtml(song.song_name || '') + '</div>';
+                    if (song.artist) previewHtml += '<div style="font-size:12px;color:#75677b;">' + escapeHtml(song.artist) + '</div>';
                     previewHtml += '</div>';
-                    if (song.to_whom) previewHtml += '<span style="font-size:11px;padding:4px 10px;background:' + visual.border + ';color:' + visual.accent + ';border-radius:12px;">💝 ' + escapeHtml(song.to_whom) + '</span>';
+                    if (song.to_whom) previewHtml += '<span style="font-size:11px;padding:4px 10px;background:#F9D5E5;color:#A2376C;border-radius:12px;">💝 ' + escapeHtml(song.to_whom) + '</span>';
                     previewHtml += '</div>';
-                    previewHtml += '<div style="font-size:12px;color:' + visual.accent + ';line-height:1.6;">';
+                    previewHtml += '<div style="font-size:12px;color:#6f6077;line-height:1.6;">';
                     previewHtml += '审核通过';
                     if (song.message) previewHtml += ' · ❝ ' + escapeHtml(song.message.length > 30 ? song.message.substring(0, 30) + '...' : song.message);
                     previewHtml += ' · 👤 ' + escapeHtml(authorStr);
@@ -2617,18 +2580,6 @@
             ];
 
 
-            function fmtSongIntro(intro) {
-                if (!intro) return '';
-                var fi = escapeHtml(intro);
-                fi = fi.replace(/\n+/g, '|||BR|||');
-                fi = fi.replace(/。/g, '。|||BR|||');
-                fi = fi.replace(/？/g, '？|||BR|||');
-                fi = fi.replace(/！/g, '！|||BR|||');
-                fi = fi.replace(/；/g, '；<br>');
-                fi = fi.replace(/(\|\|\|BR\|\|\|){2,}/g, '|||BR|||');
-                fi = fi.replace(/^\|\|\|BR\|\|\|/, '').replace(/\|\|\|BR\|\|\|$/, '');
-                return fi.replace(/\|\|\|BR\|\|\|/g, '<br><br>');
-            }
 
             function fmtSongLyrics(lyrics, maxLines) {
                 if (!lyrics) return '';
@@ -2636,27 +2587,27 @@
                 if (maxLines) lines = lines.slice(0, maxLines);
                 var h = '';
                 lines.forEach(function(line, i) {
-                    h += '<div style="font-size:14px;color:' + (i < 2 ? '' + visual.ink + '' : '' + visual.muted + '') + ';line-height:2.4;font-weight:' + (i < 2 ? '600' : '400') + ';">' + escapeHtml(line.trim()) + '</div>';
+                    h += '<div style="font-size:14px;color:' + (i < 2 ? '#555' : '#888') + ';line-height:2.4;font-weight:' + (i < 2 ? '600' : '400') + ';">' + escapeHtml(line.trim()) + '</div>';
                 });
                 return h;
             }
 
             function tplCard1(s, c, idx) {
-                var h = '<div style="background:' + visual.surface + ';border-radius:16px;overflow:hidden;box-shadow:none;border:1px solid ' + c.border + ';margin-bottom:12px;">';
+                var h = '<div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.06);border:1px solid ' + c.border + ';margin-bottom:12px;">';
                 h += '<div style="height:4px;background:linear-gradient(90deg,' + c.accent + ',' + c.light + ',' + c.accent + ');"></div>';
                 h += '<div style="padding:16px 18px;">';
                 h += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
-                h += '<div style="width:44px;height:44px;background:linear-gradient(135deg,' + c.accent + ',' + visual.surface + ');border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:none;">';
+                h += '<div style="width:44px;height:44px;background:linear-gradient(135deg,' + c.accent + ',#fff);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px ' + c.light + ';">';
                 h += '<span style="font-size:20px;color:#fff;font-weight:bold;">' + (idx+1) + '</span></div>';
-                h += '<div style="flex:1;"><div style="font-size:17px;font-weight:700;color:' + visual.ink + ';">' + escapeHtml(s.song_name || '') + '</div>';
-                if (s.artist) h += '<div style="font-size:12px;color:' + visual.muted + ';margin-top:2px;">' + escapeHtml(s.artist) + '</div>';
+                h += '<div style="flex:1;"><div style="font-size:17px;font-weight:700;color:#333;">' + escapeHtml(s.song_name || '') + '</div>';
+                if (s.artist) h += '<div style="font-size:12px;color:#999;margin-top:2px;">' + escapeHtml(s.artist) + '</div>';
                 h += '</div></div>';
                 if (s.intro) {
                     h += '<div style="padding:12px 14px;background:' + c.bg + ';border-radius:12px;margin-bottom:10px;border-left:3px solid ' + c.accent + ';">';
-                    h += '<div style="font-size:13px;color:' + visual.ink + ';line-height:1.9;">' + fmtSongIntro(s.intro) + '</div></div>';
+                    h += '<div style="font-size:13px;color:#555;line-height:1.9;">' + formatSongIntro(s.intro) + '</div></div>';
                 }
                 if (s.lyrics) {
-                    h += '<div style="padding:10px 14px;background:' + visual.surface + ';border-radius:10px;margin-bottom:10px;">';
+                    h += '<div style="padding:10px 14px;background:#FAFAFA;border-radius:10px;margin-bottom:10px;">';
                     h += '<div style="font-size:10px;color:' + c.accent + ';letter-spacing:2px;margin-bottom:6px;opacity:0.7;">🎵 LYRICS</div>';
                     h += fmtSongLyrics(s.lyrics, 3);
                     h += '</div>';
@@ -2679,9 +2630,9 @@
                 h += '</div></div>';
                 if (s.intro) {
                     h += '<div style="padding:10px 12px;background:rgba(255,255,255,0.1);border-radius:10px;margin-bottom:10px;">';
-                    h += '<div style="font-size:13px;line-height:1.8;opacity:0.9;">' + fmtSongIntro(s.intro) + '</div></div>';
+                    h += '<div style="font-size:13px;line-height:1.8;opacity:0.9;">' + formatSongIntro(s.intro) + '</div></div>';
                 }
-                h += '<div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.6;padding-top:8px;border-top:1px solid ' + visual.border + ';">';
+                h += '<div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.6;padding-top:8px;border-top:1px solid rgba(255,255,255,0.2);">';
                 h += '<span>👤 ' + escapeHtml(s.submitter || '匿名') + '</span>';
                 if (s.to_whom) h += '<span>💝 ' + escapeHtml(s.to_whom) + '</span>';
                 h += '</div></div>';
@@ -2689,25 +2640,25 @@
             }
 
             function tplCard3(s, c, idx) {
-                var h = '<div style="background:' + visual.surface + ';border-radius:16px;overflow:hidden;box-shadow:none;border:1px solid ' + visual.border + ';margin-bottom:16px;">';
-                h += '<div style="padding:16px 18px;border-bottom:1px dashed ' + visual.border + ';background:' + visual.paper + ';">';
+                var h = '<div style="background:#FFFEF8;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);border:1px solid #EDE8D8;margin-bottom:16px;">';
+                h += '<div style="padding:16px 18px;border-bottom:1px dashed #E8E0C8;background:linear-gradient(135deg,#FFF8F0,#FFFCF5);">';
                 h += '<div style="display:flex;align-items:center;gap:10px;">';
-                h += '<div style="width:36px;height:36px;background:linear-gradient(135deg,' + c.accent + ',' + visual.border + ');border-radius:50%;display:flex;align-items:center;justify-content:center;">';
+                h += '<div style="width:36px;height:36px;background:linear-gradient(135deg,' + c.accent + ',#FFE4EE);border-radius:50%;display:flex;align-items:center;justify-content:center;">';
                 h += '<span style="font-size:16px;">💌</span></div>';
                 h += '<div style="flex:1;">';
                 h += '<div style="font-size:11px;color:' + c.accent + ';letter-spacing:1px;">TO MY FRIEND</div>';
-                h += '<div style="font-size:12px;color:' + visual.accent + ';margin-top:2px;">来自 <b>' + escapeHtml(s.submitter || '匿名') + '</b>' + (s.to_whom ? ' · 💝 送给 <b style="color:' + c.accent + ';">' + escapeHtml(s.to_whom) + '</b>' : '') + '</div>';
+                h += '<div style="font-size:12px;color:#8A7A60;margin-top:2px;">来自 <b>' + escapeHtml(s.submitter || '匿名') + '</b>' + (s.to_whom ? ' · 💝 送给 <b style="color:' + c.accent + ';">' + escapeHtml(s.to_whom) + '</b>' : '') + '</div>';
                 h += '</div></div></div>';
                 h += '<div style="padding:18px;">';
                 h += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">';
-                h += '<div style="width:48px;height:48px;background:linear-gradient(135deg,' + c.accent + ',' + c.light + ');border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:none;">';
+                h += '<div style="width:48px;height:48px;background:linear-gradient(135deg,' + c.accent + ',' + c.light + ');border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px ' + c.light + ';">';
                 h += '<span style="font-size:24px;color:#fff;">🎵</span></div>';
-                h += '<div style="flex:1;"><div style="font-size:18px;font-weight:800;color:' + visual.ink + ';">' + escapeHtml(s.song_name || '') + '</div>';
-                if (s.artist) h += '<div style="font-size:13px;color:' + visual.muted + ';margin-top:3px;">♪ ' + escapeHtml(s.artist) + '</div>';
+                h += '<div style="flex:1;"><div style="font-size:18px;font-weight:800;color:#333;">' + escapeHtml(s.song_name || '') + '</div>';
+                if (s.artist) h += '<div style="font-size:13px;color:#999;margin-top:3px;">♪ ' + escapeHtml(s.artist) + '</div>';
                 h += '</div></div>';
                 if (s.intro) {
-                    h += '<div style="padding:14px;background:' + visual.surface + ';border-radius:12px;margin-bottom:12px;border-left:3px solid ' + c.accent + ';">';
-                    h += '<div style="font-size:14px;color:' + visual.ink + ';line-height:2;text-indent:2em;">' + fmtSongIntro(s.intro) + '</div></div>';
+                    h += '<div style="padding:14px;background:#FAFAFA;border-radius:12px;margin-bottom:12px;border-left:3px solid ' + c.accent + ';">';
+                    h += '<div style="font-size:14px;color:#555;line-height:2;text-indent:2em;">' + formatSongIntro(s.intro) + '</div></div>';
                 }
                 if (s.lyrics) {
                     h += '<div style="padding:12px 14px;background:' + c.bg + ';border-radius:12px;margin-bottom:12px;">';
@@ -2722,20 +2673,20 @@
             }
 
             function tplCard4(s, c, idx) {
-                var h = '<div style="padding:16px 18px;background:' + visual.surface + ';border-radius:16px;margin-bottom:16px;box-shadow:none;border:1px solid ' + visual.border + ';position:relative;overflow:hidden;">';
+                var h = '<div style="padding:16px 18px;background:#fff;border-radius:16px;margin-bottom:16px;box-shadow:0 2px 16px rgba(0,0,0,0.05);border:1px solid #f0f0f0;position:relative;overflow:hidden;">';
                 h += '<div style="position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(180deg,' + c.accent + ',' + c.light + ');"></div>';
                 h += '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">';
-                h += '<div style="width:52px;height:52px;background:linear-gradient(135deg,' + c.accent + ',' + visual.surface + ');border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:none;">';
+                h += '<div style="width:52px;height:52px;background:linear-gradient(135deg,' + c.accent + ',#fff);border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px ' + c.light + ';">';
                 h += '<span style="font-size:28px;font-weight:900;color:#fff;">' + (idx+1) + '</span></div>';
-                h += '<div style="flex:1;"><div style="font-size:20px;font-weight:800;color:' + visual.ink + ';line-height:1.3;">' + escapeHtml(s.song_name || '') + '</div>';
-                if (s.artist) h += '<div style="font-size:13px;color:' + visual.muted + ';margin-top:4px;">' + escapeHtml(s.artist) + '</div>';
+                h += '<div style="flex:1;"><div style="font-size:20px;font-weight:800;color:#333;line-height:1.3;">' + escapeHtml(s.song_name || '') + '</div>';
+                if (s.artist) h += '<div style="font-size:13px;color:#999;margin-top:4px;">' + escapeHtml(s.artist) + '</div>';
                 h += '</div>';
-                if (s.to_whom) h += '<div style="padding:6px 12px;background:' + c.bg + ';border-radius:12px;border:1px solid ' + c.border + ';"><span style="font-size:12px;color:' + c.accent + ';">💝 ' + escapeHtml(s.to_whom) + '</span></div>';
+                if (s.to_whom) h += '<div style="padding:6px 12px;background:' + c.bg + ';border-radius:20px;border:1px solid ' + c.border + ';"><span style="font-size:12px;color:' + c.accent + ';">💝 ' + escapeHtml(s.to_whom) + '</span></div>';
                 h += '</div>';
                 if (s.intro) {
                     var q = s.intro.split(/[。！？]/)[0] || s.intro;
                     h += '<div style="padding:12px 14px;background:' + c.bg + ';border-radius:12px;margin-bottom:12px;">';
-                    h += '<div style="font-size:14px;color:' + visual.ink + ';line-height:1.9;font-style:italic;">「' + escapeHtml(q) + '。」</div></div>';
+                    h += '<div style="font-size:14px;color:#555;line-height:1.9;font-style:italic;">「' + escapeHtml(q) + '。」</div></div>';
                 }
                 h += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:' + c.accent + ';">';
                 h += '<span>👤 ' + escapeHtml(s.submitter || '匿名') + '</span>';
@@ -2745,7 +2696,7 @@
             }
 
             function tplCard5(s, c, idx) {
-                var h = '<div style="background:linear-gradient(145deg,' + c.accent + ',' + c.text + ');border-radius:12px;padding:20px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden;">';
+                var h = '<div style="background:linear-gradient(145deg,' + c.accent + ',' + c.text + ');border-radius:20px;padding:20px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden;">';
                 h += '<div style="position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:rgba(255,255,255,0.08);border-radius:50%;"></div>';
                 h += '<div style="position:absolute;bottom:-20px;left:30px;width:80px;height:80px;background:rgba(255,255,255,0.05);border-radius:50%;"></div>';
                 h += '<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">';
@@ -2756,9 +2707,9 @@
                 h += '</div></div>';
                 if (s.intro) {
                     h += '<div style="padding:14px;background:rgba(255,255,255,0.12);border-radius:14px;margin-bottom:14px;">';
-                    h += '<div style="font-size:14px;line-height:1.8;opacity:0.95;">' + fmtSongIntro(s.intro) + '</div></div>';
+                    h += '<div style="font-size:14px;line-height:1.8;opacity:0.95;">' + formatSongIntro(s.intro) + '</div></div>';
                 }
-                h += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:0.6;padding-top:12px;border-top:1px solid ' + visual.border + ';">';
+                h += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:0.6;padding-top:12px;border-top:1px solid rgba(255,255,255,0.15);">';
                 h += '<span>👤 ' + escapeHtml(s.submitter || '匿名') + '</span>';
                 if (s.to_whom) h += '<span>💝 ' + escapeHtml(s.to_whom) + '</span>';
                 h += '</div></div>';
@@ -2770,13 +2721,13 @@
                 if (dailySongs && dailySongs.length > 0) {
                     reshuffleTpls();
 
-                    previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:' + visual.paper + ';border-radius:12px;border:1px solid ' + visual.border + ';position:relative;overflow:hidden;">';
-                    previewHtml += '<div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:' + visual.paper + ';border-radius:50%;"></div>';
+                    previewHtml += '<div style="margin:16px 16px 0;padding:20px;background:linear-gradient(135deg,#FFF5F8,#FFE4EE);border-radius:20px;border:1px solid rgba(255,107,157,0.15);position:relative;overflow:hidden;">';
+                    previewHtml += '<div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,107,157,0.08);border-radius:50%;"></div>';
                     previewHtml += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:0;">';
-                    previewHtml += '<div style="width:40px;height:40px;background:' + visual.paper + ';border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:none;">';
+                    previewHtml += '<div style="width:40px;height:40px;background:linear-gradient(135deg,#FF6B9D,#FF8FB1);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(255,107,157,0.3);">';
                     previewHtml += '<span style="font-size:20px;color:#fff;">🎵</span></div>';
-                    previewHtml += '<div style="flex:1;"><div style="font-size:11px;color:' + visual.accent + ';letter-spacing:2px;font-weight:700;">MUSIC RECOMMENDATION</div>';
-                    previewHtml += '<div style="font-size:16px;font-weight:700;color:' + visual.accent + ';">每日推歌 · ' + dailySongs.length + ' 首</div></div>';
+                    previewHtml += '<div style="flex:1;"><div style="font-size:11px;color:#9A315F;letter-spacing:2px;font-weight:700;">MUSIC RECOMMENDATION</div>';
+                    previewHtml += '<div style="font-size:16px;font-weight:700;color:#A2376C;">每日推歌 · ' + dailySongs.length + ' 首</div></div>';
                     previewHtml += '</div></div>';
 
                     for (var si = 0; si < dailySongs.length; si++) {
@@ -2793,9 +2744,9 @@
                         }
                         var choice = s._tpl || 'random';
                         var dividerStyles = [
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">· TRACK ' + (si+1) + ' ·</div><div style="width:40px;height:2px;background:linear-gradient(90deg,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">— ' + (si+1) + ' —</div><div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
-                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:' + visual.muted + ';letter-spacing:6px;">NO.' + (si+1) + '</div><div style="width:6px;height:6px;background:' + c.accent + ';border-radius:50%;margin:6px auto 0;opacity:0.3;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">· TRACK ' + (si+1) + ' ·</div><div style="width:40px;height:2px;background:linear-gradient(90deg,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">— ' + (si+1) + ' —</div><div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,' + c.accent + ',transparent);margin:6px auto 0;border-radius:1px;"></div></div>',
+                            '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:9px;color:#ccc;letter-spacing:6px;">NO.' + (si+1) + '</div><div style="width:6px;height:6px;background:' + c.accent + ';border-radius:50%;margin:6px auto 0;opacity:0.3;"></div></div>',
                             '<div style="text-align:center;padding:20px 0 8px;"><div style="font-size:8px;color:' + c.accent + ';letter-spacing:4px;opacity:0.4;">✦ TRACK ' + (si+1) + ' ✦</div><div style="width:30px;height:1px;background:' + c.accent + ';margin:8px auto 0;opacity:0.2;"></div></div>'
                         ];
                         previewHtml += '<div style="margin:24px 16px 0;">';
@@ -2810,24 +2761,24 @@
 
             previewHtml += '<div style="margin:24px 16px 0;text-align:center;">';
             previewHtml += '<div style="display:flex;align-items:center;gap:16px;">';
-            previewHtml += '<div style="flex:1;height:1px;background:' + visual.border + ';"></div>';
-            previewHtml += '<div style="padding:10px 20px;background:' + visual.paper + ';border-radius:12px;border:1px solid ' + visual.border + ';">';
-            previewHtml += '<span style="font-size:13px;color:' + visual.accent + ';letter-spacing:4px;">❀ 热门帖子 ❀</span>';
+            previewHtml += '<div style="flex:1;height:1px;background:linear-gradient(90deg,transparent,#FFD1DC);"></div>';
+            previewHtml += '<div style="padding:10px 20px;background:linear-gradient(135deg,#FFF5F8,#FFF0F8);border-radius:24px;border:1px solid rgba(255,182,193,0.3);">';
+            previewHtml += '<span style="font-size:13px;color:#FF69B4;letter-spacing:4px;">❀ 热门帖子 ❀</span>';
             previewHtml += '</div>';
-            previewHtml += '<div style="flex:1;height:1px;background:' + visual.border + ';"></div>';
+            previewHtml += '<div style="flex:1;height:1px;background:linear-gradient(90deg,#FFD1DC,transparent);"></div>';
             previewHtml += '</div></div><!-- mp-text-stats-end -->';
 
-            var accentColors = [visual.accent, visual.secondary];
+            var accentColors = ['#FF6B9D','#667eea','#43e97b','#FFB74D','#AB47BC'];
             postData.forEach(function(p, i) {
                 var accent = accentColors[i % accentColors.length];
                 var allImgs = [];
                 try { if (p.images) { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) allImgs = parsed; } } catch(e) {}
                 var imgsHtml = '';
                 for (var ii = 0; ii < allImgs.length; ii++) {
-                    imgsHtml += '<div style="margin:12px 0;border-radius:12px;overflow:hidden;box-shadow:none;"><img src="' + allImgs[ii] + '" style="width:100%;display:block;" alt="封面"></div>';
+                    imgsHtml += '<div style="margin:12px auto;text-align:center;"><img src="' + escapeHtml(allImgs[ii]) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
                 }
                 var content_text = p.content || '';
-                previewHtml += '<div style="margin:20px 16px 0;background:' + visual.surface + ';border-radius:12px;overflow:hidden;box-shadow:none;border:1px solid ' + visual.border + ';">';
+                previewHtml += '<div style="margin:20px 16px 0;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);border:1px solid #f0f0f0;">';
                 previewHtml += '<div style="height:6px;background:linear-gradient(90deg,' + accent + ',transparent);"></div>';
                 previewHtml += '<div style="padding:20px 20px 16px;">';
                 previewHtml += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
@@ -2836,35 +2787,36 @@
                 previewHtml += '<div style="flex:1;"><div style="font-size:12px;color:' + accent + ';font-weight:600;">热门帖子</div></div>';
                 previewHtml += '<div style="font-size:18px;">♥</div>';
                 previewHtml += '</div>';
-                previewHtml += '<div style="font-size:19px;font-weight:800;color:' + visual.ink + ';line-height:1.4;margin-bottom:14px;letter-spacing:0.5px;">' + escapeHtml(p.title || '无标题') + '</div>';
+                previewHtml += '<div style="font-size:19px;font-weight:800;color:#333;line-height:1.4;margin-bottom:14px;letter-spacing:0.5px;">' + escapeHtml(p.title || '无标题') + '</div>';
                 previewHtml += imgsHtml;
                 previewHtml += buildPreviewVideoHtml(p);
-                previewHtml += '<div style="margin:16px 0 0 0;padding:14px 16px;background:' + visual.surface + ';border-radius:12px;border-left:4px solid ' + accent + ';">';
-                previewHtml += '<div style="font-size:15px;color:' + visual.ink + ';line-height:1.95;text-align:left;">' + autoFormatContent(content_text) + '</div>';
+                previewHtml += '<div style="margin:16px 0 0 0;padding:14px 16px;background:#FAFAFA;border-radius:12px;border-left:4px solid ' + accent + ';">';
+                previewHtml += '<div style="font-size:14px;color:#555;line-height:2;text-align:justify;">' + autoFormatContent(content_text) + '</div>';
                 previewHtml += '</div>';
-                previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid ' + visual.border + ';display:flex;align-items:center;justify-content:space-between;">';
+                previewHtml += buildWechatLinkNoteHtml(content_text);
+                previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #f5f5f5;display:flex;align-items:center;justify-content:space-between;">';
                 previewHtml += '<div style="display:flex;align-items:center;gap:8px;">';
-                previewHtml += '<div style="width:28px;height:28px;background:linear-gradient(135deg,' + accent + ',' + visual.accent + ');border-radius:50%;display:flex;align-items:center;justify-content:center;">';
+                previewHtml += '<div style="width:28px;height:28px;background:linear-gradient(135deg,' + accent + ',#FFB6C1);border-radius:50%;display:flex;align-items:center;justify-content:center;">';
                 previewHtml += '<span style="font-size:12px;color:#fff;">👤</span></div>';
-                previewHtml += '<span style="font-size:13px;color:' + visual.ink + ';font-weight:500;">' + escapeHtml(p.author || '匿名同学') + '</span>';
+                previewHtml += '<span style="font-size:13px;color:#555;font-weight:500;">' + escapeHtml(p.author || '匿名同学') + '</span>';
                 previewHtml += '</div>';
                 previewHtml += '<div style="display:flex;gap:16px;">';
-                previewHtml += '<span style="font-size:14px;color:' + visual.accent + ';">❤️ ' + (p.likes_count || 0) + '</span>';
-                previewHtml += '<span style="font-size:14px;color:' + visual.accent + ';">❝ ' + (p.comment_count || 0) + '</span>';
+                previewHtml += '<span style="font-size:14px;color:#FF6B9D;">❤️ ' + (p.likes_count || 0) + '</span>';
+                previewHtml += '<span style="font-size:14px;color:#667eea;">❝ ' + (p.comment_count || 0) + '</span>';
                 previewHtml += '</div>';
                 previewHtml += '</div>';
                 var postComments = commentsByPost[p.id];
                 if (postComments && postComments.length > 0) {
-                    previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed ' + visual.border + ';">';
-                    previewHtml += '<div style="font-size:12px;color:' + visual.muted + ';margin-bottom:10px;display:flex;align-items:center;gap:4px;">❝ 热评精选</div>';
+                    previewHtml += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed #f0f0f0;">';
+                    previewHtml += '<div style="font-size:12px;color:#999;margin-bottom:10px;display:flex;align-items:center;gap:4px;">❝ 热评精选</div>';
                     postComments.forEach(function(c) {
                         var ca = escapeHtml(c.author || '同学');
                         var ct = escapeHtml(c.content || '');
-                        previewHtml += '<div style="background:' + visual.paper + ';border-radius:12px;padding:12px 14px;margin-bottom:8px;">';
+                        previewHtml += '<div style="background:linear-gradient(135deg,#F8F9FF,#FFF5F8);border-radius:12px;padding:12px 14px;margin-bottom:8px;">';
                         previewHtml += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">';
                         previewHtml += '<span style="font-size:11px;font-weight:700;color:' + accent + ';">' + ca + '</span>';
                         previewHtml += '</div>';
-                        previewHtml += '<div style="font-size:13px;color:' + visual.ink + ';line-height:1.7;">' + ct + '</div>';
+                        previewHtml += '<div style="font-size:13px;color:#555;line-height:1.7;">' + ct + '</div>';
                         previewHtml += '</div>';
                     });
                     previewHtml += '</div>';
@@ -2873,30 +2825,30 @@
                 previewHtml += '</div>';
             });
 
-            previewHtml += '<div style="margin:24px 16px 0;background:' + visual.paper + ';border-radius:12px;overflow:hidden;box-shadow:none;border:1px solid ' + visual.border + ';">';
+            previewHtml += '<div style="margin:24px 16px 0;background:linear-gradient(135deg,#FFF5F8,#FFE4E1);border-radius:24px;overflow:hidden;box-shadow:0 4px 20px rgba(255,107,157,0.15);border:1px solid rgba(255,107,157,0.1);">';
             previewHtml += '<div style="padding:32px 24px;text-align:center;">';
             previewHtml += '<div style="margin-bottom:20px;">';
-            previewHtml += '<div style="font-size:24px;font-weight:900;color:' + visual.accent + ';letter-spacing:1px;margin-bottom:8px;">❀ 校园墙</div>';
-            previewHtml += '<div style="font-size:13px;color:' + visual.accent + ';letter-spacing:1px;">扫码关注 · 分享身边的美好</div>';
+            previewHtml += '<div style="font-size:24px;font-weight:900;color:#FF69B4;letter-spacing:1px;margin-bottom:8px;">❀ 校园墙</div>';
+            previewHtml += '<div style="font-size:13px;color:#DDA0DD;letter-spacing:1px;">扫码关注 · 分享身边的美好</div>';
             previewHtml += '</div>';
-            previewHtml += '<div style="margin:0 auto 24px;padding:20px;background:' + visual.surface + ';border-radius:16px;max-width:320px;box-shadow:none;">';
-            previewHtml += '<div style="font-size:13px;color:' + visual.ink + ';line-height:2.2;">';
+            previewHtml += '<div style="margin:0 auto 24px;padding:20px;background:#fff;border-radius:16px;max-width:320px;box-shadow:0 2px 12px rgba(255,107,157,0.1);">';
+            previewHtml += '<div style="font-size:13px;color:#555;line-height:2.2;">';
             previewHtml += '如果你喜欢这篇内容<br>';
-            previewHtml += '<b style="color:' + visual.accent + ';font-size:13px;">点赞</b> · <b style="color:' + visual.accent + ';font-size:13px;">收藏</b> · <b style="color:' + visual.accent + ';font-size:13px;">分享</b> 给朋友<br>';
-            previewHtml += '<span style="font-size:12px;color:' + visual.muted + ';">你的支持是我们持续更新的动力</span>';
+            previewHtml += '<b style="color:#FF6B9D;font-size:13px;">点赞</b> · <b style="color:#FF6B9D;font-size:13px;">收藏</b> · <b style="color:#FF6B9D;font-size:13px;">分享</b> 给朋友<br>';
+            previewHtml += '<span style="font-size:12px;color:#999;">你的支持是我们持续更新的动力</span>';
             previewHtml += '</div>';
             previewHtml += '</div>';
-            previewHtml += '<div style="display:inline-block;padding:6px;background:' + visual.surface + ';border-radius:16px;box-shadow:none;margin-bottom:16px;">';
-            previewHtml += '<img src="https://campus.example.com/images/gzh.png?t=' + Date.now() + '" style="width:180px;height:180px;display:block;border-radius:10px;object-fit:cover;" alt="校园墙二维码" loading="eager" data-wechat-qr="true">';
+            previewHtml += '<div style="display:inline-block;padding:6px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,0.1);margin-bottom:16px;">';
+            previewHtml += '<img src="https://campus.example.com/images/gzh.jpg?t=' + Date.now() + '" style="width:180px;height:180px;display:block;border-radius:10px;object-fit:cover;" alt="校园墙二维码" loading="eager" data-wechat-qr="true">';
             previewHtml += '</div>';
-            previewHtml += '<div style="font-size:12px;color:' + visual.muted + ';margin-bottom:8px;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</div>';
-            previewHtml += '<div style="font-size:14px;color:' + visual.accent + ';font-weight:700;word-break:break-all;letter-spacing:0.5px;">https://campus.example.com</div>';
+            previewHtml += '<div style="font-size:12px;color:#bbb;margin-bottom:8px;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</div>';
+            previewHtml += '<div style="font-size:14px;color:#FF69B4;font-weight:700;word-break:break-all;letter-spacing:0.5px;">https://campus.example.com</div>';
             previewHtml += '</div>';
-            previewHtml += '<div style="height:3px;background:' + visual.accent + ';"></div>';
+            previewHtml += '<div style="height:3px;background:linear-gradient(90deg,#FFB6C1,#A78BFA,#FFB6C1);"></div>';
             previewHtml += '</div>';
-            previewHtml += '<div style="text-align:center;color:' + visual.muted + ';font-size:12px;margin:24px 16px 32px;padding:16px;background:' + visual.surface + ';border-radius:16px;">';
+            previewHtml += '<div style="text-align:center;color:#ddd;font-size:12px;margin:24px 16px 32px;padding:16px;background:#fff;border-radius:16px;">';
             previewHtml += '<div style="font-size:14px;margin-bottom:6px;">❀ ' + (dateInfo.year || '') + ' 校园墙 ❀</div>';
-            previewHtml += '<div style="font-size:11px;color:' + visual.muted + ';">感谢阅读 · 期待下次相见</div>';
+            previewHtml += '<div style="font-size:11px;color:#ccc;">感谢阅读 · 期待下次相见</div>';
             previewHtml += renderEditorSignature();
             previewHtml += '</div>';
             previewHtml += '</div>';
@@ -2914,6 +2866,7 @@
                 dailySongs: selectedSongs.map(function(song) { return Object.assign({}, song); }),
                 article: generatedArticles && generatedArticles[0] ? Object.assign({}, generatedArticles[0]) : null
             };
+            generatedPostIds = collectPostIds(postData);
             lastSongOnlyState = null;
             lastWeeklyScheduleData = null;
             updatePreviewArticleMeta(generatedArticles[0], 'posts');
@@ -3632,7 +3585,7 @@
             html += '</div>';
             html += '<div style="margin-top:14px;padding:16px;background:#FAFBFC;border-radius:12px;text-align:center;">';
             html += '<div style="font-size:14px;color:#FF6B9D;font-weight:bold;margin-bottom:10px;">关注校园墙</div>';
-            html += '<img src="https://campus.example.com/images/gzh.png?t=' + Date.now() + '" style="width:160px;height:160px;display:block;border-radius:8px;margin:0 auto;object-fit:cover;" alt="公众号二维码" loading="eager" data-wechat-qr="true">';
+            html += '<img src="https://campus.example.com/images/gzh.jpg?t=' + Date.now() + '" style="width:160px;height:160px;display:block;border-radius:8px;margin:0 auto;object-fit:cover;" alt="公众号二维码" loading="eager" data-wechat-qr="true">';
             html += '<div style="font-size:11px;color:#bbb;margin-top:8px;">微信扫一扫 · 获取更多精彩</div>';
             html += '</div>';
             html += '</div>';
@@ -3718,6 +3671,7 @@
             }
             generatedArticles = [songArticle];
             generatedDailySongIds = collectDailySongIds(selectedSongs);
+            generatedPostIds = [];
             lastPreviewData = null;
             lastWeeklyScheduleData = null;
             lastSongOnlyState = {
@@ -3770,10 +3724,10 @@
             html += '<div style="font-size:14.5px;line-height:1.6;font-weight:800;color:#b2476b;">✨ 想点一首歌送给校园或TA吗？</div>';
             html += '<div style="font-size:12.5px;line-height:1.8;color:#765764;margin-top:6px;">关注公众号后回复「<strong>点歌</strong>」，按提示提交歌名、歌手和点歌心意。公众号负责收集与推送，校园广播站负责审核；具体播放日期和时段不另行通知。</div>';
             html += '</td></tr></table></td></tr></table>';
-            html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:14px;"><tr><td style="padding:0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f9fbfd;border:1px solid #dbe6ee;border-radius:16px;"><tr><td style="padding:18px 16px;text-align:center;"><img src="/images/gzh.png?v=2026092802" width="116" height="116" style="width:116px;height:116px;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px;object-fit:cover;box-shadow:0 3px 10px rgba(23,63,88,.1);" alt="校园墙公众号二维码"><div style="font-size:13.5px;line-height:1.6;color:#1e4c60;font-weight:800;margin-top:10px;">长按扫码 · 关注校园墙</div><div style="font-size:11.5px;line-height:1.5;color:#708997;margin-top:2px;">接收每周广播歌单 · 参与下期点歌</div></td></tr></table></td></tr></table>';
+            html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:14px;"><tr><td style="padding:0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f9fbfd;border:1px solid #dbe6ee;border-radius:16px;"><tr><td style="padding:18px 16px;text-align:center;"><img src="/images/gzh.jpg?v=2026092802" width="116" height="116" style="width:116px;height:116px;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px;object-fit:cover;box-shadow:0 3px 10px rgba(23,63,88,.1);" alt="校园墙公众号二维码"><div style="font-size:13.5px;line-height:1.6;color:#1e4c60;font-weight:800;margin-top:10px;">长按扫码 · 关注校园墙</div><div style="font-size:11.5px;line-height:1.5;color:#708997;margin-top:2px;">接收每周广播歌单 · 参与下期点歌</div></td></tr></table></td></tr></table>';
             html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:28px;"><tr><td style="padding:0 20px;text-align:center;"><div style="font-size:11px;color:#9aaebc;letter-spacing:1px;margin-bottom:4px;">✻ ' + scheduleYear + ' 校园墙 · 校园广播专栏 ✻</div><div style="font-size:12px;color:#768c9a;margin-bottom:16px;">感谢聆听 · 期待与你在旋律里再次相见</div>';
             html += renderSignatureCard('Campus Radio', { subtitle: '校 园 广 播 站', stamp: '播音审签', kicker: '— O F F I C I A L　B R O A D C A S T —', desk: '点歌审核', nameFont: 'Georgia,Times New Roman,serif', nameSize: '32px', nameColor: '#28564f', stampColor: '#28564f' });
-            html += renderSignatureCard(editor, { stamp: 'EDITOR', desk: 'from the desk of editor' });
+            html += renderSignatureCard(editor, { stamp: 'JAY', desk: 'from the desk of editor' });
             html += '<div style="font-size:11.5px;line-height:1.8;color:#8ba0ad;margin-top:20px;">具体播放日期和时段不另行通知，请留意校园广播。<br><span style="color:#b2476b;">愿每一首被点到的歌，都刚好被想听的人听见。</span></div>';
             html += '</td></tr></table>';
             html += '</div></div>';
@@ -3815,6 +3769,7 @@
             }, content, [], { date: data.schedule_start || '' });
             generatedArticles = [article];
             generatedDailySongIds = [];
+            generatedPostIds = [];
             lastPreviewData = null;
             lastSongOnlyState = null;
             lastWeeklyScheduleData = data;
@@ -3823,7 +3778,7 @@
             renderDailySongInlinePreview(article, 'weekly-song');
             if (options && options.openPreviewTab === true) switchTab('preview');
             showMsg('previewMsg', '✅ 已生成' + escapeHtml(data.period_label || periodLabel) + '审核通过歌单：' + escapeHtml(data.week_label || '') + '，共 ' + data.songs.length + ' 首；已在每日推歌页展开，预览即为同步正文。', 'success');
-            setStatus('✅ ' + escapeHtml(data.period_label || periodLabel) + '审核通过歌单已生成（' + data.songs.length + ' 首）');
+            setStatus('✅ ' + (data.period_label || periodLabel) + '审核通过歌单已生成（' + data.songs.length + ' 首）');
         }
         window.generateWeeklySongSchedule = generateWeeklySongSchedule;
 
@@ -3885,22 +3840,20 @@
         }
 
         (function init() {
-            if (window.parent && window.parent.document) {
-                var dark = window.parent.document.documentElement.getAttribute('data-theme');
-                if (dark) {
-                    document.documentElement.setAttribute('data-theme', dark);
+            if (window.parent !== window) {
+                var parentRoot = window.parent.document.documentElement;
+                function syncParentTheme() {
+                    var theme = parentRoot.getAttribute('data-theme');
+                    if (theme) document.documentElement.setAttribute('data-theme', theme);
+                    else document.documentElement.removeAttribute('data-theme');
                 }
+                syncParentTheme();
+                var observer = new MutationObserver(syncParentTheme);
+                observer.observe(parentRoot, { attributes: true, attributeFilter: ['data-theme'] });
+                window.addEventListener('pagehide', function(event) {
+                    if (!event.persisted) observer.disconnect();
+                });
             }
-            var interval = setInterval(function() {
-                try {
-                    var dark = document.documentElement.getAttribute('data-theme');
-                    var parentDark = window.parent && window.parent.document &&
-                        window.parent.document.documentElement.getAttribute('data-theme');
-                    if (parentDark && parentDark !== dark) {
-                        document.documentElement.setAttribute('data-theme', parentDark);
-                    }
-                } catch(e) {}
-            }, 2000);
 
             var token = getToken();
             if (!token) {
@@ -3920,7 +3873,6 @@
                     showToast('权限校验失败：' + (res.message || '未知错误'), 'error');
                     return;
                 }
-                var roleLevel = { user: 0, reviewer: 1, radio_admin: 1, admin: 2, super_admin: 3 };
                 if (res.data.role !== 'super_admin') {
                     alert('公众号推送仅限最高管理员使用');
                     window.location.href = '/';
@@ -3935,7 +3887,7 @@
                         role: res.data.role
                     };
                 }
-                setTimeout(function() { loadHotPosts(); }, 100);
+                loadHotPosts();
             }).catch(function() {
                 showToast('网络错误，请稍后重试', 'error');
             });
@@ -4019,12 +3971,13 @@
             btn.innerHTML = '<span class="loading"></span> 同步中...';
             setStatus('正在同步到公众号...', 'loading');
             var syncDailySongIds = generatedDailySongIds.slice();
+            var syncPostIds = generatedPostIds.slice();
 
             var res;
             try {
                 res = await apiFetch(API_BASE + '/sync-draft', {
                     method: 'POST',
-                    body: JSON.stringify({ article: article, dailySongIds: syncDailySongIds })
+                    body: JSON.stringify({ article: article, dailySongIds: syncDailySongIds, postIds: syncPostIds })
                 });
             } catch (error) {
                 res = { code: 500, message: error.message || '网络错误' };
@@ -4144,6 +4097,7 @@
                 case 'load-daily-song-selector': loadDailySongSelector(); break;
                 case 'toggle-manual-song-form': toggleManualSongForm(); break;
                 case 'add-manual-song': addManualSong(); break;
+                case 'jump-preview-tools': document.getElementById('previewTools').focus(); break;
                 case 'toggle-preview-theme-menu': togglePreviewThemeMenu(); break;
                 case 'set-preview-theme': setPreviewTheme(target.getAttribute('data-theme-id') || target.getAttribute('data-index')); break;
                 case 'cycle-preview-theme': cyclePreviewTheme(); break;

@@ -1,9 +1,16 @@
 const { pool } = require('../config/database');
-const aiService = require('./ai');
 const flows = require('./wechat-flows');
+const { answerWechatQuestion } = require('./ai');
+
 const mpDraftService = require('./mp-draft');
 const T = require('./wechat-persona');
-const wechatService = require('./wechat');
+
+const WECHAT_AI_ENABLED = process.env.WECHAT_AI_ENABLED === 'true';
+const CONVERSATION_TTL_MS = 15 * 60 * 1000;
+const CONVERSATION_LIMIT = 1000;
+const HISTORY_TURNS = 3;
+const conversations = new Map();
+const pendingAnswers = new Map();
 
 
 function cdata(value) {
@@ -143,7 +150,7 @@ handlers.weather = async function() {
   try {
     var w = await mpDraftService.getWeather();
     if (w && w.temperature) {
-      return { text: T.weather(w.city || '本地', w.temperature, w.weather || '', w.wind || '', w.humidity || '') };
+      return { text: T.weather(w.city || '当地', w.temperature, w.weather || '', w.wind || '', w.humidity || '') };
     }
     return { text: T.weatherUnavailable() };
   } catch (e) {
@@ -219,26 +226,49 @@ async function handleRegCode(openid, code) {
   }
 }
 
-async function aiReply(text, openid) {
-  try {
-    return { text: await aiService.getAIReply(text, openid) };
-  } catch (e) {
-    console.error('[reply] aiReply 失败:', e.message);
-    return { text: T.aiFallback() };
-  }
-}
-
 async function routeStateMachine(openid, text) {
   var result = await flows.handleSubmitFlow(openid, text);
-  if (result) {
-    if (result.deferred) result = await result.deferred();
-    return result;
-  }
+  if (result) return result;
   result = await flows.handleSongFlow(openid, text);
   return result;
 }
 
-async function handleText(openid, accountId, text) {
+async function answerWithContext(openid, accountId, text, signal) {
+  const key = JSON.stringify([accountId, openid]);
+  const pending = pendingAnswers.get(key);
+  const work = (async () => {
+    // Let a follow-up see the previous reply even if the user sent it before that reply arrived.
+    if (pending) await pending;
+    signal.throwIfAborted();
+
+    const conversation = conversations.get(key);
+    const history = conversation?.expiresAt > Date.now() ? conversation.history : [];
+    const answer = await answerWechatQuestion(text, signal, history);
+    signal.throwIfAborted();
+
+    conversations.delete(key);
+    conversations.set(key, {
+      expiresAt: Date.now() + CONVERSATION_TTL_MS,
+      history: [...history, { role: 'user', content: text }, { role: 'assistant', content: answer }]
+        .slice(-2 * HISTORY_TURNS)
+    });
+    if (conversations.size > CONVERSATION_LIMIT) conversations.delete(conversations.keys().next().value);
+
+    return buildTextReply(openid, accountId, answer);
+  })().catch(error => {
+    console.warn('[WeChat AI] 问答失败:', signal.aborted ? signal.reason.name : error.statusCode || error.code || error.name);
+    return '';
+  });
+
+  pendingAnswers.set(key, work);
+  try {
+    return await work;
+  } finally {
+    if (pendingAnswers.get(key) === work) pendingAnswers.delete(key);
+  }
+}
+
+async function handleText(openid, accountId, text, signal) {
   text = text.trim();
   if (text.length > 200) return buildTextReply(openid, accountId, T.tooLong());
 
@@ -271,22 +301,15 @@ async function handleText(openid, accountId, text) {
     return buildTextReply(openid, accountId, T.noActiveFlow());
   }
 
-  var aiResult = await aiReply(text, openid);
-  return buildTextReply(openid, accountId, aiResult.text);
+  if (WECHAT_AI_ENABLED && text) return answerWithContext(openid, accountId, text, signal);
+
+  return '';
 }
 
 async function handleImage(openid, accountId, mediaId) {
   var result = await flows.handleImageForSubmit(openid, mediaId);
   if (result) return buildTextReply(openid, accountId, result.text);
-  try {
-    var image = await wechatService.downloadImageMedia(mediaId);
-    var imagePrompt = '请用中文简短回答：图片中能确认的主要内容是什么？如有清晰可读文字，只提取与问题相关的关键文字。模糊处请说明看不清，不要猜测人物身份、地点、联系方式或其他隐私信息。只描述可见事实，不要编故事。';
-    var reply = await aiService.getAIImageReply(imagePrompt, image.base64, openid);
-    return buildTextReply(openid, accountId, reply);
-  } catch (e) {
-    console.warn('[reply] 图片识别失败:', e.message);
-    return buildTextReply(openid, accountId, T.imageReply());
-  }
+  return '';
 }
 
 function handleVoice(openid, accountId) {

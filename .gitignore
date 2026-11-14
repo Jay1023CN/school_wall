@@ -87,3 +87,5 @@ ssh_key_new2
 
 # GitHub Pages 独立演示产物
 .pages-demo/
+
+/node_modules
