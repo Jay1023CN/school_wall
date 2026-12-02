@@ -1,42 +1,45 @@
-<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/cover.png" alt="校园墙 Campus Wall，校园里的消息、交流和音乐"></a></h1>
+<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/after-class.jpg" alt="校园墙 Campus Wall。午后阳光照着校园长廊。"></a></h1>
 
-<p align="center"><img src="docs/public/readme/stack.png" width="336" alt="Node.js 20+、Express 4、MySQL、Apache 2.0"></p>
+<p align="center"><strong>放学后，校园墙上见。</strong><br>发动态、点首歌，也留下一条建议。</p>
 
-<div align="center">
-
-**[在线演示 ↗](https://jay1023cn.github.io/school_wall/)** &nbsp;·&nbsp; [界面预览](#界面预览) &nbsp;·&nbsp; [本地启动](#本地启动) &nbsp;·&nbsp; [文档](docs/README.md)
-
-</div>
-
-> 一套可自行部署的校园社区。学生可以发动态、回评论，也可以给广播站点一首歌。运营同学可以排歌单、整理公众号图文和处理反馈。
+<p align="center"><a href="https://jay1023cn.github.io/school_wall/"><strong>在线体验 ↗</strong></a> &nbsp;·&nbsp; <a href="#界面预览">界面预览</a> &nbsp;·&nbsp; <a href="#本地启动">本地启动</a> &nbsp;·&nbsp; <a href="docs/README.md">文档</a></p>
 
 ## 界面预览
 
 ### 校园动态
 
-从首页看校园消息。帖子支持图片、投票与匿名发布，也可以收藏、关注和评论。签到积分和站内通知可以在个人页查看。
+从校园公告翻到同学的日常。发帖可以带图、发起投票或匿名发布，评论、收藏和关注都在这里。
 
-[![演示首页，示例帖子包括校园广播征歌与傍晚的操场](docs/public/screenshots/home-desktop-preview.png)](https://jay1023cn.github.io/school_wall/)
+[![校园动态双端预览。左侧是浅色桌面首页，右侧是深色手机首页。](docs/public/readme/campus-preview.jpg)](https://jay1023cn.github.io/school_wall/)
+
+<details>
+<summary>查看手机首页原图</summary>
+
+<p align="center"><img src="docs/public/screenshots/mobile-preview.png" width="320" alt="深色手机首页，显示校园公告、签到、帖子和底部导航"></p>
+
+</details>
 
 ### 广播点歌
 
-选歌和播放日期，附上想说的话。审核通过的请求会进入公开歌单。
+挑播放日期，看看当天还有几个名额，也可以附一句祝福。审核通过的歌曲会出现在待播歌单里。
 
-[![广播点歌演示页，左侧选择时段和日期，右侧查看待播歌单](docs/public/readme/radio.png)](https://jay1023cn.github.io/school_wall/radio.html)
+[![广播站点歌演示。右侧的演示页面显示可预约日期、剩余名额和待播歌单。](docs/public/readme/radio-preview.jpg)](https://jay1023cn.github.io/school_wall/radio.html)
+
+[查看点歌页原图](docs/public/readme/radio.png)
+
+### 从审核到发布
+
+运营同学可以审核帖子和点歌、处理反馈、把采纳的建议登记到贡献墙，也可以在公众号工作台选帖、预览图文和同步草稿。
 
 <details>
-<summary><b>查看手机界面与管理后台</b></summary>
+<summary>查看管理后台预览</summary>
 
-<p align="center"><img src="docs/public/screenshots/mobile-preview.png" width="320" alt="手机上的校园墙帖子流和底部导航"></p>
-
-管理后台按角色分配权限，可审核帖子和点歌、处理公告与反馈，也可预览公众号图文并同步草稿。
-
-![管理后台演示，左侧是功能入口，主区域显示项目概览](docs/public/screenshots/admin-preview.png)
+[![后台的帖子审核页，显示待审和已发布记录，以及审核操作。](docs/public/readme/moderation-preview.jpg)](https://jay1023cn.github.io/school_wall/admin/)
 
 </details>
 
 > [!NOTE]
-> 截图来自 2026-12-02 公开快照的演示，使用示例数据。评论、点歌和审核体验保存在当前浏览器，点「重新体验」可恢复初始状态。邮件、公众号同步和 AI 需自行部署后按需配置。
+> 界面截图取自公开演示的示例数据，封面和广播站照片为生成配图。演示操作保存在当前浏览器，点「重新体验」可以重置。邮件、公众号同步和 AI 需部署后另行配置。
 
 ## 本地启动
 
