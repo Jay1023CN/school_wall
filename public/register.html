@@ -2,39 +2,35 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 注册</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/x-icon">
 
 
   <meta name="description" content="注册校园墙账号，加入校园信息交流平台，与同学们一起畅所欲言。">
   <meta name="robots" content="noindex, nofollow">
   <link rel="canonical" href="https://campus.example.com/register">
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
   <link rel="stylesheet" href="/css/register-base.css?v=2026102701">
 
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="register-page-shell">
 
@@ -55,7 +51,7 @@
         <a href="/profile" class="nav-avatar" id="navAvatar"><img src="" alt=""></a>
         <span class="nav-nickname" id="navNickname"></span>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -164,7 +160,7 @@
           <label class="reg-label" for="password">密码</label>
           <div class="input-wrap">
             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-            <input type="password" id="password" class="form-input has-toggle" placeholder="密码（至少6个字符）" required minlength="6" autocomplete="new-password">
+            <input type="password" id="password" class="form-input has-toggle" placeholder="密码（至少15个字符）" required minlength="15" autocomplete="new-password">
             <button type="button" class="password-toggle" data-toggle-password="password" aria-label="显示密码" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#eye"></use></svg></button>
           </div>
         </div>
@@ -236,8 +232,8 @@
             <input type="checkbox" id="agreeTerms">
             <span class="checkmark"></span>
             <span class="agreement-text">
-              我已阅读并同意 
-              <a href="javascript:void(0);" onclick="showAgreement('user')">《用户协议》</a> 和 
+              我已阅读并同意
+              <a href="javascript:void(0);" onclick="showAgreement('user')">《用户协议》</a> 和
               <a href="javascript:void(0);" onclick="showAgreement('privacy')">《隐私政策》</a>
             </span>
           </label>
@@ -252,7 +248,6 @@
         已有账号？<a href="/login">去登录</a>
       </div>
       <div class="beian-text">
-
       </div>
     </div>
     </div>
@@ -276,52 +271,23 @@
 
   <link rel="stylesheet" href="/css/register-agreement.css?v=2026102701">
 
-  <script src="/js/app.js?v=48b320807109"></script>
-  <script src="/js/auth.js?v=87e527a1fe44"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
+  <script src="/js/auth.js?v=83152b35de3c"></script>
   <script>var currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null');</script>
-  <script src="/js/register-page.js?v=75161eaa83f3"></script>
+  <script src="/js/register-page.js?v=b0833ebdd50e"></script>
+  <script src="/js/site-settings.js?v=d234b53d7877"></script>
   <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
-      }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            var settings = data.data;
-            localStorage.setItem('siteSettings', JSON.stringify(settings));
-            applySiteSettings(settings);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 注册';
-        var registerTitle = document.querySelector('.register-title');
-        if (registerTitle) registerTitle.textContent = '加入' + siteName;
-        var registerSubtitle = document.querySelector('.register-subtitle');
-        if (registerSubtitle) registerSubtitle.textContent = '创建你的' + siteName + '账号 💕';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-      }
-    })();
+    CampusWallSiteSettings.apply('注册', function (settings, siteName) {
+      var registerTitle = document.querySelector('.register-title');
+      if (registerTitle) registerTitle.textContent = '加入' + siteName;
+      var registerSubtitle = document.querySelector('.register-subtitle');
+      if (registerSubtitle) registerSubtitle.textContent = '创建你的' + siteName + '账号 💕';
+    });
   </script>
   <link rel="stylesheet" href="/css/register-responsive.css?v=2026102701">
   <link rel="stylesheet" href="/css/register-layout.css?v=2026102701">
   <link rel="stylesheet" href="/css/register-kawaii.css?v=82806cfe8a1f">
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

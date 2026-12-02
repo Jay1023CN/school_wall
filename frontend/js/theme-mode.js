@@ -5,8 +5,8 @@
     FIVE_TWENTY: '520'
   };
   var THEME_STYLES = {
-    teacher: { id: 'theme-teacher-css', href: '/css/teacher.css' },
-    fiveTwenty: { id: 'theme-festival-520-css', href: '/css/festival-520.css' }
+    teacher: { id: 'theme-teacher-css', href: '/css/teacher.css?v=d64b525a3301' },
+    fiveTwenty: { id: 'theme-festival-520-css', href: '/css/festival-520.css?v=7f64b9cc1d3f' }
   };
   var THEME_HINT_KEY = 'campus-wall-theme-hint-v1';
   var THEME_HINT_TTL_MS = 60 * 60 * 1000;

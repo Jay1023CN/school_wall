@@ -223,8 +223,9 @@ async function configure({ root, frontend, reportFile, revision, apply = false }
     report.reason = 'managed_include_not_matched'; return save();
   }
   // 新 location 的 add_header 会停止继承；复制服务器级和 http 级安全响应头。
-  let inheritedHeaders = headersInScope(server.children, actual);
-  if (!inheritedHeaders.length) {
+  const mergesServerHeaders = server.children.some(node => node.name === 'add_header_inherit' && node.args[0] === 'merge');
+  let inheritedHeaders = mergesServerHeaders ? [] : headersInScope(server.children, actual);
+  if (!mergesServerHeaders && !inheritedHeaders.length) {
     for (let i = 1; i + 1 < segments.length; i += 2) {
       for (const node of parse(segments[i + 1])) {
         if (node.name === 'http' && node.children) inheritedHeaders.push(...headersInScope(node.children, segments[i + 1]));

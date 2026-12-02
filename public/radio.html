@@ -2,21 +2,15 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 广播站点歌</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/x-icon">
 
 
   <meta name="description" content="校园广播站点歌平台，为你心爱的人点一首歌，让广播站替你传递心声。支持实时查看排歌单，快来点歌吧！">
@@ -30,26 +24,28 @@
   <meta property="og:url" content="https://campus.example.com/radio">
   <meta property="og:site_name" content="校园墙">
   <meta property="og:locale" content="zh_CN">
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
   <link rel="stylesheet" href="/css/reservation.css">
-  <link rel="stylesheet" href="/css/radio.css?v=20260925">
-<link rel="stylesheet" href="/css/campus-ui-polish.css">
+  <link rel="stylesheet" href="/css/radio.css?v=69ffb2c56db5">
+<link rel="stylesheet" href="/css/campus-ui-polish.css?v=417801dbc355">
 <link rel="stylesheet" href="/css/radio-polish.css">
 <link rel="stylesheet" href="/css/radio-polish-enhanced.css?v=22b4866dc7c4">
-  <link rel="stylesheet" href="/css/user-card.css?v=20260925">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <link rel="stylesheet" href="/css/user-card.css?v=89e3c1fd12d1">
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
 <script src="/js/baidu-push.js?v=2026102801" defer></script>
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radio-typography.css?v=3066ca031578">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/radio-typography.css?v=2026112802">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="radio-page">
 
@@ -81,7 +77,7 @@
         </button>
         <button class="nav-logout" id="navLogout" title="退出登录" aria-label="退出登录"><span class="nav-control-content"><span class="nav-control-icon"><svg class="nav-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span><span class="nav-control-label">退出</span></span></button>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -128,11 +124,10 @@
           </div>
 
           <div class="form-group radio-form-wide" id="dateSelectGroup" style="display:none;">
-            <label class="form-label" for="dateSelect">播放日期 <span class="required-tag">必填</span></label>
+            <div class="form-label" id="dateSelectLabel">播放日期 <span class="required-tag">必填</span></div>
             <p class="radio-capacity-note">每个日期能播的歌有限。满了就换一天，暂时不能候补。</p>
-            <select id="dateSelect" class="form-select">
-              <option value="">选一个还有名额的日期</option>
-            </select>
+            <input type="hidden" id="dateSelect" value="" aria-hidden="true" tabindex="-1">
+            <div class="date-cards-grid" id="dateCardsGrid" role="radiogroup" aria-labelledby="dateSelectLabel"></div>
           </div>
 
           <div class="form-group radio-form-wide">
@@ -227,6 +222,24 @@
         </div>
       </div>
 
+    </div>
+    <div class="side-cards-group side-cards-right">
+
+      <div class="side-card glass-effect" id="sideHitokoto">
+        <div class="side-card-icon">💬</div>
+        <div class="side-card-title">一言</div>
+        <div class="side-card-content" id="sideHitokotoText">加载中...</div>
+        <div class="side-card-meta">
+          <span class="hitokoto-author" id="hitokotoAuthor"></span>
+          <span class="hitokoto-from" id="hitokotoFrom"></span>
+        </div>
+        <button class="refresh-btn" id="refreshHitokoto">🔄</button>
+        <div class="side-card-decoration">
+          <span class="float-element float-1">💭</span>
+          <span class="float-element float-2">✨</span>
+        </div>
+      </div>
+
       <div class="side-card glass-effect" id="sideWeather">
         <div class="side-card-icon">⛅</div>
         <div class="side-card-title">当地天气</div>
@@ -251,85 +264,26 @@
         </div>
       </div>
     </div>
-    <div class="side-cards-group side-cards-right">
-
-      <div class="side-card glass-effect" id="sideHitokoto">
-        <div class="side-card-icon">💬</div>
-        <div class="side-card-title">一言</div>
-        <div class="side-card-content" id="sideHitokotoText">加载中...</div>
-        <div class="side-card-meta">
-          <span class="hitokoto-author" id="hitokotoAuthor"></span>
-          <span class="hitokoto-from" id="hitokotoFrom"></span>
-        </div>
-        <button class="refresh-btn" id="refreshHitokoto">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">💭</span>
-          <span class="float-element float-2">✨</span>
-        </div>
-      </div>
-
-      <div class="side-card glass-effect" id="sideHotsearch">
-        <div class="side-card-icon">📜</div>
-        <div class="side-card-title"><span id="hotsearchTitle">历史上的今天</span></div>
-        <div class="hotsearch-list" id="hotsearchList">
-          <div class="hotsearch-item loading">加载中...</div>
-        </div>
-        <button class="refresh-btn" id="refreshHotsearch">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">📈</span>
-          <span class="float-element float-2">🔥</span>
-        </div>
-      </div>
-    </div>
   </div>
 
-  <script src="/js/app.js?v=48b320807109"></script>
-  <script src="/js/side-cards.js"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
+  <script src="/js/side-cards.js?v=b97bbb835ed7"></script>
   <script>var currentUser = (function(){try{return JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null')}catch(e){return null}})();</script>
-  <script src="/js/radio.js?v=bfe56791f918"></script>
+  <script src="/js/radio.js?v=a6b5e533d8ab"></script>
+  <script src="/js/site-settings.js?v=d234b53d7877"></script>
   <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
-      }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            var settings = data.data;
-            localStorage.setItem('siteSettings', JSON.stringify(settings));
-            applySiteSettings(settings);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 广播站点歌';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-        var anonSongSetting = settings.anon_song;
-        var anonSongEl = document.querySelector('.radio-anonymous');
-        if (anonSongEl) {
-          if (anonSongSetting === false || anonSongSetting === 'false' || anonSongSetting === 0) {
-            anonSongEl.style.display = 'none';
-          } else {
-            anonSongEl.style.display = '';
-          }
+    CampusWallSiteSettings.apply('广播站点歌', function (settings) {
+      var anonSongSetting = settings.anon_song;
+      var anonSongEl = document.querySelector('.radio-anonymous');
+      if (anonSongEl) {
+        if (anonSongSetting === false || anonSongSetting === 'false' || anonSongSetting === 0) {
+          anonSongEl.style.display = 'none';
+        } else {
+          anonSongEl.style.display = '';
         }
       }
-    })();
-
+    });
   </script>
 
 
@@ -357,11 +311,9 @@
     <p>
       <a href="/agreement" target="_blank">用户协议</a> |
       <a href="/privacy" target="_blank">隐私政策</a> |
-
     </p>
   </footer>
 
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

@@ -4,7 +4,8 @@ const { optionalAuth, isStaffRole } = require('../../middleware/auth');
 const { getPagination } = require('../../services/pagination');
 const { supportsResolution } = require('../../services/post-resolutions');
 const { createHotRanking, SnapshotExpiredError } = require('../../services/hot-post-ranking');
-const { canViewIpRegion, getTimeAgo, normalizePostVideoPosterUrl, normalizePostVideoUrl, ORDER_BY_MAP } = require('./shared');
+const { readAuthorTitles, readProfileTitles } = require('../../services/author-titles');
+const { readPostRelations, canViewIpRegion, formatPost, getTimeAgo } = require('./shared');
 
 const router = express.Router();
 const hotRanking = createHotRanking(pool);
@@ -48,18 +49,16 @@ router.get('/', optionalAuth, async (req, res) => {
       whereClause += ' AND p.is_anonymous = 0';
     }
 
-    const selectPosts = `
+    const postFields = `
         SELECT p.id, p.title, p.content, p.images, p.video_url, p.video_poster, p.is_anonymous, p.category,
                p.likes_count, p.comments_count, p.views, p.created_at, p.ip_region, p.user_id as ip_region_owner_id, p.is_pinned,
                p.poll_type, pr.outcome AS resolution_outcome, pr.resolved_at,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END as author_avatar,
                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.id END as author_id,
-               CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role
-        FROM posts p
-        LEFT JOIN post_resolutions pr ON pr.post_id = p.id
-        LEFT JOIN users u ON p.user_id = u.id
-        WHERE ${whereClause}`;
+               CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.role END as author_role`;
+    const resolutionJoin = 'LEFT JOIN post_resolutions pr ON pr.post_id = p.id';
+    const postJoins = `${resolutionJoin} LEFT JOIN users u ON p.user_id = u.id`;
     let posts, countResult, hotPage;
     if (sort === 'hot') {
       hotPage = await hotRanking.page({ whereClause, params, filterKey: JSON.stringify([whereClause, params]),
@@ -67,17 +66,20 @@ router.get('/', optionalAuth, async (req, res) => {
         offset: finalOffset, limit: finalLimit });
       if (hotPage.ids.length) {
         const placeholders = hotPage.ids.map(() => '?').join(',');
-        [posts] = await pool.execute(`${selectPosts} AND p.id IN (${placeholders})`, [...params, ...hotPage.ids]);
+        [posts] = await pool.execute(`${postFields} FROM posts p ${postJoins} WHERE ${whereClause} AND p.id IN (${placeholders})`, [...params, ...hotPage.ids]);
         if (!hotRanking.isPageCurrent(hotPage, posts)) throw new SnapshotExpiredError();
         const positions = new Map(hotPage.ids.map((id, index) => [id, index]));
         posts.sort((a, b) => positions.get(Number(a.id)) - positions.get(Number(b.id)));
       } else posts = [];
       countResult = [{ total: hotPage.total }];
     } else {
-      const orderBy = Object.prototype.hasOwnProperty.call(ORDER_BY_MAP, sort) ? ORDER_BY_MAP[sort] : ORDER_BY_MAP.latest;
+      const orderBy = 'p.is_pinned DESC, p.created_at DESC, p.id DESC';
+      const matchingPosts = `FROM posts p ${resolution === 'open' ? resolutionJoin : ''} WHERE ${whereClause}`;
+      const pageIds = `SELECT p.id ${matchingPosts} ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
       [[posts], [countResult]] = await Promise.all([
-        pool.execute(`${selectPosts} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, finalLimit, finalOffset]),
-        pool.execute(`SELECT COUNT(*) as total FROM posts p LEFT JOIN post_resolutions pr ON pr.post_id = p.id WHERE ${whereClause}`, params)
+        pool.execute(`${postFields} FROM (${pageIds}) page_ids JOIN posts p ON p.id = page_ids.id
+          ${postJoins} ORDER BY ${orderBy}`, [...params, finalLimit, finalOffset]),
+        pool.execute(`SELECT COUNT(*) as total ${matchingPosts}`, params)
       ]);
     }
 
@@ -103,41 +105,11 @@ router.get('/', optionalAuth, async (req, res) => {
         ORDER BY c.post_id, c.created_at DESC, c.id DESC
       `, postIds);
 
-      const titleUserIds = [...new Set([
-        ...posts.filter(post => post.author_id).map(post => post.author_id),
-        ...comments.filter(comment => comment.author_id).map(comment => comment.author_id)
-      ])];
-      const titlesByUser = {};
-      if (titleUserIds.length > 0) {
-        const titlePlaceholders = titleUserIds.map(() => '?').join(',');
-        const [commentTitles] = await pool.execute(`
-          SELECT utr.user_id, ut.id as title_id, ut.title_name, ut.title_color, ut.title_bg, ut.icon
-          FROM user_title_relations utr
-          JOIN user_titles ut ON utr.title_id = ut.id
-          WHERE utr.user_id IN (${titlePlaceholders})
-          ORDER BY ut.sort_order DESC, ut.id ASC
-        `, titleUserIds);
-
-        commentTitles.forEach(ct => {
-          if (!titlesByUser[ct.user_id]) {
-            titlesByUser[ct.user_id] = [];
-          }
-          titlesByUser[ct.user_id].push({
-            id: ct.title_id,
-            title_name: ct.title_name,
-            title_color: ct.title_color,
-            title_bg: ct.title_bg,
-            icon: ct.icon
-          });
-        });
+      const authors = posts.concat(comments);
+      const titlesByUser = await readAuthorTitles(authors.map(row => row.author_id), 'feed');
+      for (const row of authors) {
+        if (row.author_id) row.author_titles = titlesByUser.get(row.author_id) || [];
       }
-
-      posts.forEach(post => {
-        if (post.author_id) post.author_titles = titlesByUser[post.author_id] || [];
-      });
-      comments.forEach(comment => {
-        if (comment.author_id) comment.author_titles = titlesByUser[comment.author_id] || [];
-      });
 
       const commentsByPost = {};
       comments.forEach(comment => {
@@ -165,38 +137,12 @@ router.get('/', optionalAuth, async (req, res) => {
       });
     }
 
-    let userLikes = new Set();
-    let userFavorites = new Set();
-    if (req.user && posts.length > 0) {
-      const postIds = posts.map(p => p.id);
-      if (postIds.length > 0) {
-        const placeholders = postIds.map(() => '?').join(',');
-        const [relations] = await pool.execute(`
-          SELECT post_id, 'like' AS relation_type
-          FROM likes
-          WHERE user_id = ? AND post_id IN (${placeholders})
-          UNION ALL
-          SELECT post_id, 'favorite' AS relation_type
-          FROM favorites
-          WHERE user_id = ? AND post_id IN (${placeholders})
-        `, [req.user.id, ...postIds, req.user.id, ...postIds]);
-        relations.forEach(relation => {
-          if (relation.relation_type === 'like') userLikes.add(relation.post_id);
-          if (relation.relation_type === 'favorite') userFavorites.add(relation.post_id);
-        });
-      }
-    }
+    const { userLikes, userFavorites } = await readPostRelations(req.user?.id, posts);
 
     const processedPosts = posts.map(post => {
-      const processedPost = {
-        ...post,
-        images: post.images ? JSON.parse(post.images) : [],
-        video_url: normalizePostVideoUrl(post.video_url),
-        video_poster: normalizePostVideoPosterUrl(post.video_poster),
-        is_liked: userLikes.has(post.id),
-        is_favorited: userFavorites.has(post.id),
-        time_ago: getTimeAgo(post.created_at)
-      };
+      const processedPost = formatPost(post);
+      processedPost.is_liked = userLikes.has(post.id);
+      processedPost.is_favorited = userFavorites.has(post.id);
       if (!canViewIpRegion(req, post.ip_region_owner_id)) delete processedPost.ip_region;
       delete processedPost.ip_region_owner_id;
       return processedPost;
@@ -247,7 +193,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
       return res.json({ code: 404, message: '帖子不存在' });
     }
 
-    const post = posts[0];
+    const post = formatPost(posts[0]);
     const actualPostUserId = post.actual_user_id;
     const isPostAuthor = !!(req.user && req.user.id === actualPostUserId);
     post.can_manage_resolution = isPostAuthor && post.status === 'approved' && supportsResolution(post.category);
@@ -256,11 +202,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
     delete post.user_id;
     delete post.ip_address;
     if (!isPostAuthor) delete post.actual_user_id;
-    post.images = post.images ? JSON.parse(post.images) : [];
-    post.video_url = normalizePostVideoUrl(post.video_url);
-    post.video_poster = normalizePostVideoPosterUrl(post.video_poster);
-    post.time_ago = getTimeAgo(post.created_at);
-
     const [comments] = await pool.execute(`
       SELECT c.*,
              CASE WHEN c.is_anonymous = 1 THEN NULL ELSE u.nickname END as author_name,
@@ -313,23 +254,9 @@ router.get('/:id', optionalAuth, async (req, res) => {
     `, [req.params.id]);
     post.likes_list = likesList;
 
-    if (!post.is_anonymous && post.author_id) {
-      try {
-        const [titles] = await pool.execute(`
-          SELECT t.icon, t.title_name, t.title_color, t.title_bg
-          FROM user_titles t
-          JOIN user_title_relations r ON t.id = r.title_id
-          WHERE r.user_id = ?
-          ORDER BY t.sort_order DESC, t.id ASC
-          LIMIT 5
-        `, [post.author_id]);
-        post.author_titles = titles;
-      } catch (e) {
-        post.author_titles = [];
-      }
-    } else {
-      post.author_titles = [];
-    }
+    post.author_titles = !post.is_anonymous && post.author_id
+      ? await readProfileTitles(post.author_id).catch(() => [])
+      : [];
 
     if (post.poll_type) {
       try {

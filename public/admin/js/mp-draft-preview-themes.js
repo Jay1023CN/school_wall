@@ -1,109 +1,309 @@
-(function (window) {
+(function (root, factory) {
+    if (typeof module === 'object' && module.exports) module.exports = factory();
+    else root.MPDraftPreviewThemes = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    window.MPDraftPreviewThemes = [
-            {
-                id: 'morning-edition',
-                name: '晨读校刊', kicker: 'CAMPUS MORNING EDITION',
-                gradient: 'radial-gradient(circle at 14% 18%, rgba(255,255,255,.26) 0 3px, transparent 4px), radial-gradient(circle at 84% 28%, rgba(255,255,255,.2) 0 5px, transparent 6px), linear-gradient(135deg,#8d4167 0%,#be668a 48%,#667fae 100%)',
-                canvas: 'repeating-linear-gradient(0deg, transparent 0 27px, rgba(126,92,121,.065) 28px), linear-gradient(135deg,#fffafb 0%,#f5f8ff 100%)',
-                tagBg: 'rgba(255,255,255,.16)', tagBorder: 'rgba(255,255,255,.55)', tagText: '#ffffff', rule: 'rgba(255,255,255,.72)',
-                weatherBg: 'linear-gradient(135deg,#e7f0ff 0%,#f4eaff 100%)', weatherBorder: '#b9cdec', weatherAccent: '#315f9d', weatherCard: '#ffffff', weatherMutedCard: 'rgba(255,255,255,.76)', weatherText: '#24344d', weatherMuted: '#586779', weatherShadow: 'rgba(49,95,157,.14)'
-            },
-            {
-                id: 'club-noticeboard',
-                name: '社团布告栏', kicker: 'CAMPUS NOTICEBOARD',
-                gradient: 'linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px), linear-gradient(0deg,rgba(255,255,255,.07) 1px,transparent 1px), linear-gradient(135deg,#5b315d 0%,#823f54 52%,#b5683e 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(99,67,75,.04) 0 1px,transparent 1px 9px), linear-gradient(180deg,#fffaf4 0%,#fff7f8 100%)',
-                tagBg: 'rgba(28,16,30,.2)', tagBorder: 'rgba(255,235,210,.7)', tagText: '#fff8ee', rule: 'rgba(255,240,215,.72)',
-                weatherBg: 'linear-gradient(135deg,#fff0d6 0%,#f8e8ee 100%)', weatherBorder: '#dfb894', weatherAccent: '#8a4c35', weatherCard: '#fffdfa', weatherMutedCard: 'rgba(255,255,255,.72)', weatherText: '#462d29', weatherMuted: '#705c56', weatherShadow: 'rgba(138,76,53,.14)'
-            },
-            {
-                id: 'library-bookmark',
-                name: '图书馆书签', kicker: 'LIBRARY READING LIST',
-                gradient: 'repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 11px), linear-gradient(135deg,#365f5a 0%,#5f8068 46%,#aa8452 100%)',
-                canvas: 'radial-gradient(circle at 10% 0%,rgba(214,190,143,.19),transparent 30%), repeating-linear-gradient(0deg,transparent 0 25px,rgba(102,83,55,.055) 26px), #fffdf7',
-                tagBg: 'rgba(19,50,44,.25)', tagBorder: 'rgba(249,235,195,.72)', tagText: '#fffdf6', rule: 'rgba(249,235,195,.76)',
-                weatherBg: 'linear-gradient(135deg,#e3f2e9 0%,#f5ecd9 100%)', weatherBorder: '#afc9b7', weatherAccent: '#31665b', weatherCard: '#fffef9', weatherMutedCard: 'rgba(255,254,249,.74)', weatherText: '#263f38', weatherMuted: '#5d6f67', weatherShadow: 'rgba(49,102,91,.14)'
-            },
-            {
-                id: 'field-notes',
-                name: '操场天空', kicker: 'FIELD NOTES · CAMPUS SKY',
-                gradient: 'radial-gradient(ellipse at 22% 15%,rgba(255,255,255,.3) 0 7%,transparent 8%), radial-gradient(ellipse at 80% 32%,rgba(255,255,255,.16) 0 8%,transparent 9%), linear-gradient(135deg,#256b96 0%,#408eb6 48%,#5c9d78 100%)',
-                canvas: 'linear-gradient(115deg,rgba(119,190,224,.14) 25%,transparent 25%) 0 0/26px 26px, linear-gradient(180deg,#f6fcff 0%,#f5fff8 100%)',
-                tagBg: 'rgba(15,65,91,.24)', tagBorder: 'rgba(225,248,255,.75)', tagText: '#f7fdff', rule: 'rgba(232,250,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#d9f3ff 0%,#e6f8ea 100%)', weatherBorder: '#9fc9d9', weatherAccent: '#1e6c8f', weatherCard: '#fbfeff', weatherMutedCard: 'rgba(251,254,255,.76)', weatherText: '#1d3c4b', weatherMuted: '#52707b', weatherShadow: 'rgba(30,108,143,.14)'
-            },
-            {
-                id: 'evening-journal',
-                name: '晚自习手账', kicker: 'EVENING STUDY JOURNAL',
-                gradient: 'repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 12px), radial-gradient(circle at 86% 15%,rgba(255,230,173,.28) 0 5%,transparent 6%), linear-gradient(135deg,#463861 0%,#6a527d 50%,#a77963 100%)',
-                canvas: 'radial-gradient(circle at 88% 0%,rgba(255,222,168,.18),transparent 28%), repeating-linear-gradient(90deg,transparent 0 31px,rgba(105,78,120,.05) 32px), #fcfaff',
-                tagBg: 'rgba(26,18,45,.25)', tagBorder: 'rgba(255,234,199,.7)', tagText: '#fffaf1', rule: 'rgba(255,235,205,.76)',
-                weatherBg: 'linear-gradient(135deg,#ece6fb 0%,#f8ece4 100%)', weatherBorder: '#c5b8dd', weatherAccent: '#584777', weatherCard: '#fffdfc', weatherMutedCard: 'rgba(255,253,252,.76)', weatherText: '#352c48', weatherMuted: '#675f70', weatherShadow: 'rgba(88,71,119,.14)'
-            },
-            {
-                id: 'rainy-letter',
-                name: '雨天信笺', kicker: 'RAINY DAY LETTER',
-                gradient: 'radial-gradient(circle at 16% 18%,rgba(255,255,255,.20) 0 3px,transparent 4px), repeating-linear-gradient(112deg,transparent 0 16px,rgba(255,255,255,.08) 17px 18px), linear-gradient(135deg,#415777 0%,#647da0 52%,#9a7591 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 29px,rgba(86,108,137,.055) 30px), linear-gradient(135deg,#f5f8fc 0%,#fdf7fa 100%)',
-                tagBg: 'rgba(255,255,255,.14)', tagBorder: 'rgba(237,246,255,.70)', tagText: '#f9fcff', rule: 'rgba(237,246,255,.75)',
-                weatherBg: 'linear-gradient(135deg,#e5eef8 0%,#f4eaf1 100%)', weatherBorder: '#aec3d9', weatherAccent: '#4b668b', weatherCard: '#fcfdff', weatherMutedCard: 'rgba(255,255,255,.72)', weatherText: '#2e4059', weatherMuted: '#617083', weatherShadow: 'rgba(75,102,139,.14)'
-            },
-            {
-                id: 'campus-lab',
-                name: '实验室周报', kicker: 'CAMPUS LAB NOTES',
-                gradient: 'linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px), linear-gradient(0deg,rgba(255,255,255,.08) 1px,transparent 1px), linear-gradient(135deg,#185a64 0%,#267c7a 50%,#5c8f74 100%)',
-                canvas: 'radial-gradient(circle at 88% 8%,rgba(103,182,174,.17),transparent 25%), repeating-linear-gradient(90deg,transparent 0 24px,rgba(50,113,111,.045) 25px), #f8fffc',
-                tagBg: 'rgba(12,64,69,.22)', tagBorder: 'rgba(222,255,248,.72)', tagText: '#f2fffb', rule: 'rgba(226,255,249,.78)',
-                weatherBg: 'linear-gradient(135deg,#e0f5ef 0%,#eef7df 100%)', weatherBorder: '#a7cebf', weatherAccent: '#28746f', weatherCard: '#fcfffd', weatherMutedCard: 'rgba(252,255,253,.74)', weatherText: '#274c49', weatherMuted: '#5b7570', weatherShadow: 'rgba(40,116,111,.14)'
-            },
-            {
-                id: 'yearbook',
-                name: '毕业纪念册', kicker: 'YEARBOOK MEMORIES',
-                gradient: 'radial-gradient(circle at 16% 22%,rgba(255,255,255,.22) 0 5px,transparent 6px), radial-gradient(circle at 84% 18%,rgba(255,244,210,.18) 0 8px,transparent 9px), linear-gradient(135deg,#8a5f49 0%,#b8865d 48%,#83739a 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(135,103,78,.04) 0 1px,transparent 1px 10px), linear-gradient(180deg,#fffdf8 0%,#fbf8ff 100%)',
-                tagBg: 'rgba(81,49,37,.21)', tagBorder: 'rgba(255,242,210,.72)', tagText: '#fffaf0', rule: 'rgba(255,240,205,.76)',
-                weatherBg: 'linear-gradient(135deg,#fff0db 0%,#eee9fa 100%)', weatherBorder: '#dbc0ab', weatherAccent: '#8a604d', weatherCard: '#fffdf9', weatherMutedCard: 'rgba(255,253,249,.75)', weatherText: '#4d382f', weatherMuted: '#76675f', weatherShadow: 'rgba(138,96,77,.14)'
-            },
-            {
-                id: 'cherry-mailbox',
-                name: '樱花信箱', kicker: 'A LETTER FROM CAMPUS',
-                gradient: 'radial-gradient(circle at 20% 20%,rgba(255,255,255,.3) 0 5px,transparent 6px), radial-gradient(circle at 82% 26%,rgba(255,255,255,.18) 0 8px,transparent 9px), linear-gradient(135deg,#b45e7c 0%,#dd8c9a 48%,#8f7db7 100%)',
-                canvas: 'repeating-linear-gradient(135deg,rgba(190,103,132,.04) 0 1px,transparent 1px 11px), linear-gradient(180deg,#fff8fb 0%,#f9f5ff 100%)',
-                tagBg: 'rgba(100,38,63,.18)', tagBorder: 'rgba(255,238,245,.76)', tagText: '#fff9fc', rule: 'rgba(255,239,247,.78)',
-                weatherBg: 'linear-gradient(135deg,#ffe8ee 0%,#eee9ff 100%)', weatherBorder: '#e4b4c6', weatherAccent: '#a14d70', weatherCard: '#fffdfd', weatherMutedCard: 'rgba(255,253,253,.76)', weatherText: '#503542', weatherMuted: '#806674', weatherShadow: 'rgba(161,77,112,.14)'
-            },
-            {
-                id: 'blue-screening',
-                name: '蓝调放映室', kicker: 'CAMPUS SCREENING ROOM',
-                gradient: 'radial-gradient(circle at 76% 18%,rgba(255,255,255,.22) 0 5px,transparent 6px), linear-gradient(135deg,#263b70 0%,#3d6ca1 52%,#6d8ac1 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 25px,rgba(55,91,146,.05) 26px), linear-gradient(135deg,#f5f8ff 0%,#f8fbff 100%)',
-                tagBg: 'rgba(18,34,74,.24)', tagBorder: 'rgba(230,241,255,.74)', tagText: '#f8fbff', rule: 'rgba(230,242,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#e1edff 0%,#e6f6ff 100%)', weatherBorder: '#a9c4e7', weatherAccent: '#315f9f', weatherCard: '#fbfdff', weatherMutedCard: 'rgba(251,253,255,.76)', weatherText: '#263a5b', weatherMuted: '#607594', weatherShadow: 'rgba(49,95,159,.14)'
-            },
-            {
-                id: 'cream-zine',
-                name: '奶油社刊', kicker: 'THE CAMPUS ZINE',
-                gradient: 'linear-gradient(135deg,#9a7049 0%,#c59663 48%,#d8a6a0 100%)',
-                canvas: 'radial-gradient(circle at 8% 5%,rgba(221,182,126,.18),transparent 28%), linear-gradient(180deg,#fffdf6 0%,#fff8f0 100%)',
-                tagBg: 'rgba(73,45,25,.18)', tagBorder: 'rgba(255,244,216,.76)', tagText: '#fffaf0', rule: 'rgba(255,240,207,.78)',
-                weatherBg: 'linear-gradient(135deg,#fff0d9 0%,#ffece5 100%)', weatherBorder: '#dfc09d', weatherAccent: '#95643f', weatherCard: '#fffefa', weatherMutedCard: 'rgba(255,254,250,.76)', weatherText: '#523c2e', weatherMuted: '#7b6a5e', weatherShadow: 'rgba(149,100,63,.14)'
-            },
-            {
-                id: 'blackboard-notes',
-                name: '黑板手记', kicker: 'NOTES FROM THE CLASSROOM',
-                gradient: 'linear-gradient(135deg,#263d3a 0%,#416357 52%,#7c906c 100%)',
-                canvas: 'repeating-linear-gradient(0deg,transparent 0 29px,rgba(61,94,76,.055) 30px), #f9fff9',
-                tagBg: 'rgba(14,42,35,.25)', tagBorder: 'rgba(231,255,232,.72)', tagText: '#f3fff4', rule: 'rgba(227,255,230,.76)',
-                weatherBg: 'linear-gradient(135deg,#e2f2e3 0%,#eef3dc 100%)', weatherBorder: '#b7cfb4', weatherAccent: '#3c7152', weatherCard: '#fcfffb', weatherMutedCard: 'rgba(252,255,251,.76)', weatherText: '#2d4938', weatherMuted: '#657b68', weatherShadow: 'rgba(60,113,82,.14)'
-            },
-            {
-                id: 'moon-radio',
-                name: '月光电台', kicker: 'CAMPUS RADIO AFTER DARK',
-                gradient: 'radial-gradient(circle at 76% 18%,rgba(255,238,188,.28) 0 8px,transparent 9px), linear-gradient(135deg,#30264f 0%,#594d85 52%,#9e7190 100%)',
-                canvas: 'radial-gradient(circle at 90% 0%,rgba(147,116,187,.16),transparent 30%), linear-gradient(180deg,#faf8ff 0%,#fff8fb 100%)',
-                tagBg: 'rgba(32,21,61,.25)', tagBorder: 'rgba(245,235,255,.72)', tagText: '#fffaff', rule: 'rgba(243,232,255,.78)',
-                weatherBg: 'linear-gradient(135deg,#ebe7ff 0%,#f8eaf3 100%)', weatherBorder: '#c2b7dd', weatherAccent: '#5c4c88', weatherCard: '#fffdfd', weatherMutedCard: 'rgba(255,253,253,.76)', weatherText: '#39304f', weatherMuted: '#6d6580', weatherShadow: 'rgba(92,76,136,.14)'
-            }
-        ];
-}(window));
+    var themes = [
+        {
+            id: 'morning-edition',
+            name: '草莓课间',
+            tagline: '课间手账',
+            layoutStyle: 'stationery',
+            paper: '#faf6f0',
+            card: '#ffffff',
+            soft: '#fdf0f3',
+            mark: '#f3c1cf',
+            border: '#eadfd8',
+            ink: '#3a2d28',
+            body: '#574943',
+            muted: '#8a7b74',
+            accent: '#d9587a',
+            secondary: '#b8506d',
+            gridTint: 'rgba(168, 140, 122, 0.085)',
+            weatherBorder: '#eadfd8', weatherAccent: '#d9587a', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#3a2d28', weatherMuted: '#8a7b74'
+        },
+        {
+            id: 'club-noticeboard',
+            name: '操场汽水',
+            tagline: '青柠晴空',
+            layoutStyle: 'gazette',
+            paper: '#f5f9f6',
+            card: '#ffffff',
+            soft: '#ebf5ef',
+            mark: '#b8dfc9',
+            border: '#d7e6dc',
+            ink: '#22382f',
+            body: '#3e534b',
+            muted: '#6c8077',
+            accent: '#2b7a5b',
+            secondary: '#376c7e',
+            gridTint: 'rgba(92, 136, 114, 0.075)',
+            weatherBorder: '#d7e6dc', weatherAccent: '#2b7a5b', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.76)', weatherText: '#22382f', weatherMuted: '#6c8077'
+        },
+        {
+            id: 'library-bookmark',
+            name: '放学唱片',
+            tagline: '落日书签',
+            layoutStyle: 'editorial',
+            paper: '#f9f4ef',
+            card: '#fffdfa',
+            soft: '#f5ebe7',
+            mark: '#e4c2b8',
+            border: '#e7d9d1',
+            ink: '#3b2b29',
+            body: '#564642',
+            muted: '#877670',
+            accent: '#944a5e',
+            secondary: '#765363',
+            gridTint: '',
+            weatherBorder: '#e7d9d1', weatherAccent: '#944a5e', weatherCard: '#fffdfa',
+            weatherMutedCard: 'rgba(255,253,250,.76)', weatherText: '#3b2b29', weatherMuted: '#877670'
+        },
+        {
+            id: 'field-notes',
+            name: '操场天空',
+            tagline: '晴风速记',
+            layoutStyle: 'gazette',
+            paper: '#f4f8fb',
+            card: '#ffffff',
+            soft: '#eaf3f9',
+            mark: '#b5d6ea',
+            border: '#d5e3ec',
+            ink: '#213644',
+            body: '#3c5260',
+            muted: '#6b7e8a',
+            accent: '#296c8e',
+            secondary: '#3b7f9c',
+            gridTint: 'rgba(90, 130, 160, 0.07)',
+            weatherBorder: '#d5e3ec', weatherAccent: '#296c8e', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#213644', weatherMuted: '#6b7e8a'
+        },
+        {
+            id: 'evening-journal',
+            name: '晚自习手账',
+            tagline: '暮色灯下',
+            layoutStyle: 'stationery',
+            paper: '#f7f5f9',
+            card: '#ffffff',
+            soft: '#f1ecf6',
+            mark: '#d6c8ea',
+            border: '#e3dce9',
+            ink: '#322b3d',
+            body: '#4e4659',
+            muted: '#7e7688',
+            accent: '#6d548e',
+            secondary: '#866389',
+            gridTint: 'rgba(128, 114, 150, 0.075)',
+            weatherBorder: '#e3dce9', weatherAccent: '#6d548e', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#322b3d', weatherMuted: '#7e7688'
+        },
+        {
+            id: 'rainy-letter',
+            name: '雨天信笺',
+            tagline: '檐下信纸',
+            layoutStyle: 'editorial',
+            paper: '#f4f6f9',
+            card: '#ffffff',
+            soft: '#ebf0f6',
+            mark: '#c2d1e3',
+            border: '#d9e0ea',
+            ink: '#2a3545',
+            body: '#465263',
+            muted: '#737f8e',
+            accent: '#4b688c',
+            secondary: '#5e7696',
+            gridTint: '',
+            weatherBorder: '#d9e0ea', weatherAccent: '#4b688c', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.76)', weatherText: '#2a3545', weatherMuted: '#737f8e'
+        },
+        {
+            id: 'campus-lab',
+            name: '实验室周报',
+            tagline: '方格实验',
+            layoutStyle: 'gazette',
+            paper: '#f4f9f7',
+            card: '#ffffff',
+            soft: '#e8f4ef',
+            mark: '#b2d9cb',
+            border: '#d3e4dc',
+            ink: '#203b37',
+            body: '#3b5652',
+            muted: '#69807c',
+            accent: '#28756d',
+            secondary: '#3c857c',
+            gridTint: 'rgba(72, 136, 126, 0.085)',
+            weatherBorder: '#d3e4dc', weatherAccent: '#28756d', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.76)', weatherText: '#203b37', weatherMuted: '#69807c'
+        },
+        {
+            id: 'yearbook',
+            name: '毕业纪念册',
+            tagline: '岁月留影',
+            layoutStyle: 'editorial',
+            paper: '#faf6f1',
+            card: '#fffdfa',
+            soft: '#f4ece3',
+            mark: '#e2c9b3',
+            border: '#e5d8cb',
+            ink: '#3e2f27',
+            body: '#58483f',
+            muted: '#88766c',
+            accent: '#8d5b45',
+            secondary: '#a06f58',
+            gridTint: '',
+            weatherBorder: '#e5d8cb', weatherAccent: '#8d5b45', weatherCard: '#fffdfa',
+            weatherMutedCard: 'rgba(255,253,250,.76)', weatherText: '#3e2f27', weatherMuted: '#88766c'
+        },
+        {
+            id: 'cherry-mailbox',
+            name: '樱花信箱',
+            tagline: '浅粉邮筒',
+            layoutStyle: 'stationery',
+            paper: '#fdf5f7',
+            card: '#ffffff',
+            soft: '#faebf0',
+            mark: '#f0bfd0',
+            border: '#edd8df',
+            ink: '#3f2932',
+            body: '#5a434d',
+            muted: '#8a727c',
+            accent: '#c75179',
+            secondary: '#b3617e',
+            gridTint: 'rgba(195, 130, 152, 0.075)',
+            weatherBorder: '#edd8df', weatherAccent: '#c75179', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#3f2932', weatherMuted: '#8a727c'
+        },
+        {
+            id: 'blue-screening',
+            name: '蓝调放映室',
+            tagline: '胶片晚场',
+            layoutStyle: 'editorial',
+            paper: '#f3f6fb',
+            card: '#ffffff',
+            soft: '#e8eff8',
+            mark: '#b8cce7',
+            border: '#d5dfed',
+            ink: '#243147',
+            body: '#414f66',
+            muted: '#6f7c91',
+            accent: '#355c96',
+            secondary: '#4c71a8',
+            gridTint: '',
+            weatherBorder: '#d5dfed', weatherAccent: '#355c96', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#243147', weatherMuted: '#6f7c91'
+        },
+        {
+            id: 'cream-zine',
+            name: '奶油社刊',
+            tagline: '暖糖月刊',
+            layoutStyle: 'stationery',
+            paper: '#fbf7ef',
+            card: '#fffefc',
+            soft: '#f7efe1',
+            mark: '#e9cca4',
+            border: '#e9decb',
+            ink: '#403125',
+            body: '#5a4a3d',
+            muted: '#8a786a',
+            accent: '#9a6337',
+            secondary: '#b27a4d',
+            gridTint: 'rgba(170, 140, 102, 0.08)',
+            weatherBorder: '#e9decb', weatherAccent: '#9a6337', weatherCard: '#fffefc',
+            weatherMutedCard: 'rgba(255,254,252,.78)', weatherText: '#403125', weatherMuted: '#8a786a'
+        },
+        {
+            id: 'blackboard-notes',
+            name: '黑板手记',
+            tagline: '粉笔板书',
+            layoutStyle: 'gazette',
+            paper: '#f6f8f4',
+            card: '#ffffff',
+            soft: '#ebf1e8',
+            mark: '#bfd4b7',
+            border: '#d9e3d5',
+            ink: '#28392e',
+            body: '#435549',
+            muted: '#6f8074',
+            accent: '#3b6c4e',
+            secondary: '#528063',
+            gridTint: 'rgba(92, 128, 104, 0.075)',
+            weatherBorder: '#d9e3d5', weatherAccent: '#3b6c4e', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#28392e', weatherMuted: '#6f8074'
+        },
+        {
+            id: 'moon-radio',
+            name: '月光电台',
+            tagline: '夜航频率',
+            layoutStyle: 'editorial',
+            paper: '#f6f4fa',
+            card: '#ffffff',
+            soft: '#eee9f7',
+            mark: '#cfc2e6',
+            border: '#dfd9ea',
+            ink: '#312942',
+            body: '#4c445e',
+            muted: '#7c738d',
+            accent: '#634d8c',
+            secondary: '#7d67a6',
+            gridTint: '',
+            weatherBorder: '#dfd9ea', weatherAccent: '#634d8c', weatherCard: '#ffffff',
+            weatherMutedCard: 'rgba(255,255,255,.78)', weatherText: '#312942', weatherMuted: '#7c738d'
+        }
+    ];
+
+    var autoThemeIds = ['morning-edition', 'club-noticeboard', 'library-bookmark'];
+    var DAY_MS = 24 * 60 * 60 * 1000;
+    var EPOCH = Date.UTC(2020, 0, 6);
+
+    function chinaDateKey() {
+        var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+        var values = {};
+        parts.forEach(function(part) { values[part.type] = part.value; });
+        return values.year + '-' + values.month + '-' + values.day;
+    }
+
+    function normalizeDateKey(value) {
+        var raw = String(value || '').trim();
+        var match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (match) return match[1] + '-' + String(match[2]).padStart(2, '0') + '-' + String(match[3]).padStart(2, '0');
+        match = raw.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日/);
+        return match ? match[1] + '-' + String(match[2]).padStart(2, '0') + '-' + String(match[3]).padStart(2, '0') : '';
+    }
+
+    function getPeriodKey(column, value) {
+        var dateKey = normalizeDateKey(value) || chinaDateKey();
+        if (column === 'weekly') {
+            var parts = dateKey.split('-').map(Number);
+            var date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+            var day = date.getUTCDay() || 7;
+            date.setUTCDate(date.getUTCDate() - day + 1);
+            dateKey = date.toISOString().slice(0, 10);
+        }
+        return (column || 'daily') + ':' + dateKey;
+    }
+
+    function periodNumber(periodKey) {
+        var match = String(periodKey || '').match(/(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) return 0;
+        return Math.floor((Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) - EPOCH) / DAY_MS);
+    }
+
+    function selectForPeriod(column, periodKey, requestedId) {
+        var manual = requestedId && themes.find(function(theme) { return theme.id === requestedId; });
+        if (manual) return { id: manual.id, mode: 'manual', periodKey: periodKey };
+        var period = periodNumber(periodKey);
+        var offset = column === 'song' ? 1 : (column === 'weekly' ? 2 : 0);
+        var index = ((period + offset) % autoThemeIds.length + autoThemeIds.length) % autoThemeIds.length;
+        return { id: autoThemeIds[index], mode: 'auto', periodKey: periodKey };
+    }
+
+    themes.autoThemeIds = autoThemeIds.slice();
+    themes.getPeriodKey = getPeriodKey;
+    themes.selectForPeriod = selectForPeriod;
+    themes.isThemeId = function(themeId) {
+        return themes.some(function(theme) { return theme.id === themeId; });
+    };
+    return themes;
+}));

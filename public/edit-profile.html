@@ -2,34 +2,30 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 编辑资料</title>
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
   <link rel="stylesheet" href="/css/edit-profile-polish.css">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
 <meta name="robots" content="noindex, nofollow">
 
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="edit-profile-page">
 
@@ -56,7 +52,7 @@
         <a href="/profile" class="nav-avatar" id="navAvatar"><img src="" alt=""></a>
         <span class="nav-nickname" id="navNickname"></span>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -72,7 +68,7 @@
     </div>
 
 
-    <div class="edit-profile-card">
+    <form class="edit-profile-card" novalidate>
       <div class="edit-profile-header">
         <h2 class="edit-profile-title">✏️ 编辑资料</h2>
         <p class="edit-profile-subtitle">完善你的个人信息，让大家更了解你</p>
@@ -93,21 +89,21 @@
 
 
         <div class="edit-profile-section">
-          <label class="edit-profile-label">昵称 <span class="edit-profile-required">*</span></label>
-          <input type="text" class="edit-profile-input" id="editNickname" placeholder="请输入昵称" maxlength="20">
+          <label for="editNickname" class="edit-profile-label">昵称 <span class="edit-profile-required">*</span></label>
+          <input type="text" class="edit-profile-input" id="editNickname" required placeholder="请输入昵称" maxlength="20">
           <span class="edit-profile-hint">最多20个字符</span>
         </div>
 
 
         <div class="edit-profile-section">
-          <label class="edit-profile-label">📧 邮箱</label>
+          <label for="editEmail" class="edit-profile-label">📧 邮箱</label>
           <input type="email" class="edit-profile-input" id="editEmail" placeholder="用于接收帖子评论、点歌审核等通知">
           <span class="edit-profile-hint">选填，填写后可接收通知</span>
         </div>
 
 
         <div class="edit-profile-section">
-          <label class="edit-profile-label">🎂 生日</label>
+          <label for="editBirthday" class="edit-profile-label">🎂 生日</label>
           <input type="date" class="edit-profile-input" id="editBirthday">
         </div>
 
@@ -132,7 +128,7 @@
 
 
         <div class="edit-profile-section">
-          <label class="edit-profile-label">🧠 MBTI</label>
+          <label for="editMbti" class="edit-profile-label">🧠 MBTI</label>
           <select class="edit-profile-select" id="editMbti">
             <option value="">不设置</option>
             <optgroup label="分析家 (Analysts)">
@@ -164,7 +160,7 @@
 
 
         <div class="edit-profile-section">
-          <label class="edit-profile-label">❤️ 喜好</label>
+          <label for="editHobbies" class="edit-profile-label">❤️ 喜好</label>
           <textarea class="edit-profile-textarea" id="editHobbies" placeholder="用逗号分隔你的喜好，例如：摄影, 旅行, 音乐, 美食, 编程" maxlength="500" rows="3"></textarea>
           <span class="edit-profile-hint">最多500个字符，用逗号分隔</span>
         </div>
@@ -172,14 +168,13 @@
 
 
       <div class="edit-profile-footer">
-        <button class="edit-profile-save-btn" id="saveProfileBtn">
-          <span>💾</span> 保存修改
-        </button>
+        <button class="edit-profile-save-btn" id="saveProfileBtn" type="submit">保存修改</button>
       </div>
-    </div>
+    </form>
   </div>
 
-  <script src="/js/app.js?v=48b320807109"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
   <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (!isLoggedIn()) {
@@ -267,7 +262,16 @@
     }
 
     if (saveBtn) {
-      saveBtn.addEventListener('click', function() {
+      function setSaving(saving) {
+        saveBtn.disabled = saving;
+        saveBtn.textContent = saving ? '正在保存…' : '保存修改';
+      }
+      window.addEventListener('pageshow', function(event) {
+        if (event.persisted) setSaving(false);
+      });
+      saveBtn.form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        if (saveBtn.disabled) return;
         var nickname = nicknameInput ? nicknameInput.value.trim() : '';
         var email = emailInput ? emailInput.value.trim() : '';
         var birthday = birthdayInput ? birthdayInput.value : '';
@@ -275,20 +279,22 @@
         var hobbies = hobbiesInput ? hobbiesInput.value.trim() : '';
 
         if (!nickname) {
+          nicknameInput.focus();
           showToast('昵称不能为空', 'error');
           return;
         }
         if (nickname.length > 20) {
+          nicknameInput.focus();
           showToast('昵称不能超过20个字符', 'error');
           return;
         }
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          emailInput.focus();
           showToast('邮箱格式不正确', 'error');
           return;
         }
 
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span>⏳</span> 保存中...';
+        setSaving(true);
 
         var profileData = {
           nickname: nickname,
@@ -303,8 +309,6 @@
           method: 'PUT',
           body: JSON.stringify(profileData)
         }).then(function(data) {
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = '<span>💾</span> 保存修改';
           if (data.code === 200) {
             var currentUser = getCurrentUser();
             if (data.data) {
@@ -317,57 +321,22 @@
             }
             var remembered = !!localStorage.getItem('token');
             saveAuth(getToken(), currentUser, remembered);
-            showToast('资料更新成功');
-            setTimeout(function() {
-              window.location.href = '/profile';
-            }, 1000);
+            sessionStorage.setItem('campuswall:profile-saved', '1');
+            window.location.href = '/profile';
           } else {
-            showToast(data.message || '更新失败', 'error');
+            setSaving(false);
+            showToast(data.message || '资料未保存，请重试', 'error');
           }
         }).catch(function() {
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = '<span>💾</span> 保存修改';
-          showToast('网络错误', 'error');
+          setSaving(false);
+          showToast('网络连接失败，请重新保存', 'error');
         });
       });
     }
   });
   </script>
   <script>var currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null');</script>
-  <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
-      }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            var settings = data.data;
-            localStorage.setItem('siteSettings', JSON.stringify(settings));
-            applySiteSettings(settings);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 编辑资料';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-      }
-    })();
-  </script>
+  <script src="/js/site-settings.js?v=d234b53d7877" data-page-title="编辑资料"></script>
   
 
   <nav class="bottom-tab-bar" id="bottomTabBar" aria-label="主要导航">
@@ -391,7 +360,6 @@
   
   <footer class="footer">
     <p>&copy; 2026 校园墙 All Rights Reserved</p>
-    <p></p>
   </footer>
   <style id="edit-profile-page-responsive-polish">
     html, body {
@@ -463,7 +431,6 @@
       }
     }
   </style>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

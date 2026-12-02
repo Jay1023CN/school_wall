@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool } = require('../../config/database');
 const { requirePermission, superAdminOnly } = require('../../middleware/auth');
+const { validateNewPassword } = require('../../services/password-policy');
 const { getPagination } = require('../../services/pagination');
 const jwt = require('jsonwebtoken');
 const JWT_SECRET = require('../../config/jwt-secret');
@@ -20,9 +21,9 @@ router.get('/users', requirePermission('users:view'), async (req, res) => {
     const conditions = ['1=1'];
     const params = [];
     if (query) {
-      conditions.push('(username LIKE ? OR nickname LIKE ? OR email LIKE ?)');
+      conditions.push('(username LIKE ? OR nickname LIKE ? OR email = ?)');
       const wildcardQuery = `%${query}%`;
-      params.push(wildcardQuery, wildcardQuery, wildcardQuery);
+      params.push(wildcardQuery, wildcardQuery, query);
     }
     if (roleFilter && roleFilter !== 'all') {
       conditions.push('role = ?');
@@ -32,9 +33,9 @@ router.get('/users', requirePermission('users:view'), async (req, res) => {
 
     const [[users], [countResult]] = await Promise.all([
       pool.execute(`
-      SELECT id, username, nickname, avatar, email, role, status, points, created_at,
-             last_login_at, last_login_ip, last_login_region,
-             ban_reason, ban_attempt_ip, ban_attempt_count FROM users
+      SELECT id, username, nickname, avatar, (email IS NOT NULL AND email <> '') AS has_email,
+             role, status, points, created_at, last_login_at,
+             NULLIF(last_login_region, last_login_ip) AS last_login_region FROM users
       WHERE ${whereClause}
       ORDER BY created_at DESC
       LIMIT ? OFFSET ?
@@ -143,9 +144,8 @@ router.put('/users/:id/password', superAdminOnly, async (req, res) => {
     const targetId = parseInt(req.params.id);
     const { new_password } = req.body;
 
-    if (!new_password || new_password.length < 6) {
-      return res.json({ code: 400, message: '密码至少6位' });
-    }
+    const passwordError = validateNewPassword(new_password);
+    if (passwordError) return res.json({ code: 400, message: passwordError });
 
     if (targetId === req.user.id) {
       return res.json({ code: 400, message: '请使用个人设置修改自己的密码' });
@@ -171,8 +171,8 @@ router.get('/users/:id/profile', requirePermission('users:view'), async (req, re
   try {
     const userId = parseInt(req.params.id);
     const [users] = await pool.execute(`
-      SELECT id, username, nickname, avatar, email, role, status, created_at,
-             ban_reason, ban_attempt_ip, ban_attempt_count
+      SELECT id, username, nickname, avatar, role, status, created_at, ban_reason
+             ${req.user.role === 'super_admin' ? ', email, ban_attempt_ip, ban_attempt_count' : ''}
       FROM users WHERE id = ?
     `, [userId]);
 

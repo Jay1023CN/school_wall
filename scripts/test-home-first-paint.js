@@ -26,7 +26,7 @@ const bootStyle = frontendHome.slice(bootStyleStart, bootStyleEnd);
 assert(bootStyleStart < frontendHome.indexOf('<link rel="stylesheet"'), '降级样式必须先于外部 CSS');
 
 assert(!frontendHome.includes('app-booting'), '主题不得隐藏首页正文或添加整页加载遮罩');
-assert(frontendHome.includes('localStorage.getItem("theme") === "dark"'), '基础深色主题应在首屏同步恢复');
+assert(frontendHome.indexOf('<script src="/js/theme-preference.js?v=') > 0 && frontendHome.indexOf('<script src="/js/theme-preference.js?v=') < frontendHome.indexOf('<link rel="stylesheet"'), '基础主题应在样式表前同步恢复');
 assert(bootStyle.includes('.pull-refresh-indicator'), '首页内联样式必须覆盖下拉刷新指示器');
 assert(bootStyle.includes('.pull-refresh-indicator.show'), '下拉刷新显示态必须有内联样式');
 assert(bootStyle.includes('.pull-refresh-indicator.refreshing .refresh-icon'), '刷新中必须有内联动画样式');

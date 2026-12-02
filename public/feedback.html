@@ -2,21 +2,15 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 意见反馈</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/x-icon">
 
 
   <meta name="description" content="校园墙意见反馈页面，欢迎提出宝贵建议，帮助我们改进产品和服务。">
@@ -30,22 +24,25 @@
   <meta property="og:url" content="https://campus.example.com/feedback">
   <meta property="og:site_name" content="校园墙">
   <meta property="og:locale" content="zh_CN">
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
-<link rel="stylesheet" href="/css/campus-ui-polish.css">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
+<link rel="stylesheet" href="/css/campus-ui-polish.css?v=417801dbc355">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
   <link rel="stylesheet" href="/css/reservation.css">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
-  <link rel="stylesheet" href="/css/feedback-page.css?v=2026102701">
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
+  <link rel="stylesheet" href="/css/contributor-wall.css?v=2026112802">
 <script src="/js/baidu-push.js?v=2026102801" defer></script>
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
+  <link rel="stylesheet" href="/css/feedback-page.css?v=2026112806">
 </head>
 <body class="feedback-screen">
 
@@ -77,7 +74,7 @@
         </button>
         <button class="nav-logout" id="navLogout" title="退出登录" aria-label="退出登录"><span class="nav-control-content"><span class="nav-control-icon"><svg class="nav-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span><span class="nav-control-label">退出</span></span></button>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -85,169 +82,73 @@
   <div class="main-content">
 
     <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">校园墙 - 意见反馈</h1>
-    <div class="feedback-page">
-      <div class="feedback-card feedback-form-card" id="feedbackForm">
+    <div class="feedback-page feedback-layout">
+      <section class="feedback-card feedback-form-card" id="feedbackForm" aria-labelledby="feedbackFormTitle">
         <div class="feedback-heading">
-          <span class="feedback-eyebrow">FEEDBACK CENTER</span>
-          <div class="feedback-title"><span class="feedback-title-icon" aria-hidden="true">💬</span><span>意见反馈</span></div>
-          <p class="feedback-subtitle">把遇到的问题或想法告诉我们，后续进度可以在本页查看。</p>
+          <h2 class="feedback-title" id="feedbackFormTitle">意见反馈</h2>
+          <p class="feedback-subtitle">有想改进的地方，写下来告诉我们。</p>
         </div>
 
-        <div class="feedback-tip">
-          <span class="feedback-tip-icon" aria-hidden="true">✨</span>
-          <div><strong>认真填写，方便快速处理</strong><span>问题描述越清楚，我们越容易定位和回复。</span></div>
-        </div>
+        <form id="feedbackFields" method="post" action="/api/feedback" aria-describedby="feedbackResult">
+          <fieldset class="feedback-type-fieldset">
+            <legend>反馈类型 <span class="form-required">必填</span></legend>
+            <div class="type-grid" id="typeGrid">
+              <label class="type-item"><input type="radio" name="type" value="suggest" required><span><strong>功能建议</strong><small>对网站功能有新的想法</small></span></label>
+              <label class="type-item"><input type="radio" name="type" value="bug"><span><strong>Bug 反馈</strong><small>发现页面或交互异常</small></span></label>
+              <label class="type-item"><input type="radio" name="type" value="complaint"><span><strong>内容投诉</strong><small>举报违规或不当内容</small></span></label>
+              <label class="type-item"><input type="radio" name="type" value="other"><span><strong>其他问题</strong><small>其他需要告诉我们的事</small></span></label>
+            </div>
+          </fieldset>
 
-        <div class="feedback-section-head">
-          <div><span class="feedback-step">01</span><span>选择反馈类型</span></div>
-          <span class="feedback-required-note">必选</span>
-        </div>
+          <div class="form-group">
+            <label class="form-label" for="feedbackTitle">标题 <span class="form-required">必填</span></label>
+            <input type="text" class="form-input" id="feedbackTitle" name="title" placeholder="简要描述您的问题或建议" maxlength="200" required enterkeyhint="next">
+          </div>
 
-        <div class="type-grid" id="typeGrid">
-          <button type="button" class="type-item" data-type="suggest" aria-pressed="false" onclick="selectType(this)">
-            <span class="type-icon" aria-hidden="true">💡</span>
-            <span class="type-copy"><span class="type-label">功能建议</span><span class="type-desc">对网站功能有好的想法</span></span>
-            <span class="type-check" aria-hidden="true">✓</span>
-          </button>
-          <button type="button" class="type-item" data-type="bug" aria-pressed="false" onclick="selectType(this)">
-            <span class="type-icon" aria-hidden="true">🐛</span>
-            <span class="type-copy"><span class="type-label">Bug反馈</span><span class="type-desc">发现网站有问题</span></span>
-            <span class="type-check" aria-hidden="true">✓</span>
-          </button>
-          <button type="button" class="type-item" data-type="complaint" aria-pressed="false" onclick="selectType(this)">
-            <span class="type-icon" aria-hidden="true">📢</span>
-            <span class="type-copy"><span class="type-label">投诉</span><span class="type-desc">对网站或用户有意见</span></span>
-            <span class="type-check" aria-hidden="true">✓</span>
-          </button>
-          <button type="button" class="type-item" data-type="other" aria-pressed="false" onclick="selectType(this)">
-            <span class="type-icon" aria-hidden="true">⚡</span>
-            <span class="type-copy"><span class="type-label">对线作者</span><span class="type-desc">有事直接找作者聊聊</span></span>
-            <span class="type-check" aria-hidden="true">✓</span>
-          </button>
-        </div>
+          <div class="form-group">
+            <label class="form-label" for="feedbackContent">详细内容 <span class="form-required">必填</span></label>
+            <textarea class="form-input form-textarea" id="feedbackContent" name="content" placeholder="请详细描述情况、希望如何改进，或附上复现步骤。" maxlength="2000" required enterkeyhint="done"></textarea>
+          </div>
 
-        <div class="feedback-section-head feedback-form-section-head">
-          <div><span class="feedback-step">02</span><span>填写反馈内容</span></div>
-          <span class="feedback-required-note">带 * 必填</span>
-        </div>
+          <details class="feedback-contact">
+            <summary>补充联系方式 <span>选填</span></summary>
+            <label class="form-label" for="feedbackContact">邮箱或微信</label>
+            <input type="text" class="form-input" id="feedbackContact" name="contact" placeholder="方便进一步沟通">
+          </details>
 
-        <div class="form-group">
-          <label class="form-label" for="feedbackTitle"><span>标题</span><span class="form-required">* 必填</span></label>
-          <input type="text" class="form-input" id="feedbackTitle" placeholder="简要描述您的问题或建议" maxlength="200">
-        </div>
+          <div class="feedback-submit-row">
+            <button class="submit-btn" id="submitBtn" type="submit"><span class="submit-btn-label">发送反馈</span></button>
+            <p class="feedback-submit-note">功能建议和 Bug 反馈被采纳后奖励 20 积分；审核公开的改进会在<a href="#contributorsWall">共建记录</a>署名。</p>
+            <p class="feedback-result" id="feedbackResult" role="status" aria-live="polite"></p>
+          </div>
+        </form>
 
-        <div class="form-group">
-          <label class="form-label" for="feedbackContent"><span>详细内容</span><span class="form-required">* 必填</span></label>
-          <textarea class="form-input form-textarea" id="feedbackContent" placeholder="请详细描述您的问题或建议，我们会认真处理..." maxlength="2000"></textarea>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="feedbackContact"><span>联系方式</span><span class="form-optional">选填</span></label>
-          <input type="text" class="form-input" id="feedbackContact" placeholder="邮箱或微信，方便我们联系您">
-        </div>
-
-        <div class="feedback-submit-row">
-          <button class="submit-btn" id="submitBtn" onclick="submitFeedback()"><span class="submit-btn-label">提交反馈</span><span class="submit-btn-arrow" aria-hidden="true">→</span></button>
-          <p class="feedback-submit-note">提交后可以在下方查看处理状态和回复。</p>
-        </div>
-
-        <div class="history-section">
+        <div class="history-section" id="myFeedback">
           <div class="history-heading-row">
-            <div class="feedback-section-head"><div><span class="feedback-step">03</span><span class="history-title">我的反馈记录</span></div></div>
+            <h2 class="history-title">我的反馈记录</h2>
             <span class="history-caption">仅自己可见</span>
           </div>
           <div id="historyList"></div>
         </div>
-      </div>
+      </section>
+
+      <aside class="contributors-column" aria-labelledby="contributorsWallTitle">
+        <section class="feedback-card contributor-wall" id="contributorsWall" data-contributor-wall>
+          <header class="contributor-wall-header">
+            <h2 id="contributorsWallTitle">校园共建记录</h2>
+            <span data-contributor-count></span>
+          </header>
+          <div class="contributor-wall-list" data-contributor-list aria-live="polite">正在加载共建记录…</div>
+        </section>
+      </aside>
     </div>
   </div>
 
 
-  <div class="side-cards-container">
-    <div class="side-cards-group side-cards-left">
-      <div class="side-card glass-effect" id="sideGaokao">
-        <div class="side-card-icon">📚</div>
-        <div class="side-card-title">高考倒计时</div>
-        <div class="side-card-countdown" id="sideGaokaoCountdown"></div>
-        <div class="side-card-progress">
-          <div class="progress-ring">
-            <svg class="progress-svg" viewBox="0 0 100 100">
-              <defs>
-                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" style="stop-color:#F59E0B"/>
-                  <stop offset="50%" style="stop-color:#D97706"/>
-                  <stop offset="100%" style="stop-color:#B45309"/>
-                </linearGradient>
-              </defs>
-              <circle class="progress-bg" cx="50" cy="50" r="45"/>
-              <circle class="progress-bar" cx="50" cy="50" r="45" id="progressBar"/>
-            </svg>
-            <div class="progress-text" id="progressText">0%</div>
-          </div>
-        </div>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">✨</span>
-          <span class="float-element float-2">🌟</span>
-          <span class="float-element float-3">💫</span>
-        </div>
-      </div>
-      <div class="side-card glass-effect" id="sideWeather">
-        <div class="side-card-icon">⛅</div>
-        <div class="side-card-title">当地天气</div>
-        <div class="weather-main">
-          <span class="weather-temp" id="weatherTemp">--°</span>
-          <span class="weather-icon" id="weatherIcon">🌤️</span>
-        </div>
-        <div class="weather-info">
-          <div class="weather-item" id="weatherCondition">加载中...</div>
-          <div class="weather-detail">
-            <span>💧 <span id="weatherHumidity">--%</span></span>
-            <span>💨 <span id="weatherWind">--级</span></span>
-          </div>
-        </div>
-        <div class="weather-aqi" id="weatherAqi">
-          <span class="aqi-label">空气</span>
-          <span class="aqi-value" id="aqiValue">--</span>
-        </div>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">☁️</span>
-          <span class="float-element float-2">🌤️</span>
-        </div>
-      </div>
-    </div>
-    <div class="side-cards-group side-cards-right">
-      <div class="side-card glass-effect" id="sideHitokoto">
-        <div class="side-card-icon">💬</div>
-        <div class="side-card-title">一言</div>
-        <div class="side-card-content" id="sideHitokotoText">加载中...</div>
-        <div class="side-card-meta">
-          <span class="hitokoto-author" id="hitokotoAuthor"></span>
-          <span class="hitokoto-from" id="hitokotoFrom"></span>
-        </div>
-        <button class="refresh-btn" id="refreshHitokoto">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">💭</span>
-          <span class="float-element float-2">✨</span>
-        </div>
-      </div>
-      <div class="side-card glass-effect" id="sideHotsearch">
-        <div class="side-card-icon">📜</div>
-        <div class="side-card-title" id="hotsearchTitle">📜 历史上的今天</div>
-        <div class="hotsearch-list" id="hotsearchList">
-          <div class="hotsearch-item loading">加载中...</div>
-        </div>
-        <button class="refresh-btn" id="refreshHotsearch">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">📈</span>
-          <span class="float-element float-2">🔥</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="/js/app.js?v=48b320807109"></script>
-  <script src="/js/side-cards.js"></script>
-  <script src="/js/feedback-page.js?v=2026102701"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
+  <script src="/js/feedback-page.js?v=2026112803"></script>
+  <script defer src="/js/contributor-wall.js?v=2026112802"></script>
 
 
   <nav class="bottom-tab-bar" id="bottomTabBar" aria-label="主要导航">
@@ -271,43 +172,9 @@
 
   <footer class="footer">
     <p>&copy; 2026 校园墙 All Rights Reserved</p>
-    <p></p>
   </footer>
 
-  <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
-      }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            localStorage.setItem('siteSettings', JSON.stringify(data.data));
-            applySiteSettings(data.data);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 意见反馈';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-      }
-    })();
-  </script>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script src="/js/site-settings.js?v=d234b53d7877" data-page-title="意见反馈"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

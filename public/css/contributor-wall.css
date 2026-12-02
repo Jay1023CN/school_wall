@@ -1,0 +1,119 @@
+.contributor-wall {
+  --contributor-accent: #4b6d59;
+  scroll-margin-top: calc(var(--navbar-height, 64px) + 16px);
+}
+
+html[data-theme="dark"] .contributor-wall {
+  --contributor-accent: #9bc5a7;
+}
+
+.contributor-wall-preview {
+  align-items: stretch;
+}
+
+.contributor-wall-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.contributor-wall-header h2 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+.contributor-wall-header a {
+  color: var(--contributor-accent);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.contributor-wall-header a:hover {
+  color: var(--ui-ink);
+}
+
+.contributor-wall-header span {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.contributor-wall-list {
+  display: grid;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+.contributor-wall-entry {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 14px 0 14px 13px;
+  border-bottom: 1px solid var(--ui-line);
+  border-inline-start: 2px solid color-mix(in srgb, var(--contributor-accent) 72%, transparent);
+}
+
+.contributor-wall-titles {
+  display: grid;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.contributor-wall-title {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.contributor-wall-signature {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.contributor-wall-empty,
+.contributor-wall-error {
+  margin: 0;
+  padding: 16px 0 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.contributor-wall-empty a {
+  color: var(--contributor-accent);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .contributor-wall-header {
+    gap: 6px 12px;
+  }
+
+  .contributor-wall-entry {
+    padding-inline-start: 11px;
+  }
+}

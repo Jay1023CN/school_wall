@@ -7,7 +7,7 @@
       display: flex;
       justify-content: center;
       padding: 40px 16px;
-      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
       overflow-x: hidden;
     }
     .smtp-card {

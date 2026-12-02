@@ -72,30 +72,4 @@
     if (button) button.classList.toggle('loading', e.detail);
   });
 
-  var defaultSiteName = '校园墙';
-  var cachedSettings = localStorage.getItem('siteSettings');
-  if (cachedSettings) {
-    try { applySiteSettings(JSON.parse(cachedSettings)); } catch (e) {}
-  }
-
-  var siteInfoRequest = window.CampusWallSiteInfoPromise;
-  if (!siteInfoRequest) {
-    siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .catch(function () { return null; });
-    window.CampusWallSiteInfoPromise = siteInfoRequest;
-  }
-  siteInfoRequest.then(function (data) {
-    if (data && data.code === 200 && data.data) {
-      localStorage.setItem('siteSettings', JSON.stringify(data.data));
-      applySiteSettings(data.data);
-    }
-  }).catch(function () {});
-
-  function applySiteSettings(settings) {
-    var siteName = settings.site_name || defaultSiteName;
-    document.title = siteName + ' - 登录';
-    var navLogo = document.querySelector('.nav-logo');
-    if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-  }
 }());

@@ -1,334 +1,533 @@
-/* 推送版式的展示层；不参与内容选择、模板存储或同步 payload。 */
-window.MpDraftThemeVisuals = (function() {
+(function(root, factory) {
+    var api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    else root.MpDraftThemeVisuals = api;
+}(typeof self !== 'undefined' ? self : this, function() {
     'use strict';
-    var serif = 'Songti SC,STSong,SimSun,serif';
-    var sans = '-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif';
-    var editions = {
-        'morning-edition': ['晨间阅读 · 玫瑰墨色', '#85435f', '#fff9fa', 'left', serif, 'double'],
-        'club-noticeboard': ['社团消息 · 暖红布告', '#823f54', '#fffaf4', 'left', sans, 'dashed'],
-        'library-bookmark': ['阅读摘录 · 松绿书签', '#365f5a', '#fffdf7', 'left', serif, 'solid'],
-        'field-notes': ['校园日常 · 晴空蓝', '#256b96', '#f6fcff', 'center', sans, 'solid'],
-        'evening-journal': ['晚间随笔 · 暖紫手账', '#59466f', '#fcfaff', 'left', serif, 'dashed'],
-        'rainy-letter': ['写给同学 · 灰蓝信笺', '#415777', '#f5f8fc', 'left', serif, 'double'],
-        'campus-lab': ['每周发现 · 青绿笔记', '#185a64', '#f8fffc', 'left', sans, 'solid'],
-        'yearbook': ['校园回忆 · 胡桃相册', '#80553f', '#fffdf8', 'center', serif, 'double'],
-        'cherry-mailbox': ['心事来信 · 樱花粉', '#984461', '#fff8fb', 'center', serif, 'dashed'],
-        'blue-screening': ['光影故事 · 深海蓝', '#263b70', '#f5f8ff', 'center', sans, 'double'],
-        'cream-zine': ['校园小刊 · 奶油焦糖', '#795237', '#fffaf0', 'left', serif, 'solid'],
-        'blackboard-notes': ['课间记录 · 黑板绿', '#263d3a', '#f9fff9', 'left', sans, 'double'],
-        'moon-radio': ['夜间来信 · 月光紫', '#443660', '#faf8ff', 'center', serif, 'solid']
+
+    var sans = 'PingFang SC,Microsoft YaHei,Noto Sans CJK SC,-apple-system,BlinkMacSystemFont,sans-serif';
+    var rounded = 'Yuanti SC,' + sans;
+    var songti = 'Georgia,Songti SC,STSong,Noto Serif CJK SC,SimSun,serif';
+    var pen = 'Kaiti SC,STKaiti,KaiTi,' + songti;
+    var autoThemeIds = ['morning-edition', 'club-noticeboard', 'library-bookmark'];
+    var designs = {
+        strawberry: {
+            ink: '#3a2d28', body: '#574943', accent: '#d9587a', secondary: '#b8506d',
+            paper: '#faf6f0', card: '#ffffff', muted: '#8a7b74',
+            soft: '#fdf0f3', mark: '#f3c1cf', border: '#eadfd8', align: 'left',
+            display: rounded, campus: 'classroom-radio', music: 'music-tape', alt: '戴耳机的草莓兔在课桌上听广播'
+        },
+        track: {
+            ink: '#22382f', body: '#3e534b', accent: '#2b7a5b', secondary: '#376c7e',
+            paper: '#f5f9f6', card: '#ffffff', muted: '#6c8077',
+            soft: '#ebf5ef', mark: '#b8dfc9', border: '#d7e6dc', align: 'left',
+            display: sans, campus: 'track-meet', music: 'music-disc', alt: '薄荷绿操场上的校园运动会'
+        },
+        record: {
+            ink: '#3b2b29', body: '#564642', accent: '#944a5e', secondary: '#765363',
+            paper: '#f9f4ef', card: '#fffdfa', muted: '#877670',
+            soft: '#f5ebe7', mark: '#e4c2b8', border: '#e7d9d1', align: 'center',
+            display: songti, campus: 'record-club', music: 'music-score', alt: '黄昏时分的校园唱片社'
+        }
+    };
+    var manualDisplay = {
+        'field-notes': sans, 'evening-journal': pen, 'rainy-letter': pen,
+        'campus-lab': sans, 'yearbook': songti, 'cherry-mailbox': pen,
+        'blue-screening': songti, 'cream-zine': rounded, 'blackboard-notes': pen,
+        'moon-radio': pen
+    };
+    var families = {
+        'morning-edition': 'strawberry', 'club-noticeboard': 'track', 'library-bookmark': 'record',
+        'field-notes': 'track', 'evening-journal': 'record', 'rainy-letter': 'strawberry',
+        'campus-lab': 'track', 'yearbook': 'record', 'cherry-mailbox': 'strawberry',
+        'blue-screening': 'record', 'cream-zine': 'strawberry', 'blackboard-notes': 'track', 'moon-radio': 'record'
     };
 
     function get(theme) {
-        var edition = editions[theme.id] || editions['morning-edition'];
-        return {
-            description: edition[0], accent: edition[1], paper: edition[2],
-            align: edition[3], font: edition[4], rule: edition[5],
-            ink: theme.weatherText, muted: theme.weatherMuted,
-            soft: theme.weatherMutedCard, border: theme.weatherBorder,
-            surface: theme.weatherCard, secondary: theme.weatherAccent
-        };
+        var safeTheme = theme || { id: 'morning-edition' };
+        var family = families[safeTheme.id] || 'strawberry';
+        var design = designs[family];
+        var v = Object.assign({
+            family: family,
+            font: sans,
+            rule: 'solid',
+            layoutStyle: safeTheme.layoutStyle || (family === 'track' ? 'gazette' : (family === 'record' ? 'editorial' : 'stationery')),
+            tagline: safeTheme.tagline || '',
+            gridTint: safeTheme.gridTint || ''
+        }, design);
+        if (safeTheme.paper) v.paper = safeTheme.paper;
+        if (safeTheme.card) v.card = safeTheme.card;
+        if (safeTheme.soft) v.soft = safeTheme.soft;
+        if (safeTheme.mark) v.mark = safeTheme.mark;
+        if (safeTheme.border || safeTheme.weatherBorder) v.border = safeTheme.border || safeTheme.weatherBorder;
+        if (safeTheme.ink || safeTheme.weatherText) v.ink = safeTheme.ink || safeTheme.weatherText;
+        if (safeTheme.body) v.body = safeTheme.body;
+        if (safeTheme.muted || safeTheme.weatherMuted) v.muted = safeTheme.muted || safeTheme.weatherMuted;
+        if (safeTheme.accent || safeTheme.weatherAccent) v.accent = safeTheme.accent || safeTheme.weatherAccent;
+        if (safeTheme.secondary || safeTheme.weatherAccent) v.secondary = safeTheme.secondary || safeTheme.weatherAccent;
+        if (autoThemeIds.indexOf(safeTheme.id) === -1) {
+            v.display = manualDisplay[safeTheme.id] || design.display;
+        }
+        return v;
     }
 
-    // 所有文章样式均为内联；复制、下载和同步沿用相同结构。
+    function naturalWrap() { return 'overflow-wrap:anywhere;word-break:normal;white-space:normal;'; }
+
     function layout(theme) {
         var v = get(theme);
-        var layouts = {
-            'morning-edition': ['报刊通栏 / 双线报眉', 'border-top:4px double @;', 'padding:20px 0;', 'font-size:24px;', 'padding:12px 0;border-top:1px solid ~;', '本期阅读'],
-            'club-noticeboard': ['钉贴布告 / 方形通知', 'border:1px solid ~;border-top:8px solid @;box-shadow:4px 4px 0 ~;', 'padding:22px 18px;', 'font-size:21px;', 'padding:14px;border:1px dashed ~;', '校园布告'],
-            'library-bookmark': ['侧栏书签 / 纵向阅读', 'border-left:8px solid @;', 'padding:24px 18px;', 'font-size:23px;font-family:' + serif + ';', 'padding:4px 0 4px 14px;border-left:1px solid ~;', '书页之间'],
-            'field-notes': ['开阔天空 / 圆弧卡片', 'border-radius:36px 36px 4px 4px;border-bottom:4px solid @;', 'padding:28px 20px;', 'font-size:24px;text-align:center;', 'padding:18px 0;', '操场见闻'],
-            'evening-journal': ['装订手账 / 页边批注', 'border-left:5px dotted @;border-bottom:1px solid ~;', 'padding:22px 16px 22px 24px;', 'font-size:22px;font-family:' + serif + ';', 'padding:8px 0;line-height:2.2;', '课后手记'],
-            'rainy-letter': ['展开信笺 / 信首落款', 'border-top:3px double @;border-bottom:3px double @;', 'padding:28px 22px;', 'font-size:21px;font-family:' + serif + ';', 'padding:12px 0;text-indent:2em;', '今日来信'],
-            'campus-lab': ['实验记录 / 标签分区', 'border:1px solid @;border-radius:0;', 'padding:0 18px 20px;', 'font-size:21px;padding-top:16px;', 'padding:14px;border:1px solid ~;', '观察记录'],
-            'yearbook': ['纪念相册 / 双层相框', 'border:7px solid ~;outline:1px solid ~;', 'padding:22px 16px;', 'font-size:23px;text-align:center;font-family:' + serif + ';', 'padding:18px 0;border-top:1px solid ~;', '留在这一页'],
-            'cherry-mailbox': ['信封折页 / 居中信题', 'border:1px solid ~;border-radius:0 0 28px 28px;', 'padding:24px 20px;', 'font-size:22px;text-align:center;font-family:' + serif + ';', 'padding:16px 0;', '打开信箱'],
-            'blue-screening': ['电影票根 / 齿孔分隔', 'border-top:7px dashed @;border-bottom:7px dashed @;', 'padding:24px 18px;', 'font-size:25px;font-weight:800;', 'padding:18px 0;border-top:1px dashed ~;', '校园放映'],
-            'cream-zine': ['社刊跨页 / 大字篇首', 'border-bottom:1px solid @;', 'padding:26px 18px;', 'font-size:27px;font-family:' + serif + ';', 'padding:10px 0;', '社刊选读'],
-            'blackboard-notes': ['板书框线 / 课堂摘记', 'border:3px double @;', 'padding:22px 18px;', 'font-size:22px;border-bottom:2px solid @;padding-bottom:12px;', 'padding:12px 0;', '黑板上的话'],
-            'moon-radio': ['电台节目 / 圆点时间轴', 'border-left:2px solid @;border-radius:0 24px 24px 0;', 'padding:24px 20px;', 'font-size:23px;', 'padding:16px 0;border-top:1px dotted ~;', '今晚收听']
+        var titles = {
+            strawberry: 'font-size:20px;',
+            track: 'font-size:20px;letter-spacing:-0.015em;',
+            record: 'font-size:20px;'
         };
-        var x = layouts[theme.id] || layouts['morning-edition'];
-        function css(text) { return text.replace(/@/g, v.accent).replace(/~/g, v.border); }
-        return { description: x[0], card: css(x[1]), inner: css(x[2]), title: css(x[3]), body: css(x[4]), label: x[5] };
+        return { title: titles[v.family], body: 'padding:12px 0 0;', label: '热门帖子', article: 'border-top:1px solid ' + v.border + ';' };
     }
 
-    function header(theme, dateInfo, escapeHtml) {
-        var v = get(theme), l = layout(theme);
-        var date = escapeHtml(dateInfo.date || '') + '　' + escapeHtml(dateInfo.week || '');
-        var name = escapeHtml(theme.name);
-        var title = '<h2 style="margin:12px 0;font-family:' + v.font + ';font-size:30px;line-height:1.45;font-weight:700;">今日校园精选</h2>';
-        var meta = '<p style="margin:12px 0 0;font-size:12px;line-height:1.8;">' + date + '</p>';
-        var label = '<p style="margin:0;font-size:13px;line-height:1.8;">校园墙 / ' + name + '</p>';
-        var body, style = 'padding:32px 24px;background:' + v.paper + ';color:' + v.ink + ';';
-        switch (theme.id) {
-        case 'morning-edition':
-            body = meta + '<section style="border-top:4px double ' + v.accent + ';border-bottom:1px solid ' + v.accent + ';margin:14px 0;padding:12px 0;">' + title + '</section>' + label; break;
-        case 'club-noticeboard':
-            body = '<p style="margin:0 auto 18px;width:12px;height:12px;border-radius:50%;background:' + v.accent + ';"></p><section style="border:2px solid ' + v.accent + ';padding:22px 16px;">' + label + title + meta + '</section>'; break;
-        case 'library-bookmark':
-            body = '<table role="presentation" style="width:100%;border-collapse:collapse;"><tr><td style="width:30px;background:' + v.accent + ';color:#fff;text-align:center;font-size:15px;line-height:2;padding:10px 4px;">图<br>书<br>馆</td><td style="padding:14px 0 14px 18px;">' + label + title + meta + '</td></tr></table>'; break;
-        case 'field-notes':
-            style += 'text-align:center;padding-top:48px;border-radius:0 0 64px 64px;border-bottom:3px solid ' + v.border + ';'; body = label + title + '<p style="margin:18px auto;width:50px;border-top:2px solid ' + v.accent + ';"></p>' + meta; break;
-        case 'evening-journal':
-            style += 'margin:16px;border-left:6px dotted ' + v.accent + ';'; body = meta + title + '<p style="margin:20px 0 0;border-bottom:1px solid ' + v.border + ';padding-bottom:12px;">' + name + ' / 课后翻开这一页</p>'; break;
-        case 'rainy-letter':
-            style += 'border-top:5px double ' + v.accent + ';'; body = '<p style="margin:0 0 24px;">亲爱的同学：</p>' + title + label + '<section style="text-align:right;margin-top:26px;">' + meta + '</section>'; break;
-        case 'campus-lab':
-            body = '<p style="display:inline-block;margin:0;padding:6px 12px;background:' + v.accent + ';color:#fff;">' + name + '</p>' + title + '<table role="presentation" style="width:100%;border-collapse:collapse;font-size:12px;"><tr><td style="border:1px solid ' + v.border + ';padding:8px;">校园观察记录</td><td style="border:1px solid ' + v.border + ';padding:8px;">' + date + '</td></tr></table>'; break;
-        case 'yearbook':
-            style += 'margin:18px;border:8px solid ' + v.border + ';text-align:center;'; body = '<p style="margin:4px 0 28px;font-family:' + serif + ';">' + name + '</p>' + title + '<section style="margin-top:28px;border-top:1px solid ' + v.border + ';">' + meta + '</section>'; break;
-        case 'cherry-mailbox':
-            style += 'text-align:center;border-top:18px solid ' + v.border + ';border-radius:0 0 40px 40px;'; body = '<p style="margin:0 0 22px;">寄给每一位同学</p>' + title + label + meta; break;
-        case 'blue-screening':
-            style += 'background:' + v.accent + ';color:#fff;border-top:8px dashed ' + v.border + ';border-bottom:8px dashed ' + v.border + ';'; body = label + '<section style="padding:24px 0;">' + title + '</section><section style="border-top:1px dashed ' + v.border + ';">' + meta + '</section>'; break;
-        case 'cream-zine':
-            body = '<p style="margin:0;font-size:36px;font-family:' + serif + ';font-weight:700;">' + name + '</p><section style="margin-top:20px;padding-top:16px;border-top:1px solid ' + v.accent + ';">' + title + label + meta + '</section>'; break;
-        case 'blackboard-notes':
-            style += 'background:' + v.accent + ';color:#fff;margin:16px;border:6px double ' + v.border + ';text-align:center;'; body = label + title + '<section style="border-top:2px solid ' + v.border + ';margin-top:22px;">' + meta + '</section>'; break;
-        case 'moon-radio':
-            style += 'background:' + v.accent + ';color:#fff;padding-top:44px;padding-bottom:40px;'; body = '<p style="margin:0;font-size:13px;">●　' + name + '</p>' + title + '<section style="border-left:2px solid ' + v.border + ';padding-left:14px;margin-top:24px;">' + label + meta + '</section>'; break;
-        default: body = label + title + meta;
+    function article(theme, headerHtml, bodyHtml) {
+        var v = get(theme);
+        var gridBg = v.gridTint
+            ? 'background-image:linear-gradient(to right,' + v.gridTint + ' 1px,transparent 1px),linear-gradient(to bottom,' + v.gridTint + ' 1px,transparent 1px);background-size:22px 22px;'
+            : '';
+        return '<section style="max-width:640px;margin:0 auto;padding:0 0 34px;background:' + v.paper + ';' + gridBg + 'color:' + v.ink + ';font-family:' + sans + ';font-size:15px;line-height:1.85;box-sizing:border-box;' + naturalWrap() + '">' +
+            headerHtml + '<section style="padding:0 20px;">' + bodyHtml + '</section></section>';
+    }
+
+    function coverImage(content) {
+        var first = /<img\b[^>]*?\ssrc=["']([^"']+)["']/i.exec(content || '');
+        if (!first) return '';
+        var src = first[1];
+        var known = Object.keys(designs).some(function(key) {
+            return [designs[key].campus, designs[key].music].some(function(name) { return src === '/images/mp-' + name + '.jpg'; });
+        });
+        return known ? src : '';
+    }
+
+    function header(theme, dateInfo, esc, title, publication, channel) {
+        var v = get(theme);
+        var image = channel === 'music' ? v.music : v.campus;
+        var artImg = '<img src="/images/mp-' + image + '.jpg" alt="' + (channel === 'music' ? '校园音乐刊头插画' : v.alt) + '" style="display:block;width:100%;max-width:100%;height:auto;margin:0;border-radius:11px;">';
+        var artFrame = '<section style="padding:16px 20px 0;">' +
+            '<section style="padding:5px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:14px;box-shadow:0 3px 12px rgba(60,45,38,0.05);overflow:hidden;">' +
+            artImg + '</section></section>';
+        var date = [dateInfo && dateInfo.date, dateInfo && dateInfo.week].filter(Boolean).map(esc).join(' · ');
+        var name = esc(publication || '校园墙');
+        var tag = v.tagline ? ' · ' + esc(v.tagline) : '';
+        var titleText = esc(title || '今日校园精选');
+        var isDarkPlacard = theme.id === 'blue-screening' || theme.id === 'blackboard-notes' || theme.id === 'moon-radio' || theme.id === 'library-bookmark';
+        var pill = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:' + v.soft + ';border:1px solid ' + v.border + ';color:' + v.accent + ';font-size:11px;font-weight:700;letter-spacing:0.06em;">' + name + tag + '</span>';
+        var metaLine = date ? '<p style="margin:10px 0 0;font-size:12px;line-height:1.6;color:' + v.muted + ';">' + date + '</p>' : '';
+        var titleFontSize = theme.id === 'club-noticeboard' || theme.id === 'field-notes' || theme.id === 'campus-lab' ? '23px' : '22px';
+        var h1Base = 'margin:10px 0 0;font-family:' + v.display + ';font-size:' + titleFontSize + ';line-height:1.38;font-weight:750;' + naturalWrap();
+
+        var mastheadBody = '';
+        if (isDarkPlacard) {
+            var placardBg = theme.id === 'library-bookmark' ? '#362729' : v.accent;
+            var placardTagBg = 'rgba(255,255,255,0.14)';
+            var placardTagColor = '#fff7f8';
+            var placardMeta = date ? '<p style="margin:11px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,0.16);font-size:12px;line-height:1.6;color:rgba(255,255,255,0.78);">' + date + '</p>' : '';
+            var placardAlign = theme.id === 'moon-radio' ? 'left' : 'center';
+            mastheadBody = '<section style="padding:14px 20px 6px;">' +
+                '<section style="padding:18px 18px 16px;background:' + placardBg + ';border-radius:14px;text-align:' + placardAlign + ';box-shadow:0 4px 14px rgba(40,30,45,0.08);">' +
+                '<p style="margin:0;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background:' + placardTagBg + ';color:' + placardTagColor + ';font-size:11px;font-weight:600;letter-spacing:0.08em;">' + name + tag + '</span></p>' +
+                '<h1 style="' + h1Base + 'color:#ffffff;">' + titleText + '</h1>' +
+                placardMeta +
+                '</section></section>';
+        } else if (v.layoutStyle === 'editorial' || theme.id === 'cherry-mailbox' || theme.id === 'rainy-letter' || theme.id === 'yearbook') {
+            var salutation = theme.id === 'rainy-letter' ? '亲爱的同学，展信佳' : (theme.id === 'cherry-mailbox' ? '寄给校园里的每一位同学' : '');
+            mastheadBody = '<section style="padding:14px 20px 6px;">' +
+                '<section style="padding:18px 18px 16px;background:' + v.card + ';border:1px solid ' + v.border + ';border-top:3px solid ' + v.accent + ';border-radius:14px;text-align:center;">' +
+                '<p style="margin:0;">' + pill + '</p>' +
+                (salutation ? '<p style="margin:9px 0 0;font-family:' + pen + ';font-size:14px;color:' + v.muted + ';">' + esc(salutation) + '</p>' : '') +
+                '<h1 style="' + h1Base + 'color:' + v.ink + ';">' + titleText + '</h1>' +
+                metaLine +
+                '</section></section>';
+        } else if (v.layoutStyle === 'gazette') {
+            mastheadBody = '<section style="padding:14px 20px 6px;">' +
+                '<section style="padding:16px 18px 15px;background:' + v.card + ';border:1px solid ' + v.border + ';border-left:4px solid ' + v.accent + ';border-radius:14px;">' +
+                '<p style="margin:0;">' + pill + '</p>' +
+                '<h1 style="' + h1Base + 'color:' + v.ink + ';">' + titleText + '</h1>' +
+                metaLine +
+                '</section></section>';
+        } else {
+            mastheadBody = '<section style="padding:14px 20px 6px;">' +
+                '<section style="padding:16px 18px 15px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:14px;box-shadow:0 2px 10px rgba(70,51,46,0.03);">' +
+                '<p style="margin:0;">' + pill + '</p>' +
+                '<h1 style="' + h1Base + 'color:' + v.ink + ';"><span style="border-bottom:3px solid ' + v.mark + ';padding-bottom:2px;">' + titleText + '</span></h1>' +
+                metaLine +
+                '</section></section>';
         }
-        return '<section style="' + style + '">' + body + '</section>';
+        return '<section style="margin:0;width:100%;color:' + v.ink + ';">' + artFrame + mastheadBody + '</section>';
     }
 
-    function sectionHeading(theme) {
-        var v = get(theme), l = layout(theme);
-        return '<section style="margin:30px 16px 8px;padding:12px 0;color:' + v.accent + ';font-family:' + v.font + ';font-size:18px;font-weight:700;text-align:' + v.align + ';border-bottom:2px ' + v.rule + ' ' + v.border + ';">' + l.label + '</section>';
-    }
-
-    function postOpen(theme, post, index, escapeHtml) {
-        var v = get(theme), l = layout(theme);
-        var labelStyle = 'margin:0 0 12px;font-size:12px;color:' + v.accent + ';';
-        if (theme.id === 'campus-lab') labelStyle += 'background:' + v.accent + ';color:#fff;padding:8px 12px;display:inline-block;';
-        if (theme.id === 'cream-zine') labelStyle += 'font-size:36px;font-family:' + serif + ';line-height:1;';
-        if (theme.id === 'moon-radio') labelStyle += 'border-bottom:1px dotted ' + v.border + ';padding-bottom:12px;';
-        var label = theme.id === 'cream-zine' ? String(index + 1).padStart(2, '0') : l.label + ' / ' + (index + 1);
-        return '<div style="margin:24px 16px 0;background:' + v.surface + ';' + l.card + '"><div style="' + l.inner + '">' +
-            '<p style="' + labelStyle + '">' + label + '</p>' +
-            '<h3 style="margin:0 0 18px;color:' + v.ink + ';line-height:1.6;overflow-wrap:break-word;' + l.title + '">' + escapeHtml(post.title || '无标题') + '</h3>';
-    }
-
-    function bodyStyle(theme) { return layout(theme).body; }
-
-    function moduleLayout(theme) {
-        // 天气结构、之星列数、一言结构、页脚结构；边框与正文共用。
-        var modes = {
-            'morning-edition': ['columns', 2, 'editorial', 'colophon'],
-            'club-noticeboard': ['rows', 1, 'notice', 'notice'],
-            'library-bookmark': ['rows', 1, 'margin', 'side'],
-            'field-notes': ['hero', 2, 'center', 'center'],
-            'evening-journal': ['rows', 1, 'journal', 'signed'],
-            'rainy-letter': ['rows', 1, 'letter', 'signed'],
-            'campus-lab': ['columns', 2, 'record', 'side'],
-            'yearbook': ['columns', 2, 'caption', 'center'],
-            'cherry-mailbox': ['hero', 1, 'letter', 'center'],
-            'blue-screening': ['columns', 2, 'caption', 'ticket'],
-            'cream-zine': ['hero', 2, 'editorial', 'colophon'],
-            'blackboard-notes': ['rows', 1, 'notice', 'notice'],
-            'moon-radio': ['hero', 1, 'margin', 'ticket']
+    function titleMark(v, text) {
+        var styles = {
+            strawberry: 'border-bottom:3px solid ' + v.mark + ';padding-bottom:1px;',
+            track: 'padding-left:8px;border-left:4px solid ' + v.accent + ';',
+            record: 'padding:1px 6px;border-radius:6px;background:' + v.soft + ';'
         };
-        var m = modes[theme.id] || modes['morning-edition'];
-        return { weather: m[0], columns: m[1], quote: m[2], footer: m[3] };
+        return '<span style="' + styles[v.family] + '">' + text + '</span>';
+    }
+
+    function sectionHeading(theme, title, music) {
+        var v = get(theme);
+        var tape = music ? '<img src="/images/mp-mixtape.png" alt="" width="34" style="width:34px;height:auto;vertical-align:middle;margin-right:8px;">' : '';
+        var face = 'margin:24px 0 12px;font:700 17px/1.5 ' + v.display + ';color:' + v.ink + ';';
+        if (v.layoutStyle === 'editorial') {
+            var groove = '<span aria-hidden="true" style="display:inline-block;width:10px;height:10px;margin-right:8px;border:3px solid ' + v.accent + ';border-radius:50%;vertical-align:-1px;"></span>';
+            return '<h2 style="' + face + 'padding:10px 0 6px;border-top:2px solid ' + v.border + ';border-bottom:1px solid ' + v.border + ';letter-spacing:0.06em;">' + (tape || groove) + title + '</h2>';
+        }
+        if (v.layoutStyle === 'gazette') {
+            var bar = '<span aria-hidden="true" style="display:inline-block;width:4px;height:15px;margin-right:8px;border-radius:999px;background:' + v.accent + ';vertical-align:-2px;"></span>';
+            return '<h2 style="' + face + 'padding-bottom:7px;border-bottom:1px solid ' + v.border + ';">' + (tape || bar) + title + '</h2>';
+        }
+        var dot = '<span aria-hidden="true" style="display:inline-block;padding:1px 7px;margin-right:8px;border-radius:999px;background:' + v.soft + ';border:1px solid ' + v.border + ';color:' + v.accent + ';font-size:12px;vertical-align:1px;">✿</span>';
+        return '<h2 style="' + face + '">' + (tape || dot) + '<span style="border-bottom:2px dotted ' + v.mark + ';padding-bottom:2px;">' + title + '</span></h2>';
+    }
+
+    function postOpen(theme, post, index, esc) {
+        var v = get(theme);
+        var first = index === 0;
+        var num = String(index + 1).padStart(2, '0');
+        var rank = '<span style="display:inline-block;padding:2px 8px;margin-right:8px;border-radius:999px;background:' + v.soft + ';border:1px solid ' + v.border + ';color:' + v.accent + ';font:700 11px/1.4 Georgia,serif;letter-spacing:0.05em;vertical-align:2px;">NO.' + num + '</span>';
+        var topAccent = v.layoutStyle === 'gazette'
+            ? 'border-left:3px solid ' + v.accent + ';'
+            : (first ? 'border-top:3px solid ' + v.accent + ';' : '');
+        var cardStyle = 'margin:' + (first ? '14px' : '16px') + ' 0 0;padding:18px 18px 16px;background:' + v.card + ';border:1px solid ' + v.border + ';' + topAccent + 'border-radius:14px;box-shadow:0 2px 10px rgba(60,45,38,0.035);box-sizing:border-box;';
+        var titleSize = first ? '19px' : '17px';
+        return '<div style="' + cardStyle + '"><div style="' + naturalWrap() + '"><h3 style="margin:0;color:' + v.ink + ';font:700 ' + titleSize + '/1.48 ' + v.display + ';' + naturalWrap() + '">' + rank + esc(post.title || '无标题') + '</h3>' + postByline(v, post, esc);
+    }
+
+    function postByline(v, post, esc) {
+        var date = post.created_at ? new Date(post.created_at) : null;
+        var meta = [];
+        if (date && Number.isFinite(date.getTime())) meta.push(date.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' }));
+        meta.push(String(post.likes_count || 0) + ' 赞', String(post.comment_count || 0) + ' 评论');
+        return '<p style="margin:8px 0 0;padding-bottom:10px;border-bottom:1px dashed ' + v.border + ';font:400 12px/1.7 ' + sans + ';color:' + v.muted + ';"><strong style="font-weight:650;color:' + v.ink + ';">' + esc(post.author || '匿名同学') + '</strong> · ' + meta.map(esc).join(' · ') + '</p>';
+    }
+
+    function bodyStyle(theme) {
+        var v = get(theme);
+        return 'padding:12px 0 0;color:' + v.body + ';' + naturalWrap();
+    }
+
+    function paragraphs(text, formatLine, theme) {
+        var raw = String(text || '').replace(/\r\n?/g, '\n').trim();
+        if (!raw) return '';
+        var blocks = raw.split(/\n\s*\n/);
+        if (blocks.length === 1) {
+            blocks = raw.split('\n');
+            if (blocks.length === 1 && !/https?:\/\/|www\./i.test(raw)) {
+                var sentences = raw.match(/[^。！？；!?;]+[。！？；!?;]*|[。！？；!?;]+/g) || [raw];
+                blocks = [];
+                for (var i = 0; i < sentences.length; i += 3) blocks.push(sentences.slice(i, i + 3).join(''));
+            }
+        }
+        var firstBreak = raw.indexOf('\n');
+        var firstLine = firstBreak !== -1 ? raw.slice(0, firstBreak).trim() : '';
+        var salutation = theme && firstLine.length <= 32 && /^(?:致|亲爱的|敬爱的|写给|Dear\s)/i.test(firstLine) && !/[。！？!?]/.test(firstLine);
+        var greeting = '';
+        if (salutation) {
+            blocks[0] = blocks[0].slice(firstLine.length).trim();
+            greeting = '<p style="margin:2px 0 12px;font:400 18px/1.65 ' + pen + ';letter-spacing:0.04em;color:' + get(theme).accent + ';">' + formatLine(firstLine) + '</p>';
+        }
+        return greeting + blocks.filter(function(block) { return block.trim(); }).map(function(block) {
+            var lines = block.trim().split('\n').map(function(line) { return formatLine(line); });
+            return '<p style="margin:0 0 12px;font:400 15px/1.88 ' + sans + ';letter-spacing:0.03em;">' + lines.join('<br>') + '</p>';
+        }).join('\n');
+    }
+
+    function postDetails(theme, comments, esc) {
+        var v = get(theme);
+        if (!comments.length) return '';
+        var replies = comments.map(function(comment, idx) {
+            var border = idx ? 'border-top:1px dashed ' + v.border + ';padding-top:6px;margin-top:6px;' : '';
+            return '<p style="margin:0;' + border + 'font-size:13px;line-height:1.72;color:' + v.body + ';"><strong style="font-weight:600;color:' + v.ink + ';">' + esc(comment.author || '同学') + '：</strong>' + esc(comment.content || '') + '</p>';
+        }).join('');
+        return '<section style="margin:14px 0 0;padding:11px 13px;background:' + v.soft + ';border:1px solid ' + v.border + ';border-radius:10px;"><p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;color:' + v.accent + ';">✦ 热评精选</p>' + replies + '</section>';
     }
 
     function moduleFrame(theme, title, content) {
-        var v = get(theme), l = layout(theme);
-        return '<section style="margin:22px 16px 0;background:' + v.surface + ';color:' + v.ink + ';box-sizing:border-box;overflow-wrap:break-word;' + l.card + '"><section style="' + l.inner + '">' +
-            '<h3 style="margin:0 0 16px;padding-bottom:10px;border-bottom:1px ' + v.rule + ' ' + v.border + ';font-family:' + v.font + ';font-size:16px;line-height:1.7;color:' + v.accent + ';text-align:' + v.align + ';">' + title + '</h3>' + content + '</section></section>';
+        var v = get(theme);
+        return '<section style="margin:14px 0 0;padding:14px 16px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:12px;color:' + v.ink + ';' + naturalWrap() + '"><h3 style="margin:0 0 9px;font-size:13px;line-height:1.5;font-weight:700;letter-spacing:0.05em;color:' + v.accent + ';">' + title + '</h3>' + content + '</section>';
     }
 
     function weather(theme, data, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        function day(label, item, tomorrow, large) {
-            if (!item) return '<p style="margin:12px 0;color:' + v.muted + ';font-size:12px;">明日预报暂未更新</p>';
-            var details = [item.wind ? '风向风力 ' + item.wind : '', item.humidity ? '湿度 ' + item.humidity : ''].filter(Boolean);
-            return '<section style="padding:12px 6px;text-align:' + (m.weather === 'columns' ? 'center' : v.align) + ';">' +
-                '<p style="margin:0 0 8px;font-size:12px;color:' + v.muted + ';">' + esc(label) + '</p>' +
-                '<p style="margin:0;font-size:' + (large ? '34' : '22') + 'px;line-height:1.5;font-weight:700;color:' + v.accent + ';">' + esc(item.icon || (tomorrow ? '☀️' : '🌤️')) + ' ' + esc(tomorrow ? item.tempRange || '' : item.temperature || '') + '</p>' +
-                '<p style="margin:6px 0;font-size:14px;">' + esc(item.weather || '') + '</p>' +
-                '<p style="margin:0;font-size:11px;line-height:1.8;color:' + v.muted + ';">' + details.map(esc).join('<br>') + '</p></section>';
+        var v = get(theme);
+        var week = data.tomorrow;
+        var small = 'font-size:12px;line-height:1.6;color:' + v.muted + ';';
+        function forecast(label, item, future) {
+            var width = week ? (future ? '48%' : '52%') : '100%';
+            var detail = [item.wind, item.humidity ? '湿度 ' + item.humidity : ''].filter(Boolean).map(esc).join(' · ');
+            var temperature = esc(String(future ? item.tempRange || '' : item.temperature));
+            var icon = item.icon ? '<span aria-hidden="true" style="font-size:15px;">' + esc(item.icon) + ' </span>' : '';
+            var divider = future ? 'border-left:1px dashed ' + v.border + ';padding-left:13px;' : 'padding-right:10px;';
+            return '<section style="display:inline-block;vertical-align:top;width:' + width + ';box-sizing:border-box;' + divider + naturalWrap() + '"><p style="margin:0;' + small + '">' + esc(label) + '</p><p style="margin:4px 0 2px;font:700 ' + (future ? '19px' : '26px') + '/1.25 Arial,sans-serif;color:' + v.ink + ';">' + temperature + '</p><p style="margin:0;font-size:13.5px;line-height:1.65;color:' + v.body + ';">' + icon + esc(item.weather || '') + '</p>' + (detail ? '<p style="margin:4px 0 0;' + small + '">' + detail + '</p>' : '') + '</section>';
         }
-        var today = day('今日', data, false, m.weather === 'hero');
-        var tomorrow = day(data.tomorrow && data.tomorrow.week || '明天', data.tomorrow, true, false);
-        var body;
-        if (m.weather === 'columns') {
-            body = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;"><tr><td style="width:50%;vertical-align:top;overflow-wrap:break-word;border-right:1px ' + v.rule + ' ' + v.border + ';">' + today + '</td><td style="width:50%;vertical-align:top;overflow-wrap:break-word;">' + tomorrow + '</td></tr></table>';
-        } else {
-            body = today + '<section style="border-top:1px ' + v.rule + ' ' + v.border + ';' + (m.weather === 'rows' ? 'margin-left:10px;padding-left:12px;border-left:2px solid ' + v.border + ';' : '') + '">' + tomorrow + '</section>';
-        }
-        return moduleFrame(theme, esc(data.city || '') + ' 天气预报', body);
+        var days = forecast('今日', data, false) + (week ? forecast(week.week || '明日', week, true) : '<p style="margin:8px 0 0;' + small + '">明日预报暂未更新</p>');
+        return '<section style="margin:14px 0 0;padding:14px 16px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:12px;font-family:' + sans + ';"><h3 style="margin:0 0 10px;font-size:13px;font-weight:700;color:' + v.accent + ';line-height:1.5;">气象播报' + (data.city ? '<span style="font-weight:400;color:' + v.muted + ';"> · ' + esc(data.city) + '</span>' : '') + '</h3>' + days + '</section>';
     }
 
     function quote(theme, data, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        var styles = {
-            editorial: 'font-size:23px;font-family:' + v.font + ';line-height:1.9;',
-            notice: 'padding:16px;border:1px dashed ' + v.accent + ';font-size:17px;',
-            margin: 'padding:4px 0 4px 18px;border-left:3px solid ' + v.accent + ';font-size:18px;',
-            center: 'text-align:center;font-size:21px;padding:16px 0;',
-            journal: 'padding:12px 0;border-top:1px solid ' + v.border + ';border-bottom:1px solid ' + v.border + ';font-size:17px;',
-            letter: 'font-family:' + serif + ';text-indent:2em;font-size:18px;padding:12px 0;',
-            record: 'padding:14px;background:' + v.paper + ';border:1px solid ' + v.border + ';font-size:16px;',
-            caption: 'text-align:center;font-family:' + serif + ';font-size:20px;padding:22px 4px;'
-        };
+        var v = get(theme);
         var source = data.from_who || data.from || '';
-        var text = '<blockquote style="margin:0;color:' + v.ink + ';line-height:2;overflow-wrap:break-word;' + styles[m.quote] + '">' + esc(data.text || '') + '</blockquote>';
-        var by = '<p style="margin:14px 0 0;font-size:12px;color:' + v.muted + ';text-align:' + (m.quote === 'caption' || m.quote === 'center' ? 'center' : 'right') + ';">' + (source ? '—— ' + esc(source) : '') + '</p>';
-        return moduleFrame(theme, '每日一言', text + by);
+        var credit = source ? '<p style="margin:9px 0 0;font:400 12px/1.6 ' + sans + ';letter-spacing:0.03em;color:' + v.muted + ';">—— ' + esc(source) + '</p>' : '';
+        var align = v.layoutStyle === 'editorial' ? 'center' : 'left';
+        var voice = v.layoutStyle === 'gazette' ? songti : pen;
+        return '<section style="margin:14px 0 0;padding:16px 18px;background:' + v.soft + ';border:1px solid ' + v.border + ';border-radius:12px;text-align:' + align + ';' + naturalWrap() + '"><p style="margin:0 0 6px;color:' + v.accent + ';font:700 11px/1.5 ' + sans + ';letter-spacing:0.1em;">每日一言</p><p style="margin:0;color:' + v.ink + ';font:400 19px/1.72 ' + voice + ';letter-spacing:0.03em;">' + esc(data.text || '') + '</p>' + credit + '</section>';
     }
 
     function stars(theme, entries, esc) {
-        var v = get(theme), m = moduleLayout(theme), list = Array.isArray(entries) ? entries : [];
-        var body = '';
-        function person(w, index) {
-            return '<p style="margin:0 0 6px;font-size:13px;color:' + v.accent + ';">' + String(index + 1).padStart(2, '0') + '</p><p style="margin:0;font-family:' + v.font + ';font-size:17px;font-weight:700;overflow-wrap:anywhere;word-break:break-all;">' + esc(w.nickname || w.username || '同学') + '</p><p style="margin:8px 0 0;font-size:11px;line-height:1.8;color:' + v.muted + ';">帖子 ' + esc(String(w.post_count || 0)) + ' / 评论 ' + esc(String(w.comment_count || 0)) + '</p>';
-        }
-        for (var i = 0; i < list.length; i += m.columns) {
-            if (m.columns === 1) {
-                body += '<section style="padding:16px 0 16px 14px;border-left:2px ' + v.rule + ' ' + v.accent + ';border-bottom:1px solid ' + v.border + ';margin-bottom:10px;">' + person(list[i] || {}, i) + '</section>';
-            } else {
-                body += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:12px;"><tr>';
-                for (var j = i; j < Math.min(i + m.columns, list.length); j++) {
-                    body += '<td style="width:50%;padding:14px 8px;vertical-align:top;text-align:' + v.align + ';border:1px ' + v.rule + ' ' + v.border + ';">' + person(list[j] || {}, j) + '</td>';
-                }
-                if (i + 1 === list.length) body += '<td style="width:50%;"></td>';
-                body += '</tr></table>';
-            }
-        }
-        return moduleFrame(theme, '每周之星', body || '<p style="margin:0;color:' + v.muted + ';">本周之星暂未更新</p>');
+        var v = get(theme);
+        var list = Array.isArray(entries) ? entries : [];
+        var people = list.map(function(person, index) {
+            var counts = '帖子 ' + esc(String(person.post_count || 0)) + ' · 评论 ' + esc(String(person.comment_count || 0));
+            var badge = '<span style="display:inline-block;min-width:22px;padding:1px 6px;margin-right:8px;border-radius:999px;background:' + v.soft + ';color:' + v.accent + ';font-size:11px;font-weight:700;text-align:center;">' + String(index + 1).padStart(2, '0') + '</span>';
+            return '<p style="margin:' + (index ? '8px' : '0') + ' 0 0;font-size:14.5px;line-height:1.7;">' + badge + '<strong>' + esc(person.nickname || person.username || '同学') + '</strong><span style="display:inline-block;margin-left:10px;font-size:12px;color:' + v.muted + ';">' + counts + '</span></p>';
+        }).join('');
+        return moduleFrame(theme, '每周之星', people || '<p style="margin:0;font-size:13px;color:' + v.muted + ';">本周之星暂未更新</p>');
     }
 
-    function footer(theme, dateInfo, editor, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        var qr = '<img src="https://campus.example.com/images/gzh.jpg" width="144" height="144" style="width:144px;max-width:100%;height:auto;display:block;margin:0 auto;background:#fff;padding:5px;box-sizing:border-box;" alt="校园墙二维码" loading="eager" data-wechat-qr="true">';
-        var copy = '<p style="margin:0 0 10px;font-family:' + v.font + ';font-size:21px;font-weight:700;">校园墙</p><p style="margin:0;font-size:13px;line-height:1.9;">扫码关注，分享身边的美好<br>点赞、收藏，或分享给朋友</p>';
-        var sign = '<p style="margin:18px 0 0;padding-top:12px;border-top:1px ' + v.rule + ' ' + v.border + ';font-size:12px;line-height:1.9;color:' + v.muted + ';">' + (editor ? '本期编辑：' + esc(editor) + '<br>' : '') + esc(String(dateInfo.year || '')) + ' 校园墙<br>感谢阅读 · 期待下次相见</p>';
-        var link = '<p style="margin:14px 0 0;font-size:12px;overflow-wrap:anywhere;word-break:break-all;color:' + v.accent + ';">https://campus.example.com</p>';
-        var content;
-        if (m.footer === 'side' || m.footer === 'colophon') {
-            content = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;"><tr><td style="width:43%;padding-right:12px;vertical-align:top;">' + qr + '</td><td style="vertical-align:top;">' + copy + '</td></tr></table>' + link + sign;
-        } else if (m.footer === 'signed') {
-            content = copy + '<section style="margin:22px 0;text-align:center;">' + qr + link + '</section><section style="text-align:right;">' + sign + '</section>';
-        } else if (m.footer === 'ticket') {
-            content = copy + '<section style="margin:20px 0;padding:20px 0;border-top:2px dashed ' + v.border + ';border-bottom:2px dashed ' + v.border + ';">' + qr + link + '</section>' + sign;
-        } else {
-            content = '<section style="text-align:center;">' + copy + '<section style="margin-top:22px;">' + qr + '</section>' + link + sign + '</section>';
-        }
-        return moduleFrame(theme, theme.name + ' / 本期结束', content);
+    function editorSignature(name, esc, options) {
+        options = options || {};
+        var cardName = String(name || '').trim();
+        if (!cardName) return '';
+        var stamp = options.stamp || cardName;
+        var kicker = options.kicker || '— CURATED FOR YOU —';
+        var desk = options.desk || 'from the desk of';
+        var subtitle = options.subtitle || '';
+        var nameFont = options.nameFont || 'Italianno,Brush Script MT,Snell Roundhand,Segoe Script,cursive';
+        var nameSize = options.nameSize || '64px';
+        var nameColor = options.nameColor || '#5C4A2E';
+        var stampColor = options.stampColor || '#C44569';
+        var d = new Date();
+        var volNum = Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000);
+        var sigBody = ''
+          + '<div style="font-family:Georgia,serif;text-align:center;color:' + nameColor + ';width:100%;box-sizing:border-box;padding:4px 0;">'
+          +   '<div style="font-family:' + nameFont + ';font-size:' + nameSize + ';line-height:1.2;font-weight:400;letter-spacing:2px;margin:6px 0 ' + (subtitle ? '4px' : '14px') + ';">' + esc(cardName) + '</div>'
+          +   (subtitle ? '<div style="font-family:Songti SC,SimSun,serif;font-size:13px;font-weight:700;letter-spacing:3px;color:' + nameColor + ';margin:0 0 12px;">' + esc(subtitle) + '</div>' : '')
+          +   '<div style="font-family:Georgia,serif;font-style:italic;font-size:10px;color:#A89070;letter-spacing:2.5px;margin-top:6px;">' + esc(desk) + '</div>'
+          +   '<div style="height:1px;background:repeating-linear-gradient(90deg,#D4C49A 0 4px,transparent 4px 8px);margin:8px 30px 0;"></div>'
+          +   '<div style="font-family:Georgia,serif;font-size:9px;color:#C4B488;letter-spacing:2.5px;margin-top:6px;">VOL. ' + d.getFullYear() + ' · NO. ' + volNum + '</div>'
+          + '</div>';
+        return ''
+          + '<div style="margin:16px auto 0;max-width:360px;padding:14px 18px 12px;background:#FFFEFA;border:1px solid #E8DCC4;border-radius:12px;text-align:center;box-shadow:0 2px 8px rgba(120,90,40,0.06);position:relative;overflow:hidden;">'
+          +   '<div style="font-size:9px;color:#B8A878;letter-spacing:6px;text-transform:uppercase;margin-bottom:6px;font-family:Georgia,serif;">' + esc(kicker) + '</div>'
+          +   sigBody
+          +   '<div style="position:absolute;left:14px;bottom:10px;width:30px;height:30px;border:1.5px solid ' + stampColor + ';border-radius:4px;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);opacity:0.75;">'
+          +     '<span style="font-family:Georgia,serif;font-size:9px;color:' + stampColor + ';font-weight:700;letter-spacing:0.5px;">' + esc(stamp) + '</span>'
+          +   '</div>'
+          + '</div>';
     }
 
-    function factList(theme, items, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        function value(item) {
-            return '<strong style="display:block;font-family:' + v.font + ';font-size:' + (m.weather === 'hero' ? '28' : '21') + 'px;line-height:1.6;color:' + v.accent + ';overflow-wrap:anywhere;">' + esc(String(item[1])) + '</strong><span style="font-size:12px;color:' + v.muted + ';">' + esc(item[0]) + '</span>';
-        }
-        if (m.weather === 'rows') {
-            return items.map(function(item) {
-                return '<section style="padding:10px 0 10px 14px;border-left:2px ' + v.rule + ' ' + v.accent + ';border-bottom:1px solid ' + v.border + ';margin-bottom:8px;">' + value(item) + '</section>';
-            }).join('');
-        }
-        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;"><tr>' + items.map(function(item) {
-            return '<td style="width:' + (100 / items.length) + '%;padding:10px 4px;vertical-align:top;text-align:' + v.align + ';border-bottom:2px ' + v.rule + ' ' + v.border + ';">' + value(item) + '</td>';
-        }).join('') + '</tr></table>';
+    function footer(theme, dateInfo, editor, esc, participationText) {
+        var v = get(theme);
+        var qr = '<img src="/images/gzh.jpg?v=2026092802" width="96" height="96" style="display:block;width:96px;max-width:100%;height:auto;border-radius:8px;" alt="校园墙二维码" data-wechat-qr="true">';
+        var copy = '<p style="margin:0;font:700 16px/1.5 ' + v.font + ';color:' + v.ink + ';">校园墙</p><p style="margin:4px 0 0;font-size:13px;line-height:1.65;">长按识别二维码 · 关注校园墙</p>';
+        var participation = participationText ? '<p style="margin:6px 0 0;font-size:12px;line-height:1.65;color:' + v.accent + ';">' + esc(participationText) + '</p>' : '';
+        var imprint = '<p style="margin:6px 0 0;font-size:11px;line-height:1.5;color:' + v.muted + ';">' + (dateInfo && dateInfo.year ? esc(String(dateInfo.year)) + ' · ' : '') + 'campus.example.com</p>';
+        return '<section style="margin:26px 0 0;padding:16px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:14px;color:' + v.muted + ';"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;"><tr><td width="96" style="width:96px;vertical-align:middle;">' + qr + '</td><td style="vertical-align:middle;padding-left:14px;' + naturalWrap() + '">' + copy + participation + imprint + '</td></tr></table></section>' + editorSignature(editor, esc);
     }
 
     function readingStats(theme, minutes, posts, esc) {
-        return '<!-- mp-text-stats-start -->' + moduleFrame(theme, '阅读统计', factList(theme, [['全文字数', '__MP_VISIBLE_TEXT_COUNT__'], ['阅读分钟', minutes], ['精选帖子', posts]], esc)) + '<!-- mp-text-stats-end -->';
+        var v = get(theme);
+        var count = posts ? ' · 精选 ' + esc(String(posts)) + ' 篇' : '';
+        return '<!-- mp-text-stats-start --><p style="margin:8px 0 0;text-align:center;color:' + v.muted + ';font-size:12px;line-height:1.6;">约 ' + esc(String(minutes)) + ' 分钟 · __MP_VISIBLE_TEXT_COUNT__ 字' + count + '</p><!-- mp-text-stats-end -->';
     }
 
     function campusStats(theme, total, esc) {
-        return moduleFrame(theme, '今日校园', factList(theme, [['篇新帖子', total]], esc));
+        var v = get(theme);
+        return '<p style="margin:0 0 10px;padding:8px 12px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:10px;font-size:13px;line-height:1.6;color:' + v.muted + ';">今日校园共更新 <strong style="font-size:15px;color:' + v.accent + ';">' + esc(String(total)) + '</strong> 篇帖子</p>';
     }
 
     function categories(theme, entries, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        var names = { daily: '日常', confession: '表白', help: '求助', secondhand: '二手', club: '社团', other: '其他' };
-        var body = entries.map(function(entry) {
-            var name = names[entry.category] || entry.category || '其他';
-            var text = '<span style="font-family:' + v.font + ';font-size:15px;">' + esc(String(name)) + '</span><strong style="margin-left:12px;font-size:16px;color:' + v.accent + ';">' + esc(String(entry.cnt == null ? 0 : entry.cnt)) + '</strong>';
-            var style = m.weather === 'rows'
-                ? 'display:block;padding:12px 0;border-bottom:1px ' + v.rule + ' ' + v.border + ';'
-                : 'display:inline-block;vertical-align:top;margin:0 8px 10px 0;padding:9px 12px;border:1px ' + v.rule + ' ' + v.border + ';background:' + v.paper + ';';
-            return '<section style="' + style + 'overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;">' + text + '</section>';
+        var v = get(theme), names = { daily: '日常', confession: '表白', help: '求助', secondhand: '二手', club: '社团', other: '其他' };
+        var items = entries.map(function(entry) {
+            return '<span style="display:inline-block;max-width:100%;margin:0 8px 6px 0;padding:4px 10px;background:' + v.soft + ';border:1px solid ' + v.border + ';border-radius:999px;font-size:13px;line-height:1.5;">' + esc(names[entry.category] || entry.category || '其他') + ' <strong style="color:' + v.accent + ';">' + esc(String(entry.cnt == null ? 0 : entry.cnt)) + '</strong></span>';
         }).join('');
-        return moduleFrame(theme, '热门分类', body);
+        return moduleFrame(theme, '热门分类', items);
     }
 
     function history(theme, data, esc) {
-        var v = get(theme), m = moduleLayout(theme);
-        var parts = String(data.title || '').split(' ');
-        var date = parts.length > 1 ? parts[0] : '';
-        var event = parts.length > 1 ? parts.slice(1).join(' ') : data.title;
-        var dateHtml = '<p style="margin:0 0 12px;font-family:' + v.font + ';font-size:' + (m.weather === 'hero' ? '28' : '16') + 'px;color:' + v.accent + ';">' + esc(date) + '</p>';
-        var text = '<p style="margin:0;font-size:15px;line-height:2;overflow-wrap:break-word;">' + esc(event || '') + '</p>';
-        var style = m.weather === 'rows' ? 'border-left:2px ' + v.rule + ' ' + v.accent + ';padding-left:16px;' : 'text-align:' + v.align + ';padding:12px 0;border-top:1px ' + v.rule + ' ' + v.border + ';';
-        return moduleFrame(theme, '历史上的今天', '<section style="' + style + '">' + dateHtml + text + '</section>');
+        var v = get(theme), parts = String(data.title || '').split(' '), date = parts.length > 1 ? parts.shift() : '';
+        var stamp = date ? '<span style="display:inline-block;padding:1px 7px;margin-right:8px;border-radius:999px;background:' + v.soft + ';color:' + v.accent + ';font-size:11px;font-weight:600;">' + esc(date) + '</span>' : '';
+        return moduleFrame(theme, '历史上的今天', '<p style="margin:0;color:' + v.body + ';font-size:14.5px;line-height:1.8;">' + stamp + esc(parts.join(' ')) + '</p>');
     }
 
-    function countdown(theme, days, percent, esc) {
+    function countdown(theme, dataOrDays, percent, esc) {
         var v = get(theme);
-        var body = factList(theme, [['距离高考 / 天', days], ['备考进度', percent + '%']], esc);
-        body += '<section style="height:4px;margin-top:18px;background:' + v.border + ';"><section style="height:4px;width:' + Math.max(0, Math.min(100, Number(percent) || 0)) + '%;background:' + v.accent + ';"></section></section><p style="margin:10px 0 0;font-size:12px;text-align:' + v.align + ';color:' + v.muted + ';">继续加油</p>';
-        return moduleFrame(theme, '高考倒计时', body);
+        var exam = typeof dataOrDays === 'object' ? dataOrDays : { label: '高考', days: dataOrDays };
+        if (typeof percent === 'function') esc = percent;
+        var date = exam.dateLabel ? '<span style="display:block;font-size:12px;line-height:1.55;color:' + v.muted + ';">' + esc(exam.dateLabel) + (exam.expected ? '（预计）' : '') + '</span>' : '';
+        var label = '<span style="display:inline-block;width:59%;vertical-align:middle;box-sizing:border-box;padding-right:8px;"><strong style="font-size:14px;font-weight:650;color:' + v.ink + ';">' + esc(exam.label) + '倒计时</strong>' + date + '</span>';
+        var number = '<span style="display:inline-block;width:41%;text-align:right;vertical-align:middle;color:' + v.accent + ';"><strong style="font:750 24px/1.2 Arial,sans-serif;">' + esc(String(exam.days)) + '</strong> <span style="font-size:13px;">天</span></span>';
+        return '<section style="margin:14px 0 0;padding:12px 15px;background:' + v.soft + ';border:1px solid ' + v.border + ';border-radius:12px;line-height:1.6;' + naturalWrap() + '">' + label + number + '</section>';
     }
 
-    function songPalette(theme) {
+    function campusNotes(theme, data, esc) {
+        var notes = '';
+        if (data.weather && data.weather.temperature != null && data.weather.temperature !== '') notes += weather(theme, data.weather, esc);
+        if (data.examCountdown) notes += countdown(theme, data.examCountdown, esc);
+        if (data.categories && data.categories.length) notes += categories(theme, data.categories, esc);
+        if (data.weeklyStar && data.weeklyStar.length) notes += stars(theme, data.weeklyStar, esc);
+        if (data.todayHistory && data.todayHistory.title) notes += history(theme, data.todayHistory, esc);
+        if (data.hitokoto && data.hitokoto.text) notes += quote(theme, data.hitokoto, esc);
+        if (!notes) return '';
         var v = get(theme);
-        return { accent: v.accent, bg: v.paper, light: v.border, border: v.border, text: v.ink };
+        var issue = data.dateInfo || {};
+        var day = issue.day ? '<span style="display:inline-block;margin-right:12px;vertical-align:middle;padding:4px 10px;border-radius:10px;background:' + v.soft + ';border:1px solid ' + v.border + ';font:italic 700 28px/1.1 Georgia,serif;color:' + v.accent + ';">' + esc(String(issue.day).padStart(2, '0')) + '</span>' : '';
+        var when = [issue.month ? esc(String(issue.month)) + ' 月' : '', esc(issue.week || '')].filter(Boolean).join(' · ');
+        var calendar = when ? '<span style="display:block;font:400 12px/1.55 ' + sans + ';color:' + v.muted + ';">' + when + '</span>' : '';
+        var title = '<span style="display:inline-block;vertical-align:middle;">' + calendar + '<span style="display:block;font:700 19px/1.35 ' + v.display + ';">课间手记</span></span>';
+        return '<section style="margin:28px 0 0;"><h2 style="margin:0;padding:12px 0 10px;border-top:2px solid ' + v.border + ';border-bottom:1px solid ' + v.border + ';color:' + v.ink + ';">' + day + title + '</h2>' + notes + '</section>';
     }
 
-    function songList(theme, songs, weekly, esc) {
-        var v = get(theme), l = layout(theme), m = moduleLayout(theme);
+    function songPalette(theme) { var v = get(theme); return { accent: v.accent, bg: v.paper, light: v.border, border: v.border, text: v.ink }; }
+
+    var songTemplateKeys = ['magazine', 'quote', 'letter', 'vinyl', 'player', 'postcard', 'cinema', 'record'];
+    var songTemplateOverrides = ['split', 'minimal', 'timeline', 'sticky'];
+
+    function recipientName(value) {
+        return String(value || '').trim().replace(/^(?:(?:送给|写给|寄给)[：:\s]*|致[：:\s]+)/, '');
+    }
+
+    function songTemplateKey(song, periodKey) {
+        if (song && (songTemplateKeys.indexOf(song._tpl) !== -1 || songTemplateOverrides.indexOf(song._tpl) !== -1)) return song._tpl;
+        if (!periodKey) return 'magazine';
+        var offset = 0;
+        for (var i = 0; i < periodKey.length; i++) offset = (offset * 31 + periodKey.charCodeAt(i)) % songTemplateKeys.length;
+        return songTemplateKeys[offset];
+    }
+
+    function dailySongTitle(theme, song, index, key, esc) {
+        var v = get(theme), info = song.song_info || {}, title = esc(song.song_name || '未命名歌曲');
+        var num = String(index + 1).padStart(2, '0');
+        var artist = song.artist && song.artist !== '-' ? esc(String(song.artist)) : '';
+        var details = [info.album, info.year, info.duration].filter(function(value) { return value && value !== '-'; }).map(function(value) { return esc(String(value)); }).join(' · ');
+        var cue = '<span style="display:inline-block;padding:2px 9px;border-radius:999px;background:' + v.soft + ';border:1px solid ' + v.border + ';color:' + v.accent + ';font:700 11px/1.4 Georgia,serif;letter-spacing:0.08em;">TRACK ' + num + '</span>';
+        var artistLine = artist ? '<p style="margin:6px 0 0;font:600 14px/1.6 ' + v.font + ';color:' + v.secondary + ';">' + artist + '</p>' : '';
+        var detailLine = details ? '<p style="margin:3px 0 0;font:400 12px/1.65 ' + v.font + ';color:' + v.muted + ';">' + details + '</p>' : '';
+
+        if (key === 'player') {
+            var playerBar = '<p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.08em;color:' + v.accent + ';">● NOW PLAYING · ' + num + '</p>';
+            var progress = '<section style="margin:12px 0 2px;"><section style="height:4px;border-radius:999px;background:' + v.soft + ';overflow:hidden;"><section style="width:42%;height:4px;border-radius:999px;background:' + v.accent + ';"></section></section><p style="margin:5px 0 0;font-size:11px;color:' + v.muted + ';">01:18　·　校园广播推荐曲目</p></section>';
+            return '<section style="padding-bottom:10px;border-bottom:1px dashed ' + v.border + ';' + naturalWrap() + '">' +
+                playerBar + '<h3 style="margin:0;font:700 21px/1.4 ' + v.display + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3>' +
+                artistLine + detailLine + progress + '</section>';
+        }
+        if (key === 'vinyl') {
+            var disc = '<span style="display:inline-block;width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:' + v.ink + ';border:6px solid ' + v.border + ';box-sizing:border-box;padding-top:12px;"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + v.accent + ';border:2px solid ' + v.paper + ';"></span></span>';
+            return '<section style="padding-bottom:12px;text-align:center;border-bottom:1px solid ' + v.border + ';' + naturalWrap() + '">' +
+                '<p style="margin:0;">' + disc + '</p>' +
+                '<p style="margin:0 0 6px;">' + cue + '</p>' +
+                '<h3 style="margin:0;font:700 22px/1.4 ' + songti + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3>' +
+                artistLine + detailLine + '</section>';
+        }
+        if (key === 'postcard') {
+            var stamp = '<span style="display:inline-block;padding:3px 9px;border:1.5px dashed ' + v.accent + ';border-radius:6px;font:700 11px/1.4 Georgia,serif;color:' + v.accent + ';letter-spacing:0.08em;">POST · ' + num + '</span>';
+            return '<section style="padding-bottom:10px;border-bottom:1.5px dashed ' + v.border + ';' + naturalWrap() + '">' +
+                '<p style="margin:0 0 8px;text-align:right;">' + stamp + '</p>' +
+                '<h3 style="margin:0;font:700 22px/1.4 ' + pen + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3>' +
+                artistLine + detailLine + '</section>';
+        }
+        if (key === 'cinema') {
+            return '<section style="padding:10px 0 12px;text-align:center;border-top:3px double ' + v.accent + ';border-bottom:1px solid ' + v.border + ';' + naturalWrap() + '">' +
+                '<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.14em;color:' + v.accent + ';">SCREENING · ' + num + '</p>' +
+                '<h3 style="margin:0;font:700 23px/1.38 ' + songti + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3>' +
+                artistLine + detailLine + '</section>';
+        }
+        if (key === 'record') {
+            return '<section style="padding-bottom:10px;border-bottom:1px solid ' + v.border + ';' + naturalWrap() + '">' +
+                '<p style="margin:0 0 7px;"><span style="display:inline-block;padding:2px 9px;border-radius:6px;background:' + v.accent + ';color:#ffffff;font:700 11px/1.4 Georgia,serif;letter-spacing:0.08em;">STAFF PICK · ' + num + '</span></p>' +
+                '<h3 style="margin:0;font:700 22px/1.4 ' + songti + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3>' +
+                artistLine + detailLine + '</section>';
+        }
+        if (key === 'split') {
+            return '<section style="padding-bottom:10px;border-bottom:1px solid ' + v.border + ';' + naturalWrap() + '">' +
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;"><tr>' +
+                '<td style="width:34%;vertical-align:top;padding-right:10px;border-right:1px solid ' + v.border + ';">' + cue + artistLine + detailLine + '</td>' +
+                '<td style="padding-left:12px;vertical-align:top;"><h3 style="margin:0;font:700 21px/1.38 ' + v.display + ';color:' + v.ink + ';' + naturalWrap() + '">' + title + '</h3></td>' +
+                '</tr></table></section>';
+        }
+
+        var treatments = {
+            magazine: [23, 'border-bottom:2px solid ' + v.accent + ';', v.display],
+            quote: [21, 'text-align:center;border-bottom:1px solid ' + v.border + ';', songti],
+            letter: [22, 'border-bottom:1px dashed ' + v.border + ';', pen],
+            minimal: [20, 'border-bottom:1px solid ' + v.border + ';', v.display],
+            timeline: [21, 'padding-left:12px;border-left:3px solid ' + v.accent + ';', v.display],
+            sticky: [21, 'border-bottom:1px dashed ' + v.border + ';', v.display]
+        };
+        var treatment = treatments[key] || treatments.magazine;
+        var heading = '<h3 style="margin:0;font:700 ' + treatment[0] + 'px/1.38 ' + (treatment[2] || v.display) + ';color:' + v.ink + ';' + naturalWrap() + '">' + (key === 'sticky' ? titleMark(v, title) : title) + '</h3>';
+        return '<section style="padding-bottom:10px;' + treatment[1] + naturalWrap() + '">' + '<p style="margin:0 0 7px;">' + cue + '</p>' + heading + artistLine + detailLine + '</section>';
+    }
+
+    function dailySongStory(theme, song, index, key, esc, formatText) {
+        var v = get(theme), recipient = recipientName(song.to_whom), message = String(song.message || '').trim();
+        var intro = song.intro ? '<section style="margin:14px 0 0;font-family:' + v.font + ';color:' + v.body + ';' + naturalWrap() + '">' + formatText(song.intro) + '</section>' : '';
+        var lyricStyle = 'margin:14px 0 0;padding:11px 14px;background:' + v.soft + ';border-left:3px solid ' + v.accent + ';border-radius:0 10px 10px 0;font-family:' + (key === 'letter' || key === 'postcard' ? pen : songti) + ';color:' + v.ink + ';font-size:15.5px;line-height:1.9;' + naturalWrap();
+        var lyrics = song.lyrics ? '<section style="' + lyricStyle + '">' + esc(song.lyrics).replace(/\r?\n/g, '<br>') + '</section>' : '';
+        var sender = '<p style="margin:14px 0 0;padding-top:10px;border-top:1px dashed ' + v.border + ';font-family:' + v.font + ';font-size:12px;line-height:1.65;color:' + v.muted + ';' + naturalWrap() + '">推荐人：' + esc(song.submitter || '匿名同学') + '</p>';
+        var recipientLine = recipient ? '<p style="margin:12px 0 0;display:inline-block;padding:3px 10px;border-radius:999px;background:' + v.soft + ';color:' + v.accent + ';font-family:' + v.font + ';font-size:13px;font-weight:600;line-height:1.6;' + naturalWrap() + '">送给 ' + esc(recipient) + '</p>' : '';
+        var note = message ? '<p style="margin:10px 0 0;font-family:' + v.font + ';font-size:15px;line-height:1.9;color:' + v.ink + ';' + naturalWrap() + '">' + esc(message).replace(/\r?\n/g, '<br>') + '</p>' : '';
+        if (key === 'letter') return '<section style="margin-top:14px;font-family:' + v.font + ';' + naturalWrap() + '">' + (recipient ? '<p style="margin:0 0 8px;color:' + v.accent + ';font-family:' + pen + ';font-size:17px;line-height:1.7;">To ' + esc(recipient) + '：</p>' : '') + note + intro + lyrics + sender + '</section>';
+        if (key === 'postcard') return '<section style="margin-top:14px;text-align:left;' + naturalWrap() + '">' + intro + lyrics + note + (recipient ? '<p style="margin:14px 0 0;text-align:right;color:' + v.accent + ';font-family:' + pen + ';font-size:16px;line-height:1.7;">寄往 ' + esc(recipient) + '</p>' : '') + sender + '</section>';
+        if (key === 'quote') return '<section style="margin-top:14px;' + naturalWrap() + '">' + lyrics + intro + note + recipientLine + sender + '</section>';
+        if (key === 'cinema') return '<section style="margin-top:14px;text-align:center;' + naturalWrap() + '">' + intro + lyrics + note + recipientLine + sender + '</section>';
+        if (key === 'timeline') return '<section style="margin-top:14px;padding-left:13px;border-left:2px solid ' + v.border + ';' + naturalWrap() + '">' + intro + lyrics + note + recipientLine + sender + '</section>';
+        return '<section style="margin-top:14px;' + naturalWrap() + '">' + intro + lyrics + note + recipientLine + sender + '</section>';
+    }
+
+    function songList(theme, songs, weekly, esc, compact) {
+        var v = get(theme);
         return songs.map(function(song, index) {
-            var requester = weekly
-                ? (song.is_anonymous ? '匿名同学' : song.requester_name || '一位同学')
-                : (song.is_anonymous ? '匿名用户' : song.nickname || song.username || '同学');
-            var heading = '<p style="margin:0 0 4px;font-family:' + v.font + ';font-size:18px;font-weight:700;line-height:1.7;">' + esc(song.song_name || (weekly ? '未命名歌曲' : '')) + '</p>';
-            var artist = song.artist || (weekly ? '未知歌手' : '');
-            if (artist) heading += '<p style="margin:0 0 10px;font-size:12px;color:' + v.muted + ';">' + esc(artist) + '</p>';
-            var detail = '<p style="margin:0;font-size:12px;line-height:1.9;color:' + v.muted + ';">' + (weekly ? '点歌：' : '审核通过 / ') + esc(requester) + '</p>';
-            if (!weekly && song.to_whom) detail += '<p style="margin:8px 0 0;font-size:13px;">送给 ' + esc(song.to_whom) + '</p>';
-            if (!weekly && song.message) detail += '<p style="margin:8px 0 0;font-size:13px;line-height:1.9;">' + esc(song.message.length > 30 ? song.message.substring(0, 30) + '...' : song.message) + '</p>';
-            var number = '<span style="font-family:' + v.font + ';font-size:22px;color:' + v.accent + ';">' + String(index + 1).padStart(2, '0') + '</span>';
-            if (m.weather === 'rows') {
-                return '<section style="margin:16px 0;padding:12px 0 12px 14px;border-left:2px ' + v.rule + ' ' + v.accent + ';overflow-wrap:anywhere;">' + number + heading + detail + '</section>';
-            }
-            if (m.weather === 'hero') {
-                return '<section style="margin-top:18px;padding:18px 0;text-align:' + v.align + ';border-top:2px ' + v.rule + ' ' + v.border + ';overflow-wrap:anywhere;">' + number + heading + detail + '</section>';
-            }
-            return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:16px;"><tr><td style="width:38px;vertical-align:top;border-top:1px solid ' + v.border + ';padding-top:12px;">' + number + '</td><td style="vertical-align:top;padding:12px 0;border-top:1px solid ' + v.border + ';overflow-wrap:anywhere;">' + heading + detail + '</td></tr></table>';
+            var requester = weekly ? (song.is_anonymous ? '匿名同学' : song.requester_name || '一位同学') : (song.is_anonymous ? '匿名用户' : song.nickname || song.username || '同学');
+            var recipient = recipientName(song.to_whom);
+            var details = '';
+            if (recipient) details += '<p style="margin:10px 0 0;color:' + v.accent + ';font-size:14px;font-weight:600;line-height:1.7;' + naturalWrap() + '">送给 ' + esc(recipient) + '</p>';
+            if (song.message) details += '<p style="margin:7px 0 0;padding:8px 11px;background:' + v.soft + ';border-radius:8px;font-size:14.5px;line-height:1.85;color:' + v.body + ';' + naturalWrap() + '">' + esc(song.message).replace(/\r?\n/g, '<br>') + '</p>';
+            var number = '<span style="display:inline-block;padding:1px 7px;margin-right:8px;vertical-align:2px;border-radius:999px;background:' + v.soft + ';border:1px solid ' + v.border + ';color:' + v.accent + ';font:700 11px/1.4 Georgia,serif;">' + String(index + 1).padStart(2, '0') + '</span>';
+            var title = '<p style="margin:0;color:' + v.ink + ';font:700 ' + (compact ? '17px' : '19px') + '/1.45 ' + v.display + ';' + naturalWrap() + '">' + number + '<span>' + esc(song.song_name || (weekly ? '未命名歌曲' : '')) + '</span></p>';
+            var credit = [song.artist, requester + ' 点歌'].filter(Boolean).map(esc).join(' · ');
+            var byline = '<p style="margin:5px 0 0;color:' + v.muted + ';font-size:12px;line-height:1.7;' + naturalWrap() + '">' + credit + '</p>';
+            return '<section style="margin:' + (index ? (compact ? '10px' : '12px') : '0') + ' 0 0;padding:' + (compact ? '12px 14px' : '14px 16px') + ';background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:12px;' + naturalWrap() + '">' + title + byline + details + '</section>';
         }).join('');
     }
 
-    function recentSongs(theme, songs, esc) {
-        return moduleFrame(theme, '最近点歌', songList(theme, songs, false, esc));
+    function recentSongs(theme, songs, esc, secondary) {
+        var list = songList(theme, songs, false, esc, true);
+        return secondary ? moduleFrame(theme, '最近点歌', list) : sectionHeading(theme, '最近点歌', true) + list;
     }
 
-    function weeklySongs(theme, data, esc) {
+    function weeklySongs(theme, data, esc, standalone) {
         var songs = data && Array.isArray(data.songs) ? data.songs : [];
         if (!songs.length) return '';
         var v = get(theme);
-        var caption = '<p style="margin:0;font-size:12px;line-height:1.8;color:' + v.muted + ';">' + esc(data.week_label || '') + ' / 审核通过 ' + songs.length + ' 首</p>';
-        var note = '<p style="margin:16px 0 0;font-size:11px;line-height:1.8;color:' + v.muted + ';">具体播放日期和时段不另行通知，请留意校园广播。</p>';
-        return moduleFrame(theme, esc(data.period_label || '本周') + '审核通过歌单', caption + songList(theme, songs, true, esc) + note);
+        var title = esc(data.period_label || '本周') + '审核通过歌单';
+        var heading = standalone ? '' : sectionHeading(theme, title);
+        var dates = !standalone && data.week_label ? esc(data.week_label) + ' · ' : '';
+        var caption = '<p style="margin:4px 0 12px;font-size:12px;line-height:1.75;color:' + v.muted + ';">' + dates + '审核通过 ' + songs.length + ' 首</p>';
+        var note = '<p style="margin:14px 0 0;font-size:12px;line-height:1.7;color:' + v.muted + ';">具体播放日期和时段不另行通知，请留意校园广播。</p>';
+        return '<section style="margin:' + (standalone ? '15px' : '0') + ' 0 0;' + naturalWrap() + '">' + heading + caption + songList(theme, songs, true, esc) + note + '</section>';
     }
 
     function dailyHeading(theme, count) {
-        return moduleFrame(theme, '每日推歌', '<p style="margin:0;font-size:13px;">本期共 ' + count + ' 首</p>');
+        var v = get(theme);
+        return sectionHeading(theme, '每日推歌', true) + '<p style="margin:0;font-size:12px;line-height:1.6;color:' + v.muted + ';">本期推荐 ' + count + ' 首</p>';
     }
 
     function dailySong(theme, html, index) {
-        var v = get(theme), l = layout(theme);
-        // 保留所选歌曲卡的结构、内容及音乐占位；外层沿用整篇刊物版式。
-        return '<section style="margin:24px 16px 0;background:' + v.surface + ';color:' + v.ink + ';' + l.card + '"><section style="' + l.inner + '"><p style="margin:0 0 14px;padding-bottom:10px;border-bottom:1px ' + v.rule + ' ' + v.border + ';font-family:' + v.font + ';font-size:13px;text-align:' + v.align + ';color:' + v.accent + ';">第 ' + (index + 1) + ' 首</p>' + html + '</section></section>';
+        var v = get(theme);
+        return '<section style="margin:' + (index ? '16px' : '14px') + ' 0 0;padding:18px;background:' + v.card + ';border:1px solid ' + v.border + ';border-radius:14px;box-shadow:0 2px 10px rgba(60,45,38,0.035);color:' + v.ink + ';box-sizing:border-box;' + naturalWrap() + '">' + html + '</section>';
     }
 
     function sample(theme) {
-        var v = get(theme), l = layout(theme);
-        // 与正文复用边框结构，缩略图只压缩尺寸，不使用另一个随机色块。
-        return '<span class="preview-edition-sample" aria-hidden="true" style="background:' + v.paper + ';' + l.card + ';padding:7px 4px;--edition-accent:' + v.accent + ';--edition-border:' + v.border + ';"><span></span><i></i><i></i></span>';
+        var v = get(theme);
+        var isDark = theme.id === 'blue-screening' || theme.id === 'blackboard-notes' || theme.id === 'moon-radio' || theme.id === 'library-bookmark';
+        var bg = isDark ? v.accent : v.paper;
+        var style = 'background:' + bg + ';border-top-color:' + v.accent + ';--edition-accent:' + v.accent + ';--edition-border:' + v.border + ';';
+        style += 'background-image:url(/images/mp-' + v.campus + '.jpg);background-position:center top;background-size:100% auto;background-repeat:no-repeat;padding-top:20px;';
+        return '<span class="preview-edition-sample" aria-hidden="true" style="' + style + '"><span></span><i></i><i></i></span>';
     }
 
     function swatch(theme) {
@@ -336,5 +535,5 @@ window.MpDraftThemeVisuals = (function() {
         return 'background:' + v.paper + ';--edition-accent:' + v.accent + ';--edition-border:' + v.border + ';';
     }
 
-    return { get: get, header: header, swatch: swatch, layout: layout, sectionHeading: sectionHeading, postOpen: postOpen, bodyStyle: bodyStyle, sample: sample, weather: weather, quote: quote, stars: stars, footer: footer, readingStats: readingStats, campusStats: campusStats, categories: categories, history: history, countdown: countdown, songPalette: songPalette, recentSongs: recentSongs, weeklySongs: weeklySongs, dailyHeading: dailyHeading, dailySong: dailySong };
-})();
+    return { get: get, dailySongTitle: dailySongTitle, dailySongStory: dailySongStory, recipientName: recipientName, songTemplateKey: songTemplateKey, coverImage: coverImage, article: article, header: header, swatch: swatch, layout: layout, sectionHeading: sectionHeading, postOpen: postOpen, postDetails: postDetails, bodyStyle: bodyStyle, paragraphs: paragraphs, sample: sample, weather: weather, quote: quote, stars: stars, footer: footer, editorSignature: editorSignature, readingStats: readingStats, campusStats: campusStats, campusNotes: campusNotes, categories: categories, history: history, countdown: countdown, songPalette: songPalette, recentSongs: recentSongs, weeklySongs: weeklySongs, dailyHeading: dailyHeading, dailySong: dailySong };
+}));

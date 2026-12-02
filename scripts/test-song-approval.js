@@ -43,11 +43,12 @@ async function main() {
     router: { get: (_url, _auth, fn) => { handler = fn; } }, superAdminOnly: () => {},
     pool: { execute: async (sql, params) => { weeklyQuery = { sql, params }; return [[{ song_name: '听见夏天' }]]; } },
     getChinaDate, getChinaDayOfWeek,
+    previewThemes: require('../frontend/admin/js/mp-draft-preview-themes'),
     mpDraftService: { generateArticleTitle: () => ({ title: '本周审核通过歌单', digest: '本周审核通过的歌曲' }) },
     console
   };
   vm.createContext(context);
-  vm.runInContext(['addBusinessDays', 'formatMonthDay', 'getWeeklySongScheduleRange'].map(name => functionSource(routeSource, name)).join('\n'), context);
+  vm.runInContext(['addBusinessDays', 'formatMonthDay', 'getWeeklySongScheduleRange', 'isValidEditionPeriodKey', 'resolveEditionSelectionForRequest'].map(name => functionSource(routeSource, name)).join('\n'), context);
   const start = routeSource.indexOf("router.get('/weekly-song-schedule'");
   vm.runInContext(getRouteSource(routeSource, 'get', '/weekly-song-schedule'), context);
   let result;
@@ -62,7 +63,9 @@ async function main() {
   const client = read('frontend/admin/js/mp-draft.js');
   const builderContext = vm.createContext({
     escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-    currentAdminUser: null, renderSignatureCard: () => ''
+    currentAdminUser: null, renderSignatureCard: () => '',
+    edition: require('../frontend/admin/js/mp-draft-theme-visuals'),
+    getActivePreviewTheme: () => require('../frontend/admin/js/mp-draft-preview-themes')[0]
   });
   for (const name of ['buildNextWeekRadioSectionHtml', 'buildWeeklySongScheduleHtml']) {
     const from = client.indexOf('        function ' + name + '(');

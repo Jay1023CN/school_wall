@@ -266,8 +266,8 @@ var agreements = {
       showToast('两次输入的密码不一致', 'error');
       return;
     }
-    if (password.length < 6) {
-      showToast('密码至少需要6个字符', 'error');
+    if ([...password].length < 15) {
+      showToast('密码至少需要15个字符', 'error');
       return;
     }
 

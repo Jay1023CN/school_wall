@@ -2,7 +2,7 @@
 const { parseBoundedPositiveInt } = require('./number-utils');
 const { getChinaDate, getChinaJsDayOfWeek, getChinaDayRange } = require('./date');
 
-function createSongMaintenance({ repository, notifySongPlayed, now = () => new Date(), logger = console }) {
+function createSongMaintenance({ repository, now = () => new Date(), logger = console }) {
   let stop = null;
   async function markDueApprovedSongsAsPlayed() { return 0; }
 
@@ -15,43 +15,34 @@ function createSongMaintenance({ repository, notifySongPlayed, now = () => new D
 
   async function populateFutureDates() {
     try {
-      const { slots, hasSlotCapacity } = await repository.findActiveSlots();
-      if (slots.length === 0) return true;
       const todayNow = now();
       const { today, rangeEnd } = getChinaDayRange(todayNow);
+      const [slots, dates] = await Promise.all([
+        repository.findActiveSlots(today), repository.findFutureDates(today)
+      ]);
+      if (!slots.length) return true;
 
-      const capacityRows = await repository.findFutureCapacities(today);
+      const existing = new Set();
       const slotCapacityById = new Map();
-      for (const slot of slots) {
-        const configuredCapacity = hasSlotCapacity && Number(slot.max_songs) > 0
-          ? parseBoundedPositiveInt(slot.max_songs, 10, 100)
-          : null;
-        if (configuredCapacity) slotCapacityById.set(slot.id, configuredCapacity);
-      }
-      for (const row of capacityRows) {
-        if (slotCapacityById.has(row.slot_id) || Number(row.manual_override) === 1) continue;
-        const capacity = parseBoundedPositiveInt(row.max_songs, 10, 100);
-        slotCapacityById.set(row.slot_id, capacity);
+      for (const date of dates) {
+        existing.add(date.slot_id + '/' + date.play_date);
+        if (!slotCapacityById.has(date.slot_id) && Number(date.manual_override) !== 1) {
+          slotCapacityById.set(date.slot_id, parseBoundedPositiveInt(date.max_songs, 10, 100));
+        }
       }
 
       const dateRows = [];
       for (let i = 0; i < 14; i++) {
         const dateStr = getChinaDate(i, todayNow);
-        const dayOfWeek = getChinaJsDayOfWeek(dateStr);
+        const weekday = getChinaJsDayOfWeek(dateStr);
         for (const slot of slots) {
-          const effectiveStartDate = slot.effective_start_date
-            ? String(slot.effective_start_date).split('T')[0]
-            : '';
-          if (effectiveStartDate && dateStr < effectiveStartDate) {
-            continue;
-          }
-          if (slot.weekdays && slot.weekdays !== '') {
-            const allowedDays = slot.weekdays.split(',').map(w => parseInt(w));
-            if (!allowedDays.includes(dayOfWeek)) {
-              continue;
-            }
-          }
-          dateRows.push([slot.id, dateStr, slotCapacityById.get(slot.id) || 10]);
+          if (existing.has(slot.id + '/' + dateStr)) continue;
+          const effectiveStartDate = slot.effective_start_date;
+          if (effectiveStartDate && dateStr < effectiveStartDate) continue;
+          if (slot.weekdays && !slot.weekdays.split(',').some(day => parseInt(day) === weekday)) continue;
+          const capacity = Number(slot.max_songs) > 0
+            ? parseBoundedPositiveInt(slot.max_songs, 10, 100) : slotCapacityById.get(slot.id) || 10;
+          dateRows.push([slot.id, dateStr, capacity]);
         }
       }
 
@@ -59,7 +50,8 @@ function createSongMaintenance({ repository, notifySongPlayed, now = () => new D
         const batch = dateRows.slice(start, start + 200);
         await repository.insertDates(batch);
       }
-      await repository.pruneDates(today, rangeEnd);
+      if (Number(slots[0].has_expired_dates)) await repository.deleteExpiredDates(today);
+      if (dates.length && dates[0].play_date >= rangeEnd) await repository.deleteUnusedDatesAfter(rangeEnd);
       return true;
     } catch (e) {
       logger.error('[时段] 自动补充日期失败:', e.message);

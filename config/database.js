@@ -725,6 +725,7 @@ async function initDB() {
     }
     const postIndexes = [
       ['idx_posts_feed', '(`is_deleted`, `status`, `created_at`)'],
+      ['idx_posts_feed_pinned', '(`is_deleted`, `status`, `is_pinned`, `created_at`)'],
       ['idx_posts_author_status', '(`user_id`, `is_deleted`, `status`, `created_at`)']
     ];
     for (const [indexName, indexDefinition] of postIndexes) {

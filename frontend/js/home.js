@@ -391,17 +391,34 @@ function renderPostCard(post) {
   var titleHtml = post.title ? '<div class="post-title">' + escapeHtml(post.title) + '</div>' : '';
   var authorCardClass = !post.is_anonymous && post.author_id ? ' user-card-trigger' : '';
   var authorCardAttr = !post.is_anonymous && post.author_id ? ' data-user-id="' + post.author_id + '" style="cursor:pointer;"' : '';
+  var catMap = {
+    daily: '日常', confession: '表白', help: '求助', secondhand: '二手',
+    lost_found: '失物招领', poll: '投票', club: '社团', other: '其他'
+  };
+  var catKey = post.category && catMap[post.category] ? post.category : (post.category ? 'other' : '');
+  var catLabel = post.category ? (catMap[post.category] || post.category) : '';
+  var categoryChipHtml = catLabel
+    ? '<span class="post-category-chip post-cat-' + escapeHtml(catKey) + '">' + escapeHtml(catLabel) + '</span>'
+    : '';
+  var rawTextLen = String(post.content || '').length;
+  var lineBreaks = (String(post.content || '').match(/\n/g) || []).length;
+  var isLongPost = rawTextLen > 140 || lineBreaks >= 4;
+  var expandBtnHtml = isLongPost
+    ? '<button type="button" class="post-expand-btn" onclick="event.stopPropagation();togglePostExpand(this)">展开全文</button>'
+    : '';
 
   return '<article class="post-card" data-id="' + safePostId + '" onclick="openPostDetail(' + safePostId + ')">' +
     '<div class="post-user">' +
       '<img class="user-avatar' + authorCardClass + '" src="' + escapeHtml(authorAvatar) + '" loading="lazy" decoding="async"' + authorCardAttr + '>' +
       '<div class="user-info">' +
         '<div class="user-name' + authorCardClass + '"' + authorCardAttr + '>' + escapeHtml(authorName) + roleBadge + titleBadges + '</div>' +
-        '<div class="post-time">' + (post.time_ago || '') + (post.ip_region ? ' · 📍' + escapeHtml(post.ip_region) : '') + '</div>' +
+        '<div class="post-time">' + (post.time_ago || '') + (post.ip_region ? ' · ' + escapeHtml(post.ip_region) : '') + '</div>' +
       '</div>' +
+      categoryChipHtml +
     '</div>' +
     titleHtml +
-    '<div class="post-content">' + (post.is_pinned ? '<span style="margin-right:4px;">📌</span>' : '') + convertContentWithLinks(post.content) + '</div>' +
+    '<div class="post-content' + (isLongPost ? ' is-clamped' : '') + '">' + (post.is_pinned ? '<span style="margin-right:4px;">📌</span>' : '') + convertContentWithLinks(post.content) + '</div>' +
+    expandBtnHtml +
     imageHtml +
     videoHtml +
     window.PostResolution.badge(post) + pollPreviewHtml +
@@ -424,6 +441,19 @@ function renderPostCard(post) {
       '</button>' +
     '</div>' +
   '</article>';
+}
+
+function togglePostExpand(btn) {
+  var content = btn && btn.previousElementSibling;
+  if (!content || !content.classList.contains('post-content')) return;
+  var expanded = content.classList.toggle('is-expanded');
+  if (expanded) {
+    content.classList.remove('is-clamped');
+    btn.textContent = '收起';
+  } else {
+    content.classList.add('is-clamped');
+    btn.textContent = '展开全文';
+  }
 }
 
 function openPostDetail(postId) {
@@ -545,7 +575,7 @@ async function loadHomePlaylist() {
     container.innerHTML = '<div class="playlist-empty-inline">' +
       '<div class="empty-inline-left">' +
         '<span class="empty-inline-icon">' + renderHomeIcon('music') + '</span>' +
-        '<span class="empty-inline-text">今日歌单 · 暂无播放曲目，去点一首吧~</span>' +
+        '<span class="empty-inline-text">今日歌单 · 暂无曲目</span>' +
       '</div>' +
       '<a href="/radio" class="empty-inline-action">去点歌 ›</a>' +
     '</div>';
@@ -652,15 +682,8 @@ window.showUserProfileModal = async function(userId) {
       var user = data.data;
       var content = document.getElementById('user-profile-content');
       
-      var roleText = '';
-      if (user.role === 'super_admin') roleText = '👑 超级管理员';
-      else if (user.role === 'admin') roleText = '🛡️ 管理员';
-      else if (user.role === 'reviewer') roleText = '✅ 审核员';
-      else if (user.role === 'radio_admin') roleText = '📻 广播管理员';
-      
       content.innerHTML = '<img src="' + escapeHtml(user.avatar || '/uploads/avatars/default.png') + '" style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin-bottom:16px;border:3px solid var(--primary);">' +
-        '<h3 style="margin:0 0 8px 0;font-size:1.5rem;color:var(--text-primary);">' + escapeHtml(user.nickname || user.username || '同学') + '</h3>' +
-        (roleText ? '<div style="margin-bottom:16px;"><span class="role-badge role-' + user.role + '">' + roleText + '</span></div>' : '') +
+        '<h3 style="margin:0 0 8px 0;font-size:1.5rem;color:var(--text-primary);">' + escapeHtml(user.nickname || '同学') + '</h3>' +
         '<div style="display:flex;justify-content:center;gap:24px;margin-bottom:20px;">' +
           '<div style="text-align:center;">' +
             '<div style="font-size:1.25rem;font-weight:700;color:var(--text-primary);">' + (user.post_count || 0) + '</div>' +
@@ -670,8 +693,7 @@ window.showUserProfileModal = async function(userId) {
             '<div style="font-size:1.25rem;font-weight:700;color:var(--text-primary);">' + (user.comment_count || 0) + '</div>' +
             '<div style="font-size:0.85rem;color:var(--text-secondary);">评论</div>' +
           '</div>' +
-        '</div>' +
-        '<div style="font-size:0.85rem;color:var(--text-secondary);">注册时间：' + new Date(user.created_at).toLocaleDateString('zh-CN') + '</div>';
+        '</div>';
     } else {
       showToast('用户不存在', 'error');
       modal.remove();
@@ -729,11 +751,22 @@ window.addEventListener('pageshow', function(event) {
   }
 });
 
-document.addEventListener('DOMContentLoaded', function() {
+function initializeHome() {
   emptyStateEl = document.getElementById('emptyState');
 
   updateNavbar();
   initHomeWheelScroll();
+
+  document.querySelectorAll('.quick-cards .quick-card').forEach(function(card) {
+    card.addEventListener('pointerdown', function(event) {
+      if (event.pointerType === 'touch' && event.isPrimary) card.setAttribute('data-pressed', '');
+    });
+    ['pointerup', 'pointercancel'].forEach(function(type) {
+      card.addEventListener(type, function(event) {
+        if (event.pointerType === 'touch' && event.isPrimary) card.removeAttribute('data-pressed');
+      });
+    });
+  });
 
   var savedState = getSavedHomeState();
   var shouldRestoreScroll = false;
@@ -963,7 +996,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-});
+}
+
+if (!document.readyState || document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeHome);
+} else {
+  initializeHome();
+}
 
 function initPullToRefresh() {
   if (window.__pullToRefreshInitialized) return;
@@ -1067,30 +1106,44 @@ function initPullToRefresh() {
 }
 
 (function() {
-  if (!isLoggedIn()) return;
+  var desktopSideGroup = document.querySelector('.side-cards-left');
+  var desktopSlot = document.getElementById('desktopCheckinSlot');
+  var mobileSlot = document.getElementById('mobileCheckinSlot');
+
+  if (!isLoggedIn()) {
+    function renderGuestCheckin(target) {
+      if (!target) return;
+      var card = document.createElement('section');
+      card.id = 'sideCheckin';
+      card.className = 'checkin-guest-card';
+      card.setAttribute('aria-labelledby', 'checkinHeading');
+      card.innerHTML =
+        '<div class="checkin-header"><h2 class="checkin-heading" id="checkinHeading">每日签到</h2><span class="checkin-date">领积分</span></div>' +
+        '<div class="checkin-body"><div class="checkin-summary"><p class="checkin-streak-text">记录校园每一天</p><p class="checkin-goal">登录后即可每日签到累计连签</p></div>' +
+        '<a class="checkin-action checkin-submit" href="/login"><span>立即签到</span></a></div>';
+      target.appendChild(card);
+    }
+    function syncGuestCheckin() {
+      var existing = document.getElementById('sideCheckin');
+      var isMobile = window.matchMedia('(max-width: 768px)').matches;
+      var target = isMobile ? mobileSlot : desktopSlot;
+      if (!target) { if (existing) existing.remove(); return; }
+      if (!existing) renderGuestCheckin(target);
+      else if (existing.parentElement !== target) target.appendChild(existing);
+    }
+    syncGuestCheckin();
+    window.addEventListener('resize', syncGuestCheckin, { passive: true });
+    return;
+  }
 
   function renderCheckinCard(target) {
-    var checkinCard = document.createElement('div');
-    checkinCard.className = 'side-card glass-effect' + (window.innerWidth <= 768 ? ' mobile-checkin-card' : '');
+    var checkinCard = document.createElement('section');
     checkinCard.id = 'sideCheckin';
+    checkinCard.setAttribute('aria-labelledby', 'checkinHeading');
     checkinCard.setAttribute('aria-busy', 'true');
-    checkinCard.innerHTML = '<div class="checkin-card-heading">' +
-      '<div class="side-card-icon" aria-hidden="true">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-          '<path d="M8 2v4M16 2v4"></path>' +
-          '<rect x="3" y="4" width="18" height="18" rx="4"></rect>' +
-          '<path d="M3 10h18"></path>' +
-          '<path d="m9 16 2 2 4-4"></path>' +
-        '</svg>' +
-      '</div>' +
-      '<div class="checkin-card-copy">' +
-        '<div class="side-card-title">每日签到</div>' +
-        '<div class="checkin-card-subtitle">打卡领积分</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="side-card-body" id="checkinBody">' +
-      '<div class="checkin-loading" role="status">正在读取签到状态…</div>' +
-    '</div>';
+    checkinCard.innerHTML = '<header class="checkin-header"><h2 class="checkin-heading" id="checkinHeading">每日签到</h2>' +
+      '<time class="checkin-date" hidden></time></header>' +
+      '<div class="checkin-body" id="checkinBody"><p class="checkin-loading" role="status">正在读取签到状态…</p></div>';
     if (target === desktopSideGroup) {
       target.insertBefore(checkinCard, target.firstElementChild);
     } else {
@@ -1101,12 +1154,13 @@ function initPullToRefresh() {
   function renderCheckinError(message) {
     var body = document.getElementById('checkinBody');
     if (!body) return;
-    var card = document.getElementById('sideCheckin');
-    if (card) card.setAttribute('aria-busy', 'false');
+    var card = body.parentElement;
+    card.setAttribute('aria-busy', 'false');
+    card.querySelector('time').hidden = true;
     body.innerHTML = '<div class="checkin-error" role="status"><span>' + escapeHtml(message || '签到状态暂时不可用') + '</span><button type="button" class="checkin-retry" onclick="window.retryCheckinStatus()">重试</button></div>';
   }
 
-  function loadCheckinStatus() {
+  function loadCheckinStatus(focusAction, animateSuccess) {
     authFetch('/api/checkin/status').then(function(d) {
       if (d.code !== 200) {
         renderCheckinError(d.message);
@@ -1115,32 +1169,33 @@ function initPullToRefresh() {
       var data = d.data;
       var body = document.getElementById('checkinBody');
       if (!body) return;
-      var card = document.getElementById('sideCheckin');
-      if (card) card.setAttribute('aria-busy', 'false');
+      var card = body.parentElement;
+      card.setAttribute('aria-busy', 'false');
+      var date = card.querySelector('time');
+      date.dateTime = data.date;
+      date.textContent = data.date.slice(5).replace('-', '.');
+      date.hidden = false;
+
+      var checkmark = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg>';
+      var arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4"/></svg>';
+      var action = data.checked_in
+        ? '<span class="checkin-action checkin-done" tabindex="-1"' + (animateSuccess ? ' data-arriving' : '') + '><span>已签到</span>' + checkmark + '</span>'
+        : '<button type="button" class="checkin-action checkin-submit" onclick="doCheckin(event)"><span>签到</span>' + arrow + '</button>';
 
       var streakCount = Math.max(0, Number(data.streak) || 0);
-      var streakHtml = data.checked_in
-        ? '<div class="checkin-status-row"><div class="checkin-streak"><span class="checkin-flame">🔥</span>连续 <strong>' + streakCount + '</strong> 天</div><span class="checkin-done"><svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>已签到</span></div>'
-        : '<div class="checkin-action-row"><div class="checkin-streak"><span class="checkin-flame">🔥</span>连续 <strong>' + streakCount + '</strong> 天</div><button type="button" class="btn-checkin" onclick="doCheckin()"><svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13" aria-hidden="true"><path d="M10 2a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H3a1 1 0 110-2h6V3a1 1 0 011-1z"/></svg>签到</button></div>';
-
       var targetDays = data.streak_goal && Number(data.streak_goal.target_days);
-      var progressHtml = '';
-      if (targetDays > 0) {
-        var pct = Math.min(100, Math.max(0, Math.round((streakCount / targetDays) * 100)));
-        progressHtml = '<div class="checkin-progress-wrap">' +
-          '<div class="checkin-progress-track"><div class="checkin-progress-bar" style="width:' + pct + '%;"></div></div>' +
-          '<div class="checkin-progress-meta"><span>目标 ' + targetDays + ' 天</span><span>' + streakCount + '/' + targetDays + '</span></div>' +
-        '</div>';
-      }
-
-      var goalHtml = '';
-      if (data.streak_goal && data.streak_goal.days_remaining > 0) {
-        goalHtml = '<div class="checkin-goal-pill" title="' + escapeHtml(data.streak_goal.message) + '"><span class="checkin-pill-icon">🎯</span><span class="checkin-pill-text"><span class="checkin-short-text">还差 ' + data.streak_goal.days_remaining + ' 天达成</span><span class="checkin-full-text">再签 ' + data.streak_goal.days_remaining + ' 天达成目标</span></span></div>';
+      var goal = '';
+      if (targetDays > streakCount) {
+        goal = '再签 ' + (targetDays - streakCount) + ' 天满 ' + targetDays + ' 天';
       } else if (data.next_checkin_title && data.next_checkin_title.days_remaining > 0) {
-        goalHtml = '<div class="checkin-goal-pill checkin-title-pill" title="' + escapeHtml(data.next_checkin_title.message) + '"><span class="checkin-pill-icon">' + escapeHtml(data.next_checkin_title.icon || '🎖️') + '</span><span class="checkin-pill-text"><span class="checkin-short-text">解锁「' + escapeHtml(data.next_checkin_title.title_name) + '」</span><span class="checkin-full-text">' + data.next_checkin_title.days_remaining + ' 天解锁「' + escapeHtml(data.next_checkin_title.title_name) + '」</span></span></div>';
+        goal = '再签 ' + escapeHtml(data.next_checkin_title.days_remaining) +
+          ' 天解锁「' + escapeHtml(data.next_checkin_title.title_name) + '」';
       }
 
-      body.innerHTML = streakHtml + '<div class="checkin-goals">' + progressHtml + goalHtml + '</div>';
+      body.innerHTML = '<div class="checkin-summary"><p class="checkin-streak-text">连签 ' + streakCount + ' 天</p>' +
+        (goal ? '<p class="checkin-goal">' + goal + '</p>' : '') + '</div>' + action;
+      if (focusAction === true) body.querySelector('.checkin-action').focus({ preventScroll: true });
+
     }).catch(function() {
       renderCheckinError('网络不稳定，请稍后重试');
     });
@@ -1153,9 +1208,7 @@ function initPullToRefresh() {
   var mobileSlot = document.getElementById('mobileCheckinSlot');
 
   function getDesktopCheckinTarget() {
-    return window.matchMedia('(min-width: 1600px)').matches && desktopSideGroup
-      ? desktopSideGroup
-      : desktopSlot;
+    return desktopSlot || desktopSideGroup;
   }
 
   function placeCheckinCard(target, card, isMobile) {
@@ -1178,29 +1231,39 @@ function initPullToRefresh() {
 
     if (!card) {
       renderCheckinCard(target);
-      card = document.getElementById('sideCheckin');
     } else {
       placeCheckinCard(target, card, isMobile);
     }
-
-    if (card) card.classList.toggle('mobile-checkin-card', isMobile);
   }
 
   syncCheckinPlacement();
   window.addEventListener('resize', syncCheckinPlacement, { passive: true });
 
   loadCheckinStatus();
-  window.doCheckin = function() {
-    var btn = document.querySelector('.btn-checkin');
-    if (btn) { btn.disabled = true; btn.textContent = '签到中...'; }
+  window.doCheckin = function(event) {
+    var animateSuccess = Boolean(event && event.detail > 0);
+    var btn = document.querySelector('#sideCheckin .checkin-submit');
+    var focusAction = document.activeElement === btn;
+    var label = btn && btn.querySelector('span');
+    if (btn) {
+      btn.disabled = true;
+      label.textContent = '签到中…';
+    }
+    function reportCheckinFailure(message) {
+      showToast(message, 'error');
+      if (btn) {
+        btn.disabled = false;
+        label.textContent = '签到';
+        if (focusAction) btn.focus({ preventScroll: true });
+      }
+    }
     authFetch('/api/checkin', { method: 'POST' }).then(function(d) {
       if (d.code === 200) {
         showToast('签到成功 +' + d.data.points_earned + '分' + (d.data.bonus > 0 ? ' (连续加成+' + d.data.bonus + ')' : ''));
-        loadCheckinStatus();
+        loadCheckinStatus(focusAction, animateSuccess);
       } else {
-        showToast(d.message || '签到失败', 'error');
-        if (btn) { btn.disabled = false; btn.textContent = '签到'; }
+        reportCheckinFailure(d.message || '签到失败');
       }
-    }).catch(function() { showToast('网络错误', 'error'); if (btn) { btn.disabled = false; btn.textContent = '签到'; } });
+    }).catch(function() { reportCheckinFailure('网络错误'); });
   };
 })();

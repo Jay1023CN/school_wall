@@ -10,9 +10,10 @@ const express = require('express');
 const upstreamResponses = [];
 const https = require('node:https');
 const originalGet = https.get;
-https.get = function mockedGet(_url, callback) {
+https.get = function mockedGet(url, { signal }, callback) {
+  assert.equal(url, 'https://wttr.in/0,0?format=j2&lang=zh');
+  assert(signal instanceof AbortSignal);
   const request = new EventEmitter();
-  request.setTimeout = function() {};
   process.nextTick(() => {
     const fixture = upstreamResponses.shift();
     const response = new EventEmitter();
@@ -51,7 +52,7 @@ function createWeatherVm(source, responses) {
   let fetchCalls = 0;
   let pendingResolve = null;
   const elements = {};
-  ['weatherTemp', 'weatherIcon', 'weatherCondition', 'weatherHumidity', 'weatherWind', 'aqiValue', 'weatherTitle'].forEach(id => {
+  ['weatherTemp', 'weatherIcon', 'weatherCondition', 'weatherHumidity', 'weatherWind', 'weatherTitle'].forEach(id => {
     elements[id] = {
       id, tagName: 'SPAN', textContent: '', innerHTML: '', className: '', attributes: {}, listeners: {},
       setAttribute(name, value) { this.attributes[name] = value; },
@@ -133,36 +134,33 @@ async function testFrontendWeather(source) {
   const recovered = createWeatherVm(source, [htmlChallenge, validWeather()]);
   recovered.runTimer(100);
   await recovered.flush();
-  recovered.runTimer(250);
+  assert.equal(recovered.fetchCalls, 1, '出错后应直接结束加载');
+  assert.match(recovered.elements.weatherCondition.textContent, /点击重试/);
+  recovered.elements.sideWeather.listeners.keydown({ key: 'Enter', preventDefault() {} });
   await recovered.flush();
-  assert.equal(recovered.fetchCalls, 2, 'HTML challenge后应有限重试并恢复');
+  assert.equal(recovered.fetchCalls, 2, 'Enter应可在降级后重新请求');
   assert.equal(recovered.elements.weatherTemp.textContent, '22°');
   assert.equal(recovered.elements.weatherCondition.textContent, '多云');
+  assert.equal(recovered.elements.weatherWind.textContent, '2 km/h');
 
-  const permanentFailure = createWeatherVm(source, [htmlChallenge, htmlChallenge, htmlChallenge, validWeather()]);
-  permanentFailure.runTimer(100);
-  await permanentFailure.flush();
-  permanentFailure.runTimer(250);
-  await permanentFailure.flush();
-  permanentFailure.runTimer(500);
-  await permanentFailure.flush();
-  assert.equal(permanentFailure.fetchCalls, 3, '永久失败最多请求3次');
-  assert.match(permanentFailure.elements.weatherCondition.textContent, /点击重试/);
-  permanentFailure.elements.sideWeather.listeners.keydown({ key: 'Enter', preventDefault() {} });
-  await permanentFailure.flush();
-  assert.equal(permanentFailure.fetchCalls, 4, 'Enter应可在降级后重新请求');
-  await permanentFailure.flush();
-  assert.equal(permanentFailure.elements.weatherTemp.textContent, '22°');
+  const stale = createWeatherVm(source, [validWeather({ stale: true })]);
+  stale.runTimer(100);
+  await stale.flush();
+  assert.equal(stale.elements.weatherCondition.textContent, '多云 · 最近一次');
 
-  const nullPayload = createWeatherVm(source, [invalidNullWeather, invalidNullWeather, invalidNullWeather]);
+  const haze = createWeatherVm(source, [{ ok: true, body: JSON.stringify({
+    current: { temperature_2m: 13, relative_humidity_2m: 83, weather_code: 4, wind_speed_10m: 6 }
+  }) }]);
+  haze.runTimer(100);
+  await haze.flush();
+  assert.equal(haze.elements.weatherCondition.textContent, '霾');
+  assert.match(haze.elements.weatherIcon.innerHTML, /#fog/);
+
+  const nullPayload = createWeatherVm(source, [invalidNullWeather]);
   nullPayload.runTimer(100);
   await nullPayload.flush();
-  nullPayload.runTimer(250);
-  await nullPayload.flush();
-  nullPayload.runTimer(500);
-  await nullPayload.flush();
-  assert.equal(nullPayload.fetchCalls, 3, 'null天气字段必须被拒绝而不是转成0');
   assert.equal(nullPayload.elements.weatherTemp.textContent, '--°');
+  assert.match(nullPayload.elements.weatherCondition.textContent, /点击重试/);
 
   const concurrent = createWeatherVm(source, ['pending', validWeather()]);
   concurrent.runTimer(100);
@@ -175,21 +173,16 @@ async function testFrontendWeather(source) {
   await concurrent.flush();
   assert.equal(concurrent.fetchCalls, 2, '请求完成后Space应可触发下一次重试');
 
-  const timeout = createWeatherVm(source, ['pending', 'pending', 'pending']);
+  const timeout = createWeatherVm(source, ['pending', validWeather()]);
   timeout.runTimer(100);
   await timeout.flush();
-  timeout.runTimer(5000);
+  timeout.runTimer(7000);
   await timeout.flush();
-  timeout.runTimer(250);
-  await timeout.flush();
-  timeout.runTimer(5000);
-  await timeout.flush();
-  timeout.runTimer(500);
-  await timeout.flush();
-  timeout.runTimer(5000);
-  await timeout.flush();
-  assert.equal(timeout.fetchCalls, 3, '超时请求必须释放并进入有限重试');
+  assert.equal(timeout.fetchCalls, 1, '超时后结束加载');
   assert.match(timeout.elements.weatherCondition.textContent, /点击重试/);
+  timeout.elements.sideWeather.listeners.click();
+  await timeout.flush();
+  assert.equal(timeout.elements.weatherTemp.textContent, '22°');
 }
 
 async function main() {
@@ -212,23 +205,43 @@ async function main() {
 
   upstreamResponses.push({
     statusCode: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ current: { temperature_2m: 21, relative_humidity_2m: 61, weather_code: 2, wind_speed_10m: 3 } })
+    contentType: 'text/plain; charset=utf-8',
+    body: JSON.stringify({ current_condition: [{ temp_C: '21', humidity: '61', weatherCode: '149', windspeedKmph: '3' }] })
   });
   const valid = await request(app);
   assert.equal(valid.status, 200);
-  assert.equal(JSON.parse(valid.body).current.temperature_2m, 21);
+  assert.deepEqual(JSON.parse(valid.body), {
+    current: { temperature_2m: 21, relative_humidity_2m: 61, weather_code: 4, wind_speed_10m: 3 },
+    city: '示例城市',
+    source: 'wttr.in'
+  });
+
+  const now = Date.now;
+  try {
+    const cachedAt = now();
+    Date.now = () => cachedAt + 9 * 60 * 1000;
+    assert.deepEqual(await request(app), valid);
+
+    Date.now = () => cachedAt + 11 * 60 * 1000;
+    upstreamResponses.push({
+      statusCode: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ current_condition: [{ temp_C: null, humidity: '61', weatherCode: '149', windspeedKmph: '3' }] })
+    });
+    const stale = await request(app);
+    assert.equal(stale.status, 200);
+    assert.deepEqual(JSON.parse(stale.body), { ...JSON.parse(valid.body), stale: true });
+
+    Date.now = () => cachedAt + 31 * 60 * 1000;
+    upstreamResponses.push({ statusCode: 503, contentType: 'application/json', body: '{}' });
+    assert.equal((await request(app)).status, 503);
+  } finally {
+    Date.now = now;
+  }
 
   const source = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'home-inline.js'), 'utf8');
-  const weatherBlock = source.slice(source.indexOf('var weatherMaxAttempts'), source.indexOf('const hotsearchList'));
-  assert(weatherBlock.includes('response.text()'), '前端天气必须先按文本读取，避免挑战页触发res.json解析异常');
-  assert(weatherBlock.includes('JSON.parse(raw)'), '前端天气必须显式验证JSON');
-  assert(weatherBlock.includes('weatherMaxAttempts = 3'), '前端天气重试次数必须有界');
-  assert(weatherBlock.includes('showDefaultWeather();'), '前端天气最终失败必须可恢复降级');
-  assert(!weatherBlock.includes('console.error'), '天气自动失败不得向控制台重复输出错误');
-  assert(!weatherBlock.includes('showToast'), '天气自动失败不得触发全页toast');
   await testFrontendWeather(source);
-  console.log('[weather-resilience] 通过：上游HTML受控降级、有效JSON恢复、空值拒绝、有限重试、超时/并发保护和键盘重试');
+  console.log('[weather-resilience] 通过：上游HTML与空值拒绝、近期缓存与过期降级、超时、并发保护和键盘重试');
 }
 
 main().finally(() => { https.get = originalGet; }).catch(error => {

@@ -38,7 +38,13 @@ function registerStaticPages(app, { staticRoot = path.resolve(__dirname, '..', '
   }
 
   Object.keys(pageAliases).forEach((route) => {
-    app.get(route, (req, res) => sendHtmlPage(res, pageAliases[route]));
+    app.get(route, (req, res) => {
+      if (route === '/profile' && req.query.feedback === '1') {
+        setHtmlRevalidationHeaders(res);
+        return res.redirect('/feedback#myFeedback');
+      }
+      return sendHtmlPage(res, pageAliases[route]);
+    });
   });
   app.get('/sitemap.xml', createSitemapHandler(searchPool, siteUrl));
   app.get('/post/:id', async (req, res) => {

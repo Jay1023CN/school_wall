@@ -30,7 +30,7 @@ function makeExecutor(options) {
   const calls = [];
   const state = {
     applied: [...((options && options.applied) || [])],
-    schema: (options && options.schema) || {},
+    schema: (options && options.schema) || { feedbacks: { engine: 'InnoDB', columns: [], indexes: [] } },
     failAt: options && options.failAt
   };
   return {
@@ -56,6 +56,9 @@ function makeExecutor(options) {
       }
       if (/^\s*INSERT INTO schema_migrations/i.test(sql)) {
         state.applied.push(Number(params[0]));
+      }
+      if (/ALTER TABLE feedbacks ADD COLUMN contribution_title/.test(sql)) {
+        state.schema.feedbacks.columns.push({ Field: 'contribution_title', Type: 'varchar(80)' });
       }
       if (/SHOW COLUMNS FROM/i.test(sql)) {
         const table = tableName(sql, 'SHOW COLUMNS FROM');
@@ -90,6 +93,7 @@ async function testVersionedRunner() {
   assert(ddl.includes('fk_slot_reservations_user') && ddl.includes('fk_slot_reservations_slot'), '预约表缺少用户/时段外键');
   assert(ddl.includes('CREATE TABLE IF NOT EXISTS api_write_requests'), '缺少写请求迁移');
   assert(ddl.includes('CREATE TABLE IF NOT EXISTS post_resolutions'), '缺少帖子处理结果迁移');
+  assert(ddl.includes('ALTER TABLE feedbacks ADD COLUMN contribution_title VARCHAR(80) NULL'), '旧反馈必须以未公开状态迁移');
   assert(ddl.includes("outcome ENUM('found', 'returned', 'solved')") && ddl.includes('fk_post_resolutions_post'), '结果表必须限定状态并关联原帖');
   assert(ddl.includes('scope VARCHAR(80)') && ddl.includes('request_key VARCHAR(128) CHARACTER SET ascii'), '写请求表字段不完整');
   assert(ddl.includes('payload_hash CHAR(64) CHARACTER SET ascii') && ddl.includes('response_body JSON'), '写请求表响应字段不完整');

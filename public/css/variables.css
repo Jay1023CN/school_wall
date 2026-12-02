@@ -47,9 +47,9 @@
   --space-2xl: 28px;
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.68;
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+  --font-sans: var(--wall-latin), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --font-rounded: 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont,
+  --font-rounded: var(--wall-latin), 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont,
     'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', sans-serif;
 }
 [data-theme="dark"] {

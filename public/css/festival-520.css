@@ -402,13 +402,6 @@ body.mode-festival-520 .mention-dropdown {
   box-shadow: 0 4px 20px rgba(255, 122, 154, 0.12);
 }
 
-body.mode-festival-520 .toast {
-  background: linear-gradient(135deg, #FF7A9A 0%, #FFB3C6 100%);
-  border-radius: 18px;
-  font-size: 13px;
-  box-shadow: 0 5px 20px rgba(255, 122, 154, 0.35);
-}
-
 body.mode-festival-520 .modal-content {
   background: linear-gradient(145deg, #FFFFFF 0%, #FFF5F8 100%);
   border: 1px solid rgba(255, 122, 154, 0.1);

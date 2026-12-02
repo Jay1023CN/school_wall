@@ -35,8 +35,8 @@ body.radio-page:not([class*="mode-"]) .radio-card-header {
   margin-bottom: 8px;
 }
 body.radio-page:not([class*="mode-"]) .radio-intro {
-  margin: 0 0 22px;
-  color: var(--ui-muted);
+  margin: 0 0 22px !important;
+  color: var(--ui-muted) !important;
   font-size: 14px;
   line-height: 1.8;
 }
@@ -92,11 +92,16 @@ body.radio-page:not([class*="mode-"]) .slot-card-item {
   box-shadow: none !important;
   color: var(--ui-ink) !important;
   text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+body.radio-page:not([class*="mode-"]) .slot-card-item:hover {
+  border-color: var(--ui-accent) !important;
   transform: none !important;
 }
 body.radio-page:not([class*="mode-"]) .slot-card-item.selected {
   background: var(--ui-accent-soft) !important;
   border-color: var(--ui-accent) !important;
+  box-shadow: none !important;
 }
 body.radio-page:not([class*="mode-"]) .slot-card-item.selected :is(.slot-card-name, .slot-card-time, .slot-card-remaining) {
   color: var(--ui-ink) !important;
@@ -105,10 +110,70 @@ body.radio-page:not([class*="mode-"]) .radio-slot-group .slot-cards-grid.radio-s
   display: flex; flex-wrap: wrap;
 }
 body.radio-page:not([class*="mode-"]) .slot-card-name { font-size: 14px; font-weight: 600; color: var(--ui-ink) !important; }
-body.radio-page:not([class*="mode-"]) .slot-card-time { font-size: 12px; color: var(--ui-muted) !important; margin: 3px 0; }
-body.radio-page:not([class*="mode-"]) .slot-card-remaining { font-size: 12px; font-weight: 400; color: var(--ui-muted) !important; }
-body.radio-page:not([class*="mode-"]) .radio-capacity-note { font-size: 12px; line-height: 1.8; color: var(--ui-muted); }
+body.radio-page:not([class*="mode-"]) .slot-card-time { font-size: 13px; color: var(--ui-muted) !important; margin: 3px 0; }
+body.radio-page:not([class*="mode-"]) .slot-card-remaining { font-size: 13px; font-weight: 400; color: var(--ui-muted) !important; }
+body.radio-page:not([class*="mode-"]) .radio-capacity-note { font-size: 13px; line-height: 1.8; color: var(--ui-muted); }
 body.radio-page:not([class*="mode-"]) #dateSelectGroup .radio-capacity-note { margin: 0 0 8px; }
+body.radio-page:not([class*="mode-"]) .date-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 10px;
+  border-top: 1px solid var(--ui-line-strong);
+}
+body.radio-page:not([class*="mode-"]) .date-card-item {
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--ui-line);
+  cursor: pointer;
+}
+body.radio-page:not([class*="mode-"]) .date-card-item > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+body.radio-page:not([class*="mode-"]) .date-card-copy {
+  display: grid;
+  gap: 4px;
+  min-height: 63px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 12px;
+  color: var(--ui-ink);
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+body.radio-page:not([class*="mode-"]) .date-card-copy time {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+body.radio-page:not([class*="mode-"]) .date-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 5px;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+}
+body.radio-page:not([class*="mode-"]) .date-card-item input:checked + .date-card-copy {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 3px 0 var(--ui-accent);
+}
+body.radio-page:not([class*="mode-"]) .date-card-item input:focus-visible + .date-card-copy {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+body.radio-page:not([class*="mode-"]) .date-card-item.disabled { cursor: not-allowed; }
+body.radio-page:not([class*="mode-"]) .date-card-item input:disabled + .date-card-copy { color: var(--ui-muted); }
+@media (hover: hover) and (pointer: fine) {
+  body.radio-page:not([class*="mode-"]) .date-card-item input:not(:disabled):not(:checked):hover + .date-card-copy {
+    background: var(--ui-sunken);
+  }
+}
 body.radio-page:not([class*="mode-"]) .radio-form .radio-anonymous {
   background: transparent;
   border: 0;
@@ -118,22 +183,17 @@ body.radio-page:not([class*="mode-"]) .radio-form .radio-anonymous {
   font-size: 13px;
 }
 body.radio-page:not([class*="mode-"]) .radio-form .btn-publish {
-  min-height: 46px !important;
-  font-size: 15px !important;
-  font-weight: 550 !important;
-  letter-spacing: 0 !important;
-  border-radius: 11px !important;
-  transition: opacity .15s !important;
-}
-body.radio-page:not([class*="mode-"]) .radio-form .btn-publish:hover {
-  transform: none !important;
-  box-shadow: none !important;
+  min-height: 48px !important;
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  border-radius: 999px !important;
 }
 body.radio-page:not([class*="mode-"]) :is(.playlist-item, .hot-song-item) {
   margin-bottom: 0 !important;
   padding: 14px 0 !important;
   border: 0 !important;
-  border-bottom: 1px solid var(--ui-line) !important;
+  border-bottom: 1px dashed var(--ui-line) !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -143,7 +203,7 @@ body.radio-page:not([class*="mode-"]) :is(.playlist-item, .hot-song-item) {
 body.radio-page:not([class*="mode-"]) :is(.playlist-item, .hot-song-item):last-child { border-bottom: 0 !important; }
 body.radio-page:not([class*="mode-"]) :is(.playlist, .hot-songs-list) { display: flex !important; flex-direction: column; gap: 0; overflow: visible !important; }
 body.radio-page:not([class*="mode-"]) :is(.song-name, .hot-song-name) {
-  color: var(--ui-ink) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.6;
+  color: var(--ui-ink) !important; font-size: 15.5px !important; font-weight: 700 !important; line-height: 1.6;
 }
 body.radio-page:not([class*="mode-"]) .hot-song-name { display: block; margin-bottom: 3px; }
 body.radio-page:not([class*="mode-"]) .hot-song-artist { display: inline !important; }
@@ -153,22 +213,26 @@ body.radio-page:not([class*="mode-"]) .hot-song-meta {
 body.radio-page:not([class*="mode-"]) .hot-song-meta > span { display: inline; }
 body.radio-page:not([class*="mode-"]) .hot-song-recipient { margin-left: 8px; }
 body.radio-page:not([class*="mode-"]) :is(.song-artist, .hot-song-artist) {
-  font-size: 12px !important; font-weight: 400; color: var(--ui-muted) !important; background: none !important; margin-left: 8px; padding: 0 !important;
+  font-size: 12.5px !important; font-weight: 500; color: var(--ui-muted) !important; background: none !important; margin-left: 8px; padding: 0 !important;
 }
 body.radio-page:not([class*="mode-"]) :is(.song-index, .hot-song-rank) {
-  background: var(--ui-sunken) !important; color: var(--ui-muted) !important; box-shadow: none !important;
-  width: 26px !important; height: 26px !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 500 !important; flex-shrink: 0;
+  background: var(--ui-sunken) !important;
+  border: 0 !important;
+  color: var(--ui-muted) !important;
+  box-shadow: none !important;
+  width: 26px !important; height: 26px !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 650 !important; font-variant-numeric: tabular-nums; flex-shrink: 0;
 }
 body.radio-page:not([class*="mode-"]) :is(.song-author, .hot-song-author, .hot-song-recipient, .song-details, .song-footer) {
-  color: var(--ui-muted) !important; font-size: 12px !important; line-height: 1.7; background: none !important; border: 0 !important; padding: 0 !important;
+  color: var(--ui-muted) !important; font-size: 12.5px !important; line-height: 1.7; background: none !important; border: 0 !important; padding: 0 !important;
 }
 body.radio-page:not([class*="mode-"]) :is(.song-msg-bubble, .hot-song-message) {
-  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
-  margin: 5px 0 0 !important; padding: 0 !important; border: 0 !important;
-  background: transparent !important; color: var(--ui-body) !important; font-size: 13px !important; font-style: normal !important; line-height: 1.7;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 6px 0 0 !important; padding: 6px 12px !important; border: 0 !important; border-left: 3px solid var(--ui-accent) !important;
+  border-radius: 4px 12px 12px 4px !important;
+  background: var(--ui-sunken) !important; color: var(--ui-body) !important; font-size: 13.5px !important; font-style: normal !important; line-height: 1.65;
 }
 body.radio-page:not([class*="mode-"]) .song-status {
-  padding: 2px 7px !important; border: 0 !important; background: var(--ui-sunken) !important; color: var(--ui-muted) !important; font-size: 11px !important; font-weight: 400 !important;
+  padding: 2px 9px !important; border: 0 !important; border-radius: 999px !important; background: var(--ui-sunken) !important; color: var(--ui-accent-deep) !important; font-size: 12px !important; font-weight: 600 !important;
 }
 body.radio-page:not([class*="mode-"]) .radio-notice-bar { white-space: normal; min-height: 0; padding: 8px 10px; font-weight: 400 !important; line-height: 1.65; font-size: 12px; }
 body.radio-page:not([class*="mode-"]) .radio-more-button {
@@ -179,7 +243,35 @@ body.radio-page .radio-more-button[hidden] { display: none !important; }
 body.radio-page .radio-more-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
 body.radio-page .radio-browse-column { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 body.radio-page:not([class*="mode-"]) .radio-browse-column .radio-section { margin: 0; }
-body.radio-page:not([class*="mode-"]) .radio-list-note { margin: 0 0 12px; font-size: 12px; line-height: 1.7; color: var(--ui-muted); }
+body.radio-page:not([class*="mode-"]) .radio-list-note { margin: 0 0 12px; font-size: 12px; line-height: 1.7; color: var(--ui-muted) !important; }
+body.radio-page:not([class*="mode-"]) :is(.playlist-empty, .radio-state) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px;
+  padding: 20px 16px !important;
+  text-align: center !important;
+  line-height: 1.6 !important;
+  color: var(--ui-muted) !important;
+}
+body.radio-page:not([class*="mode-"]) :is(.playlist-empty, .radio-state)[hidden] {
+  display: none !important;
+}
+body.radio-page:not([class*="mode-"]) .playlist-empty::before,
+body.radio-page:not([class*="mode-"]) .playlist-empty::after {
+  content: none !important;
+  display: none !important;
+}
+body.radio-page:not([class*="mode-"]) .radio-state-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+body.radio-page:not([class*="mode-"]) .radio-state-message {
+  display: inline-block;
+  line-height: 1.6;
+}
 @media (min-width: 769px) {
   body.radio-page:not([class*="mode-"]) .main-content { align-items: start; }
   body.radio-page .radio-browse-column { grid-column: 2; grid-row: 2; }
@@ -195,4 +287,5 @@ body.radio-page:not([class*="mode-"]) .radio-list-note { margin: 0 0 12px; font-
   body.radio-page:not([class*="mode-"]) :is(.radio-form-card, .radio-playlist-card, .hot-songs-section) { padding: 20px !important; }
   body.radio-page:not([class*="mode-"]) .section-title { font-size: 17px !important; }
   body.radio-page:not([class*="mode-"]) .radio-form .form-group { margin-bottom: 18px; }
+  body.radio-page:not([class*="mode-"]) .date-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

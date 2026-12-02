@@ -3,10 +3,22 @@ const https = require('https');
 const { pool } = require('../config/database');
 const { getChinaDate } = require('../services/date');
 const { createSitemapHandler } = require('../services/public-search');
+const { readPublicProfile } = require('../services/public-profile');
 
 const router = express.Router();
 const SITE_URL = (process.env.SITE_URL || 'https://campus.example.com').replace(/\/+$/, '');
-const WEATHER_CACHE_MS = 3 * 60 * 1000;
+const WEATHER_CACHE_MS = 10 * 60 * 1000;
+const WEATHER_STALE_MS = 30 * 60 * 1000;
+const WEATHER_CODES = {
+  113: 0, 116: 2, 119: 2, 122: 3, 143: 45, 149: 4, 248: 45, 260: 48,
+  263: 51, 266: 51, 185: 56, 281: 56, 284: 57,
+  293: 61, 296: 61, 299: 63, 302: 63, 305: 65, 308: 65, 311: 66, 314: 67,
+  176: 80, 353: 80, 356: 81, 359: 82,
+  179: 85, 227: 71, 230: 75, 323: 71, 326: 71, 329: 73, 332: 73, 335: 75, 338: 75,
+  368: 85, 371: 86,
+  182: 68, 317: 68, 320: 68, 350: 77, 362: 68, 365: 68, 374: 77, 377: 77,
+  200: 95, 386: 95, 389: 95, 392: 95, 395: 95
+};
 const HISTORY_CACHE_MS = 5 * 60 * 1000;
 let weatherCache = null;
 let weatherCacheTime = 0;
@@ -103,49 +115,7 @@ router.get('/site-info', async (req, res) => {
   }
 });
 
-router.get('/profile/:id', async (req, res) => {
-  try {
-    const buildProfileQuery = (includeFollowCounts) => `
-      SELECT
-        u.id, u.username, u.nickname, u.avatar, u.role, u.created_at,
-        u.gender, u.mbti, u.birthday, u.hobbies,
-        (SELECT COUNT(*) FROM posts p
-          WHERE p.user_id = u.id AND p.is_deleted = 0 AND p.status = 'approved') AS post_count,
-        (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comment_count,
-        (SELECT COUNT(*) FROM likes l
-          JOIN posts p ON p.id = l.post_id
-          WHERE p.user_id = u.id AND p.is_deleted = 0) AS likes_count,
-        (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favorite_count,
-        ${includeFollowCounts
-          ? `(SELECT COUNT(*) FROM follows fw WHERE fw.following_id = u.id) AS followers_count,
-        (SELECT COUNT(*) FROM follows fw WHERE fw.follower_id = u.id) AS following_count`
-          : '0 AS followers_count, 0 AS following_count'}
-      FROM users u
-      WHERE u.id = ?
-    `;
-
-    let users;
-    try {
-      [users] = await pool.execute(buildProfileQuery(true), [req.params.id]);
-    } catch (err) {
-      if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
-      // Older schemas may not have follows yet; keep the legacy zero-count fallback.
-      [users] = await pool.execute(buildProfileQuery(false), [req.params.id]);
-    }
-    if (users.length === 0) {
-      return res.json({ code: 404, message: '用户不存在' });
-    }
-    const user = users[0];
-    if (user.birthday) {
-      const birthday = String(user.birthday);
-      user.birthday = birthday.split('T')[0].split(' ')[0];
-    }
-    res.json({ code: 200, data: user });
-  } catch (err) {
-    console.error('获取用户信息错误:', err.message);
-    res.json({ code: 500, message: '服务器错误' });
-  }
-});
+router.get('/profile/:id', readPublicProfile);
 
 router.get('/hotsearch', async (req, res) => {
   res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
@@ -194,11 +164,11 @@ function buildFallbackHistory() {
 }
 
 router.get('/weather', async (req, res) => {
+  const city = String(process.env.WEATHER_CITY || '').trim();
   const latitudeText = String(process.env.WEATHER_LATITUDE || '').trim();
   const longitudeText = String(process.env.WEATHER_LONGITUDE || '').trim();
   const latitude = Number(latitudeText);
   const longitude = Number(longitudeText);
-  const city = String(process.env.WEATHER_CITY || '').trim();
   if (!city || !latitudeText || !longitudeText || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
       latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
     return res.status(503).json({ error: true, message: '天气位置尚未配置' });
@@ -208,14 +178,13 @@ router.get('/weather', async (req, res) => {
     return res.json(weatherCache);
   }
   if (!weatherRequest) {
-    const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto&forecast_days=1`;
-    weatherRequest = fetchJson(apiUrl, 5000).then(data => {
-      if (!data.current) throw new Error('天气数据格式错误');
-      const temperature = Number(data.current.temperature_2m);
-      const humidity = Number(data.current.relative_humidity_2m);
-      const weatherCode = Number(data.current.weather_code);
-      const windSpeed = Number(data.current.wind_speed_10m);
-      if (![temperature, humidity, weatherCode, windSpeed].every(Number.isFinite)) {
+    weatherRequest = fetchJson(`https://wttr.in/${latitude},${longitude}?format=j2&lang=zh`, 6000).then(data => {
+      const current = data?.current_condition?.[0];
+      const [temperature, humidity, windSpeed] = [current?.temp_C, current?.humidity, current?.windspeedKmph]
+        .map(value => typeof value === 'string' && value.trim() ? Number(value) : NaN);
+      const weatherCode = WEATHER_CODES[current?.weatherCode];
+      if (![temperature, humidity, weatherCode, windSpeed].every(Number.isFinite) ||
+          humidity < 0 || humidity > 100 || windSpeed < 0) {
         throw new Error('天气数据格式错误');
       }
       weatherCache = {
@@ -225,10 +194,17 @@ router.get('/weather', async (req, res) => {
           weather_code: weatherCode,
           wind_speed_10m: Math.round(windSpeed)
         },
-        city
+        city,
+        source: 'wttr.in'
       };
       weatherCacheTime = Date.now();
       return weatherCache;
+    }).catch(err => {
+      console.warn('[weather] 获取当地天气失败', err.message);
+      if (weatherCache && Date.now() - weatherCacheTime < WEATHER_STALE_MS) {
+        return { ...weatherCache, stale: true };
+      }
+      throw err;
     }).finally(() => {
       weatherRequest = null;
     });
@@ -236,14 +212,13 @@ router.get('/weather', async (req, res) => {
   try {
     return res.json(await weatherRequest);
   } catch (err) {
-    if (weatherCache) return res.json(weatherCache);
     res.status(503).json({ error: true, message: '天气服务暂时不可用' });
   }
 });
 
 function fetchJson(url, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const request = https.get(url, response => {
+    const request = https.get(url, { signal: AbortSignal.timeout(timeoutMs) }, response => {
       let body = '';
       response.setEncoding('utf8');
       response.on('data', chunk => { body += chunk; });
@@ -260,7 +235,6 @@ function fetchJson(url, timeoutMs) {
       });
       response.on('error', reject);
     });
-    request.setTimeout(timeoutMs, () => request.destroy(new Error('请求超时')));
     request.once('error', reject);
   });
 }

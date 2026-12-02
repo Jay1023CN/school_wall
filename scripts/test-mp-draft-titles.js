@@ -58,8 +58,8 @@ const nextWeekSongs = generateArticleTitle({
   weekLabel: '9月14日—9月20日',
   songs: [{ song_name: '晴天', artist: '周杰伦' }]
 });
-assert.strictEqual(nextWeekSongs.title, '下周点歌播放表｜9月14日—9月20日');
-assert.match(nextWeekSongs.digest, /^下周待播放 1 首点歌/);
+assert.strictEqual(nextWeekSongs.title, '下周审核通过歌单｜9月14日—9月20日');
+assert.match(nextWeekSongs.digest, /^下周审核通过 1 首点歌/);
 
 const fallback = generateArticleTitle({
   type: 'post',

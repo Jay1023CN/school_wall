@@ -16,16 +16,6 @@
         setTimeout(function () { el.className = 'msg'; }, 6000);
     }
 
-    function showToast(text, type) {
-        var toast = document.createElement('div');
-        toast.style.cssText = 'position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:10px;color:#fff;font-size:14px;z-index:9999;animation:fadeIn 0.3s;';
-        toast.style.background = type === 'success' ? 'linear-gradient(135deg,#10b981,#34d399)' : type === 'error' ? 'linear-gradient(135deg,#ef4444,#f87171)' : 'linear-gradient(135deg,#3b82f6,#60a5fa)';
-        toast.textContent = text;
-        document.body.appendChild(toast);
-        setTimeout(function () { toast.remove(); }, 3000);
-    }
-
     window.setStatus = setStatus;
     window.showMsg = showMsg;
-    window.showToast = showToast;
 }(window));

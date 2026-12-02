@@ -9,12 +9,15 @@ const http = require('http');
 const databasePath = require.resolve('../config/database');
 let generatedRegistrationCodes = 0;
 const loginAttemptQueries = [];
+let failedByIp = 0;
+let failLoginStatusLookup = false;
 const fakePool = {
   async execute(sql) {
     if (sql.includes('SELECT config_key, config_value FROM settings')) return [[], []];
     if (sql.includes('FROM login_attempts')) {
       loginAttemptQueries.push(sql);
-      return [[{ cnt: loginAttemptQueries.length === 1 ? 0 : 4 }], []];
+      if (failLoginStatusLookup) throw new Error('test database unavailable');
+      return [[{ cnt: /username\s*=/.test(sql) ? 4 : failedByIp }], []];
     }
     if (sql.includes('INSERT INTO wechat_reg_codes')) {
       generatedRegistrationCodes += 1;
@@ -37,6 +40,7 @@ process.env.UPLOAD_DIR = testRoot;
 const storage = require('../services/avatar-storage');
 const upload = require('../routes/upload');
 const auth = require('../routes/auth');
+const { validateNewPassword } = require('../services/password-policy');
 
 function filterResult(file) {
   return new Promise(function(resolve, reject) {
@@ -73,27 +77,58 @@ async function main() {
   assert(!captchaResponse.data.captcha.includes('<svg'), '验证码响应不能包含可解析的 SVG 字形或路径');
   assert.strictEqual(typeof captchaResponse.data.key, 'string');
 
-  const loginLimit = await auth.checkLoginRateLimit('192.0.2.10');
+  const loginLimit = await auth.checkLoginRateLimit('192.0.2.10', 'test-user');
   assert.strictEqual(loginLimit.blocked, false, '账号失败次数达到阈值后不得锁定账号');
   assert.strictEqual(loginLimit.needCaptcha, true, '账号失败次数达到阈值后应要求验证码');
   assert.strictEqual(loginAttemptQueries.length, 2, '登录失败计数应检查来源 IP 和账号验证码状态');
   assert(loginAttemptQueries.some(function(sql) { return /username\s*=/.test(sql); }), '账号失败次数应只用于要求验证码');
 
+  const loginStatus = auth.stack.find(layer => layer.route && layer.route.path === '/login-status').route.stack[0].handle;
+  async function getLoginStatus() {
+    const result = { status: 200 };
+    await loginStatus({ ip: '192.0.2.10' }, {
+      set(name, value) { result[name] = value; return this; },
+      status(code) { result.status = code; return this; },
+      json(body) { result.body = body; return this; }
+    });
+    return result;
+  }
+  loginAttemptQueries.length = 0;
+  assert.deepStrictEqual((await getLoginStatus()).body.data, { blocked: false, needCaptcha: false, attempts: 0 });
+  failedByIp = 3;
+  assert.deepStrictEqual((await getLoginStatus()).body.data, { blocked: false, needCaptcha: true, attempts: 3 });
+  failedByIp = 5;
+  const blockedStatus = await getLoginStatus();
+  assert.strictEqual(blockedStatus['Cache-Control'], 'no-store');
+  assert.deepStrictEqual(blockedStatus.body.data, { blocked: true, needCaptcha: false, attempts: 5 });
+  assert.strictEqual((await auth.checkLoginRateLimit('192.0.2.10', 'test-user')).blocked, true);
+  assert.strictEqual(loginAttemptQueries.length, 4, '公开状态和已阻止的登录只查来源 IP');
+  assert(loginAttemptQueries.every(sql => !/username\s*=/.test(sql)));
+  failLoginStatusLookup = true;
+  assert.strictEqual((await getLoginStatus()).status, 503, '数据库异常不得伪装成正常登录状态');
+  failLoginStatusLookup = false;
+
+  assert(validateNewPassword('😀'.repeat(14)));
+  assert.strictEqual(validateNewPassword('abcd efgh ijklm'), null);
+  assert.strictEqual(validateNewPassword('😀'.repeat(18)), null);
+  assert(validateNewPassword('😀'.repeat(19)), '超过 bcrypt 字节上限的密码必须拒绝');
+
   const registrationRoute = auth.stack.find(layer => layer.route && layer.route.path === '/generate-reg-code').route;
   const generateRegistrationCode = registrationRoute.stack[0].handle;
   const ip = 'auth-upload-test-' + process.pid;
-  async function generateCode() {
+  async function generateCode(password = 'long test password') {
     let response;
     let status = 200;
     await generateRegistrationCode({
       ip,
-      body: { username: 'test-user', password: 'test-password', nickname: '测试用户' }
+      body: { username: 'test-user', password, nickname: '测试用户' }
     }, {
       status(code) { status = code; return this; },
       json(body) { response = body; return body; }
     });
     return { status, body: response };
   }
+  assert.strictEqual((await generateCode('test-password')).body.code, 400);
   assert.strictEqual((await generateCode()).body.code, 200);
   assert.strictEqual((await generateCode()).body.code, 200);
   assert.strictEqual((await generateCode()).body.code, 200);

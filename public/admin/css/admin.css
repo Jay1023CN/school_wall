@@ -25,7 +25,7 @@
     --admin-z-overlay: 1400;
     --admin-z-modal: 1500;
     --admin-z-toast: 1600;
-    --admin-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --admin-font-sans: var(--wall-latin), -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 body.admin-page {
@@ -168,7 +168,8 @@ body.admin-page .admin-table-wrapper {
 }
 
 body.admin-page .admin-table-header {
-    padding: 14px 18px;
+    padding-block: 14px;
+    padding-inline: var(--admin-space-4);
     background: linear-gradient(90deg, color-mix(in srgb, var(--admin-action-primary) 5%, transparent), color-mix(in srgb, var(--admin-color-purple-500) 5%, transparent));
 }
 

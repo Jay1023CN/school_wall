@@ -5,6 +5,7 @@ const { auth } = require('../middleware/auth');
 const { buildAdminFeedbackEmail } = require('../services/email');
 const { enqueueFeedbackNotifications } = require('../services/notification-outbox');
 const { runWriteTransaction } = require('../services/write-transaction');
+const { CONTRIBUTION_TYPES, feedbackContribution } = require('../services/feedback-contribution');
 const router = express.Router();
 
 const VALID_TYPES = new Set(['suggest', 'bug', 'complaint', 'other']);
@@ -99,6 +100,48 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
+router.get('/contributors', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const [[submitted], [manual]] = await Promise.all([
+      pool.execute(`
+        SELECT u.id AS author_id, u.nickname AS name, f.contribution_title AS title, COALESCE(UNIX_TIMESTAMP(f.updated_at), UNIX_TIMESTAMP(f.created_at), 0) AS credited_at
+        FROM feedbacks f
+        JOIN users u ON f.user_id = u.id
+        WHERE f.status = 'accepted' AND f.type IN (?, ?) AND f.contribution_title <> ''
+        ORDER BY f.updated_at DESC, f.id DESC
+      `, CONTRIBUTION_TYPES),
+      pool.execute(`
+        SELECT author_name AS name, title, UNIX_TIMESTAMP(created_at) AS credited_at
+        FROM manual_contributions ORDER BY id DESC
+      `)
+    ]);
+    const rows = [...submitted, ...manual].sort((a, b) => b.credited_at - a.credited_at);
+    const authors = new Map();
+    for (const row of rows) {
+      const authorKey = row.author_id ?? 'manual:' + row.name;
+      if (!authors.has(authorKey)) {
+        authors.set(authorKey, { name: row.name, accepted_count: 0, titles: [] });
+      }
+      const author = authors.get(authorKey);
+      author.accepted_count += 1;
+      author.titles.push(row.title);
+    }
+
+    res.json({
+      code: 200,
+      data: {
+        contributors: Array.from(authors.values()),
+        items: rows.slice(0, 12).map(row => ({ title: row.title, author_name: row.name })),
+        total_accepted: rows.length
+      }
+    });
+  } catch (err) {
+    console.error('获取贡献墙失败:', err);
+    sendError(res, 500, '服务器错误');
+  }
+});
+
 router.get('/my', auth, async (req, res) => {
   const { limit, offset } = getPagination(req.query, {
     defaultLimit: 50,
@@ -113,7 +156,10 @@ router.get('/my', auth, async (req, res) => {
       [req.user.id, limit, offset]
     );
 
-    res.json({ code: 200, data: feedbacks });
+    res.json({ code: 200, data: feedbacks.map(feedback => ({
+      ...feedback,
+      contribution: feedbackContribution(feedback)
+    })) });
   } catch (err) {
     console.error('获取我的反馈失败:', err);
     sendError(res, 500, '服务器错误');

@@ -1,15 +1,14 @@
-/* 校墙圆角系统：保持现有暖白、粉色视觉，只统一层级和转角过渡。 */
+/* 校墙圆角系统（日系校园手账风）：柔和圆润不过度臃肿。 */
 :root {
-  --radius-control: 8px;
-  --radius-chip: 8px;
+  --radius-control: 12px;
+  --radius-chip: 9999px;
   --radius-card: 20px;
   --radius-panel: 16px;
-  --radius-dialog: 24px;
+  --radius-dialog: 22px;
   --radius-pill: 9999px;
   --radius-circle: 50%;
 }
 
-/* 同一层级共享一个圆角，四像素网格上的间距由各页面原有布局决定。 */
 body :is(
   .card, .panel, .section-card, .surface-card,
   .profile-card, .profile-tabs-section, .feedback-card,
@@ -61,7 +60,6 @@ body :is(
   border-radius: var(--radius-circle);
 }
 
-/* 连续圆角是增强层；不支持 corner-shape 的浏览器继续使用上面的普通圆角。 */
 @supports (corner-shape: superellipse(1.25)) {
   :where(*) {
     corner-shape: superellipse(1.25);

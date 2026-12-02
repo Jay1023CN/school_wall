@@ -49,7 +49,7 @@ body.mode-teacher .navbar {
 }
 body.mode-teacher .nav-logo {
   color: #2f6f68;
-  font-family: Georgia, 'Times New Roman', 'Noto Serif SC', serif;
+  font-family: var(--wall-latin), Georgia, 'Times New Roman', 'Noto Serif SC', serif;
   letter-spacing: .02em;
 }
 body.mode-teacher .nav-logo::after {
@@ -60,7 +60,7 @@ body.mode-teacher .nav-logo::after {
   border: 1px solid rgba(185,75,69,.32);
   border-radius: 4px;
   color: #a44942;
-  font-family: 'Noto Sans SC', sans-serif;
+  font-family: var(--wall-latin), 'Noto Sans SC', sans-serif;
   font-size: .62rem;
   letter-spacing: .08em;
   vertical-align: middle;
@@ -135,7 +135,7 @@ body.mode-teacher .teacher-theme-hero::after {
   right: 22px;
   bottom: 11px;
   color: rgba(247,232,190,.63);
-  font-family: 'KaiTi', 'STKaiti', serif;
+  font-family: var(--wall-latin), 'KaiTi', 'STKaiti', serif;
   font-size: .75rem;
   letter-spacing: .16em;
   transform: rotate(-4deg);
@@ -160,7 +160,7 @@ body.mode-teacher .teacher-hero-eyebrow {
 body.mode-teacher .teacher-hero-copy h2 {
   margin: 0;
   color: #fffaf0;
-  font-family: 'STKaiti', 'KaiTi', Georgia, serif;
+  font-family: var(--wall-latin), 'STKaiti', 'KaiTi', Georgia, serif;
   font-size: clamp(1.45rem, 3vw, 2.15rem);
   font-weight: 700;
   letter-spacing: .08em;
@@ -170,7 +170,7 @@ body.mode-teacher .teacher-hero-copy h2::after {
   display: block;
   margin-top: 5px;
   color: rgba(231,195,126,.76);
-  font-family: Georgia, serif;
+  font-family: var(--wall-latin), Georgia, serif;
   font-size: .62rem;
   letter-spacing: .18em;
 }
@@ -191,7 +191,7 @@ body.mode-teacher .teacher-hero-seal {
   border: 2px solid rgba(245,221,161,.8);
   border-radius: 8px;
   color: #f5dda1;
-  font-family: 'STKaiti', 'KaiTi', serif;
+  font-family: var(--wall-latin), 'STKaiti', 'KaiTi', serif;
   font-size: 1.2rem;
   line-height: 1.1;
   text-align: center;
@@ -208,7 +208,7 @@ body.mode-teacher .teacher-theme-note {
   gap: 13px;
   margin: -3px auto 15px;
   color: #8b672c;
-  font-family: 'STKaiti', 'KaiTi', serif;
+  font-family: var(--wall-latin), 'STKaiti', 'KaiTi', serif;
   font-size: .88rem;
   letter-spacing: .12em;
 }
@@ -232,7 +232,7 @@ body.mode-teacher .playlist-header::after {
   content: '开学新章';
   margin-left: auto;
   color: #a44942;
-  font-family: 'STKaiti', 'KaiTi', serif;
+  font-family: var(--wall-latin), 'STKaiti', 'KaiTi', serif;
   font-size: .8rem;
   letter-spacing: .1em;
 }

@@ -6,6 +6,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8').replace(/\r\n/g, '\n');
+const themePreference = read('frontend/js/theme-preference.js');
 
 // 只覆盖公开页面根目录；admin 和 images/README.html 不属于主题首屏入口。
 const pageNames = fs.readdirSync(path.join(root, 'frontend'))
@@ -28,14 +29,17 @@ pageNames.forEach((pageName) => {
   assert(themeScript > bootStart, `${pageName} 的主题脚本必须位于 boot 样式之后`);
   assert(!frontendPage.includes('app-booting'), `${pageName} 不得因活动主题隐藏正文`);
   assert(!frontendPage.includes('festival-theme-ready') && !frontendPage.includes('release(true)'), `${pageName} 不得等待主题事件或硬超时才显示`);
-  assert(frontendPage.includes('localStorage.getItem("theme") === "dark"'), `${pageName} 基础深色偏好应同步恢复`);
+  const preference = frontendPage.match(/<script src="\/js\/theme-preference\.js(?:\?[^"]*)?"><\/script>/);
+  assert(preference && preference.index < firstStylesheet, `${pageName} 必须在样式表前同步恢复主题偏好`);
   assert(!frontendPage.includes('window.addEventListener("load", release'), `${pageName} 不得由 load 事件提前释放`);
   assert(!frontendPage.includes('href="/css/teacher.css"') && !frontendPage.includes('href="/css/festival-520.css"'),
     `${pageName} 不得在主题配置确定前静态加载节日 CSS`);
-  assert(frontendPage.includes('<script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>'), `${pageName} 主题脚本应异步低优先级加载`);
+  assert(/<script src="\/js\/theme-mode\.js\?v=[a-f0-9]+" async fetchpriority="low"><\/script>/.test(frontendPage), `${pageName} 主题脚本应异步低优先级加载`);
 });
 
 const themeMode = read('frontend/js/theme-mode.js');
+assert(themePreference.includes("localStorage.getItem('theme')") && themePreference.includes("preference === 'dark'"),
+  '共享主题偏好脚本必须同步恢复本地深色设置');
 assert.strictEqual(themeMode, read('public/js/theme-mode.js'), '主题脚本镜像必须一致');
 assert(themeMode.includes('THEME_HINT_TTL_MS = 60 * 60 * 1000'), '主题提示缓存必须有明确 TTL');
 assert(themeMode.includes('__ts: Date.now()'), '主题提示缓存必须记录确认时间');

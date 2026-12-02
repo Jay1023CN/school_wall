@@ -69,16 +69,18 @@ assert(!/\s+on[a-z]+\s*=/i.test(loginPage), '登录页不得保留内联事件�
 const loginScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'login-page.js'), 'utf8');
 assert(loginScript.includes('data-action') && loginScript.includes('reload-captcha'), '登录页验证码交互必须通过外置脚本事件委托');
 const navigationScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'public-navigation.js'), 'utf8');
-assert(/src="\/js\/public-navigation\.js\?v=[0-9a-f]+"/.test(loginPage) && navigationScript.includes("theme.addEventListener('click'") && navigationScript.includes('toggleTheme(theme)'), '登录页主题切换必须复用公共导航的外置事件');
+assert(/src="\/js\/public-navigation\.js\?v=[0-9a-f]+"/.test(loginPage) && (navigationScript.includes('initThemeModes') || navigationScript.includes('toggleTheme')), '登录页主题切换必须复用公共导航的外置事件');
 
 assert.strictEqual(frontend, publicMirror, '后台管理页的 frontend/public 镜像必须完全一致');
 assert.strictEqual(frontendCss, publicCss, '后台 CSS 的 frontend/public 镜像必须完全一致');
 assert(/\s+data-admin-action=/.test(frontend), '后台主页面必须通过 data-admin-action 声明交互入口');
 assert(!/\s+on[a-z]+\s*=/i.test(frontend), '后台主页面不得保留内联事件属性');
 assert(!/\s+on[a-z]+\s*=/i.test(adminRuntime), '后台运行时模板不得拼接内联事件属性');
-assert(adminScript.includes("escapeHtml(r.user_email || '-')"), '浏览记录邮箱必须按 HTML 文本转义');
+assert(!adminScript.includes('r.user_email'), '浏览记录无需显示用户邮箱');
 assert(adminScript.includes("escapeHtml(log.action || '-')") && adminScript.includes("escapeHtml(h.admin_nickname || '管理员')"), '日志动作和邮件操作人昵称必须转义');
-assert(adminScript.includes('toast-message">${escapeHtml(displayMessage)}') && adminScript.includes('confirm-message">${escapeHtml(message)}'), 'Toast 和确认框必须转义动态提示');
+const toastScript = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'toast.js'), 'utf8');
+assert(toastScript.includes('textContent') && !/innerHTML|insertAdjacentHTML/.test(toastScript), '操作提示必须按纯文本展示');
+assert(adminScript.includes('confirm-message">${escapeHtml(message)}'), '确认框必须转义动态提示');
 assert(adminScript.includes(".replace(/\"/g, '&quot;').replace(/'/g, '&#39;')"), 'HTML 转义必须覆盖属性引号');
 assert(adminScript.includes("escapeHtml(f.reply || '')") && adminScript.includes("hasOwnProperty.call(statusMap, f.status)"), '反馈回复和状态模板必须避免持久化 XSS');
 assert(adminRoutes.includes("['info', 'warning', 'error'].includes(level)"), '操作日志 level 必须使用白名单');

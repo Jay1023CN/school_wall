@@ -42,6 +42,9 @@
   ], messages: [{ id: 1, sender_id: 2, content: '你上次说的那本书我借到了，周六一起去图书馆吗？', created_at: ago(26) },
     { id: 2, sender_id: 1, content: '好呀，下午两点门口见，我带上笔记本。', created_at: ago(22) },
     { id: 3, sender_id: 2, content: '那就这么定了，看完一起去吃饭～', created_at: ago(20) }], feedbacks: [] };
+  if (!Array.isArray(state.notifications)) state.notifications = [
+    { id: 1, type: 'comment', title: '收到新评论', content: '橘子汽水回复了你的帖子', related_type: 'post', related_id: 3, is_read: 0, created_at: ago(31) }
+  ];
   function persist() { try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) {} }
   function selectRole(role) {
     localStorage.setItem('campus-demo-role', role);
@@ -134,17 +137,46 @@
       return ok({ messages: state.messages, pagination: { page: 1, pages: 1, total: state.messages.length } });
     }
     if (/^\/messages\/users/.test(p)) return ok({ users: peers.slice(1) });
-    if (/\/unread(?:-count)?$/.test(p)) return ok({ count: 0, unread: 0, unread_count: 0 });
+    if (/^\/messages\/.*unread(?:-count)?$/.test(p)) return ok({ count: 0, unread: 0, unread_count: 0 });
     if (/^\/messages\/conversations\/\d+\/(read|dnd)$/.test(p)) return ok({});
     if (/^\/messages\/settings/.test(p)) return ok({ enabled: true });
     if (p === '/feedback' && method === 'POST') { state.feedbacks.push(Object.assign({}, body, { id: Date.now(), user_id: 1, nickname: user.nickname, status: 'pending', created_at: now })); persist(); return ok({}); }
+    if (p === '/feedback/contributors') return ok({ total_accepted: 1, contributors: [
+      { name: '书页折角', titles: ['点歌日期直接显示剩余名额'] }
+    ] });
     if (p === '/feedback/my') return ok(state.feedbacks);
-    if (p === '/notifications') return ok({ notifications: [], unread_count: 0 });
+    if (p === '/notifications/unread-count') return ok({ count: state.notifications.filter(function(item) { return !item.is_read; }).length });
+    if (p === '/notifications' && method === 'GET') {
+      var response = pagination(state.notifications, query, 'notifications');
+      response.data.unread = state.notifications.filter(function(item) { return !item.is_read; }).length;
+      return response;
+    }
+    if (p === '/notifications' && method === 'DELETE') {
+      state.notifications = []; persist(); return ok({});
+    }
+    if (p === '/notifications/read-all' && method === 'PUT') {
+      var updated = 0;
+      state.notifications.forEach(function(item) { if (!item.is_read) { item.is_read = 1; updated++; } });
+      persist(); return ok({ updated: updated });
+    }
+    if ((match = p.match(/^\/notifications\/(\d+)\/read$/)) && method === 'PUT') {
+      var notice = state.notifications.find(function(item) { return item.id === Number(match[1]); });
+      if (!notice) return fail('通知不存在', 404);
+      notice.is_read = 1; persist(); return ok({});
+    }
     if (p === '/notices') return ok([{ id: 1, title: '本周广播点歌开放啦', content: '选择播放日期，填好歌名、歌手和祝福语，审核通过后会加入广播歌单。失物招领记得写清捡到的地点，找到主人后也来更新一下。', created_at: ago(180) }]);
-    if (/^\/checkin/.test(p)) return ok({ checked: false, checked_in: false, points: 128, streak: 3, total: 5, records: [], titles: [], leaderboard: [] });
+    if (p === '/checkin' && method === 'POST') {
+      if (state.checkedIn === day(0)) return fail('今天已经签到', 409);
+      state.checkedIn = day(0); persist(); return ok({ points_earned: 10, bonus: 0 });
+    }
+    if (/^\/checkin/.test(p)) {
+      var checked = state.checkedIn === day(0);
+      return ok({ date: day(0), checked_in: checked, points: checked ? 138 : 128, streak: checked ? 4 : 3,
+        streak_goal: { target_days: 5 }, records: [], titles: [], leaderboard: [] });
+    }
     if (/^\/follows/.test(p)) return ok({ following: [], followers: [], is_following: false, count: 0 });
     if (p === '/proxy/hitokoto') return { hitokoto: '把普通的日子，过成值得记住的故事。', from: '校园墙', code: 200 };
-    if (p === '/weather') return ok({ city: '校园', text: '晴', temp: '23', temperature: '23', humidity: '52', icon: '100', feelsLike: '23', windDir: '东风', windScale: '2' });
+    if (p === '/weather') return { city: '校园', current: { temperature_2m: 23, relative_humidity_2m: 52, weather_code: 0, wind_speed_10m: 8 } };
     if (p === '/hotsearch') return ok([]);
     if (p === '/history-today') return ok([]);
     if (p === '/admin/stats') return ok({ totalUsers: peers.length, totalPosts: state.posts.length, todayPosts: 2, pendingPosts: 1, pendingSongs: state.songs.filter(function(s) { return s.status === 'pending'; }).length, todayPostViews: 128 });
@@ -188,6 +220,9 @@
       '<a href="' + base + '">首页</a><a href="' + base + 'radio.html">点歌</a><a href="' + base + 'admin/">后台</a>' +
       '<button type="button" data-demo-role="guest">游客</button><button type="button" data-demo-role="user">登录体验</button><button type="button" id="demo-reset">重新体验</button>';
     document.body.prepend(bar);
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty('--demo-toolbar-height', bar.offsetHeight + 'px');
+    }).observe(bar);
     bar.querySelectorAll('[data-demo-role]').forEach(function(button) { button.onclick = function() { selectRole(button.dataset.demoRole); location.href = base; }; });
     bar.querySelector('#demo-reset').onclick = function() { localStorage.removeItem(key); location.reload(); };
   });

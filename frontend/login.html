@@ -2,37 +2,33 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 登录</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/x-icon">
   <meta name="description" content="登录校园墙校园信息交流平台，开启你的校园社交之旅。">
   <meta name="robots" content="noindex, nofollow">
   <link rel="canonical" href="https://campus.example.com/login">
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
   <link rel="stylesheet" href="/css/login.css?v=d0a8f39e926e">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
 
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="login-page-shell">
   <nav class="navbar" id="navbar">
@@ -51,7 +47,7 @@
         <a href="/profile" class="nav-avatar" id="navAvatar"><img src="" alt=""></a>
         <span class="nav-nickname" id="navNickname"></span>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -158,16 +154,16 @@
         </form>
         <p class="login-links">还没有账号？<a href="/register">立即注册</a><span aria-hidden="true">·</span><a href="/">返回首页</a></p>
         <div class="login-footer">
-
         </div>
       </section>
     </div>
   </main>
 
-  <script src="/js/app.js?v=48b320807109"></script>
-  <script src="/js/auth.js?v=87e527a1fe44"></script>
-  <script src="/js/login-page.js?v=73525c2f4a6e"></script>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
+  <script src="/js/auth.js?v=83152b35de3c"></script>
+  <script src="/js/login-page.js?v=d2282adc142b"></script>
+  <script src="/js/site-settings.js?v=d234b53d7877" data-page-title="登录"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

@@ -17,7 +17,8 @@ assert(detail.includes('postData.comments_count = postData.comments.length'), '�
 assert(detail.includes('function renderComments(comments, totalCount)') && detail.includes("countEl.textContent = String(count)"), '初始评论渲染和排序切换都必须更新评论区标题数量');
 assert(detail.includes('renderComments(data.data.comments || [], data.data.total)'), '评论排序接口的总数必须传入统一渲染流程');
 assert(detail.includes("sectionCountEl.textContent = postData.comments_count"), '删除评论后顶部与评论区数量必须同步');
-assert(detail.includes('data-username=') && detailEmojis.includes('data-username='), '@候选项必须携带可插入的用户名 ID');
+assert([detail, detailEmojis].every(source => source.includes('data-name=') && source.includes('data-id=')
+  && source.includes("user.nickname || '同学'")), '@候选项必须保留公开昵称和通知所需的用户 ID');
 assert(detail.includes('window.CampusWallMentionedUsers'), '评论提交和 @ 选择必须共享提及用户状态');
 assert(detailEmojis.includes('document.getElementById(\'commentInput\')'), '表情/@模块必须通过 DOM 获取评论输入框');
 assert(detailEmojis.includes('!window.__detailMentionInputBound'), '表情/@模块不得重复绑定详情页 @监听');
@@ -33,4 +34,4 @@ assert.strictEqual(detailEmojis, read('public/js/detail-emojis.js'), '表情/@�
 assert.strictEqual(detailCss, read('public/css/style.css'), '详情样式镜像必须一致');
 assert.strictEqual(detailHtml, read('public/post-detail.html'), '详情页面镜像必须一致');
 
-console.log('[detail-interactions] 通过：评论布局、表情浮层、@用户名插入和详情滚动规则已收口');
+console.log('[detail-interactions] 通过：评论布局、表情浮层、@昵称插入和详情滚动规则已收口');

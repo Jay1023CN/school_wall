@@ -463,9 +463,9 @@ document.addEventListener('DOMContentLoaded', function() {
     })
     .then(function(json) {
       if (json && json.code === 200) {
-        showToast('设置保存成功', 'success');
+        showToast(el.getAttribute('aria-label') + (val ? '已开启' : '已关闭'), 'success');
       } else {
-        showToast('保存失败: ' + (json?.message || '未知错误'), 'error');
+        showToast(json?.message || '通知设置未保存，请重试', 'error');
         el.checked = !el.checked;
       }
     })
@@ -669,8 +669,6 @@ document.addEventListener('DOMContentLoaded', function() {
   
   window.updateLoadMoreBtn = updateLoadMoreBtn;
   window.updateNotificationBadge = updateNotificationBadge;
-  window.markAllAsRead = markAllAsRead;
-  window.markAsRead = markAsRead;
   window.loadNotifications = loadNotifications;
   window.loadNotificationCount = loadNotificationCount;
 
@@ -1047,200 +1045,20 @@ document.addEventListener('DOMContentLoaded', function() {
   if (viewUserId) {
     loadOtherUser(viewUserId);
   } else {
+    if (sessionStorage.getItem('campuswall:profile-saved')) {
+      sessionStorage.removeItem('campuswall:profile-saved');
+      showToast('个人资料已保存', 'success');
+    }
     loadUserInfo();
     loadTabData(false);
-    loadNotificationCount();
+    if (currentTab !== 'notifications') loadNotificationCount();
     if (requestedTab && currentTab !== 'posts') {
       setTimeout(function() { var section = document.querySelector('.profile-tabs-section'); if (section) section.scrollIntoView({ block: 'start', behavior: getMotionSafeScrollBehavior() }); }, 0);
     }
     if (new URLSearchParams(location.search).get('feedback') === '1') {
-      setTimeout(function() { window.toggleFeedbackForm(); var button = document.getElementById('feedbackToggleBtn'); if (button) button.scrollIntoView({ block: 'center' }); }, 0);
+      window.location.replace('/feedback#myFeedback');
+      return;
     }
-  }
-
-  var editProfileBtn = document.getElementById('editProfileBtn');
-  var editModal = document.getElementById('editModal');
-  var editModalClose = document.getElementById('editModalClose');
-  var editModalCancel = document.getElementById('editModalCancel');
-  var editSaveBtn = document.getElementById('editSaveBtn');
-  var editNickname = document.getElementById('editNickname');
-  var editEmail = document.getElementById('editEmail');
-  var editBirthday = document.getElementById('editBirthday');
-  var editMbti = document.getElementById('editMbti');
-  var editGender = document.getElementById('editGender');
-  var editHobbies = document.getElementById('editHobbies');
-  var editAvatarPreview = document.getElementById('editAvatarPreview');
-  var editAvatarInput = document.getElementById('editAvatarInput');
-  var avatarUploadArea = document.getElementById('avatarUploadArea');
-
-  if (editProfileBtn) {
-    editProfileBtn.addEventListener('click', function() {
-      var user = getCurrentUser();
-      if (editNickname) editNickname.value = user.nickname || '';
-      if (editEmail) editEmail.value = user.email || '';
-      if (editBirthday) {
-        var birthday = user.birthday;
-        if (birthday) {
-          if (birthday.includes && birthday.includes('T')) {
-            birthday = birthday.split('T')[0];
-          }
-          editBirthday.value = birthday;
-        } else {
-          editBirthday.value = '';
-        }
-      }
-      if (editMbti) {
-        editMbti.value = user.mbti || '';
-      }
-      if (editGender) {
-        editGender.value = user.gender || '';
-        var genderTabs = document.querySelectorAll('.edit-gender-tab');
-        genderTabs.forEach(function(tab) {
-          tab.style.background = '#fff';
-          tab.style.borderColor = '#ddd';
-          if (tab.getAttribute('data-value') === user.gender) {
-            tab.style.background = 'rgba(255, 107, 157, 0.1)';
-            tab.style.borderColor = 'var(--primary)';
-          }
-        });
-      }
-      if (editHobbies) editHobbies.value = user.hobbies || '';
-      if (editAvatarPreview) editAvatarPreview.src = user.avatar || '/uploads/avatars/default.png';
-      if (editModal) editModal.style.display = 'flex';
-    });
-  }
-
-  function closeEditModal() {
-    if (editModal) editModal.style.display = 'none';
-  }
-  if (editModalClose) editModalClose.addEventListener('click', closeEditModal);
-  if (editModalCancel) editModalCancel.addEventListener('click', closeEditModal);
-  if (editModal) editModal.addEventListener('click', function(e) {
-    if (e.target === editModal) closeEditModal();
-  });
-  
-  var genderTabs = document.querySelectorAll('.edit-gender-tab');
-  if (genderTabs) {
-    genderTabs.forEach(function(tab) {
-      tab.addEventListener('click', function() {
-        genderTabs.forEach(function(t) { 
-          t.style.background = '#fff'; 
-          t.style.borderColor = '#ddd';
-        });
-        tab.style.background = 'var(--primary-light)';
-        tab.style.borderColor = 'var(--primary)';
-        if (editGender) editGender.value = tab.getAttribute('data-value');
-      });
-    });
-  }
-
-  if (avatarUploadArea && editAvatarInput) {
-    avatarUploadArea.addEventListener('click', function() {
-      editAvatarInput.click();
-    });
-    editAvatarInput.addEventListener('change', function() {
-      var file = this.files[0];
-      if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        showToast('头像图片不能超过2MB', 'error');
-        return;
-      }
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        editAvatarPreview.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      var formData = new FormData();
-      formData.append('avatar', file);
-      fetch('/api/upload/avatar', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + getToken() },
-        body: formData
-      }).then(function(res) { return res.json(); }).then(function(data) {
-        if (data.code === 200) {
-          var user = getCurrentUser();
-          user.avatar = data.data.avatar;
-          var remembered = !!localStorage.getItem('token');
-          saveAuth(getToken(), user, remembered);
-          loadUserInfo();
-          showToast('头像更新成功');
-        } else {
-          showToast(data.message || '头像上传失败', 'error');
-        }
-      }).catch(function() {
-        showToast('头像上传失败', 'error');
-      });
-    });
-  }
-
-  if (editSaveBtn) {
-    editSaveBtn.addEventListener('click', function() {
-      var newNickname = editNickname ? editNickname.value.trim() : '';
-      var newEmail = editEmail ? editEmail.value.trim() : '';
-      var newBirthday = editBirthday ? editBirthday.value : '';
-      var newMbti = editMbti ? editMbti.value : '';
-      var newGender = editGender ? editGender.value : '';
-      var newHobbies = editHobbies ? editHobbies.value.trim() : '';
-      
-      if (!newNickname) {
-        showToast('昵称不能为空', 'error');
-        return;
-      }
-      if (newNickname.length > 20) {
-        showToast('昵称不能超过20个字符', 'error');
-        return;
-      }
-      if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-        showToast('邮箱格式不正确', 'error');
-        return;
-      }
-      editSaveBtn.disabled = true;
-      editSaveBtn.textContent = '保存中...';
-      var updateData = {
-        nickname: newNickname
-      };
-      if (newEmail) {
-        updateData.email = newEmail;
-      }
-      if (newBirthday) updateData.birthday = newBirthday;
-      if (newMbti) updateData.mbti = newMbti;
-      if (newGender) updateData.gender = newGender;
-      if (newHobbies) updateData.hobbies = newHobbies;
-      authFetch('/api/auth/profile', {
-        method: 'PUT',
-        body: JSON.stringify(updateData)
-      }).then(function(data) {
-        editSaveBtn.disabled = false;
-        editSaveBtn.textContent = '💾 保存';
-        if (data.code === 200) {
-          var user = getCurrentUser();
-          user.nickname = newNickname;
-          user.email = newEmail || null;
-          user.birthday = newBirthday || null;
-          user.mbti = newMbti || null;
-          user.gender = newGender || null;
-          user.hobbies = newHobbies || null;
-          if (data.data) {
-            if (data.data.birthday) {
-              var bdStr = String(data.data.birthday);
-              data.data.birthday = bdStr.split('T')[0].split(' ')[0];
-            }
-            Object.assign(user, data.data);
-          }
-          var remembered = !!localStorage.getItem('token');
-          saveAuth(getToken(), user, remembered);
-          loadUserInfo();
-          closeEditModal();
-          showToast('资料更新成功');
-        } else {
-          showToast(data.message || '更新失败', 'error');
-        }
-      }).catch(function() {
-        editSaveBtn.disabled = false;
-        editSaveBtn.textContent = '保存';
-        showToast('网络错误', 'error');
-      });
-    });
   }
 
   var passwordPanel = document.getElementById('passwordPanel');
@@ -1312,8 +1130,8 @@ document.addEventListener('DOMContentLoaded', function() {
         showToast('请填写所有密码字段', 'error');
         return;
       }
-      if (newPwd.length < 6) {
-        showToast('新密码至少需要6个字符', 'error');
+      if ([...newPwd].length < 15) {
+        showToast('新密码至少需要15个字符', 'error');
         return;
       }
       if (newPwd !== confirmPwd) {
@@ -1455,7 +1273,7 @@ async function loadNotifications(append) {
     if (data.code === 200) {
       var notifications = data.data.notifications || [];
       notificationsTotalPages = Math.ceil(data.data.total / 20) || 1;
-      renderNotifications(notifications, append);
+      renderNotifications(notificationsContainer, notifications, append);
       updateLoadMoreBtn(notificationsCurrentPage, notificationsTotalPages);
       
       updateNotificationBadge(data.data.unread || 0);
@@ -1476,189 +1294,48 @@ window.retryProfileNotifications = function() {
   loadNotifications(false);
 };
 
-window.openProfileNotification = function(event, item) {
-  if (event) event.stopPropagation();
-  if (!item) return;
-  if (event && event.target.closest('.notification-actions')) return;
-  var relatedType = item.getAttribute('data-related-type');
-  var relatedId = item.getAttribute('data-related-id');
-  if (!relatedType || !relatedId) return;
-  if (item.classList.contains('unread')) {
-    fetch('/api/notifications/' + encodeURIComponent(item.dataset.id) + '/read', {
-      method: 'PUT', keepalive: true, headers: { Authorization: 'Bearer ' + getToken() }
-    }).catch(function() {});
-    item.classList.remove('unread');
-  }
-  if (relatedType === 'post') {
-    window.location.href = window.CampusWallNavigation
-      ? window.CampusWallNavigation.notificationHref({ related_type: relatedType, related_id: relatedId, type: item.getAttribute('data-notification-type') })
-      : '/post/' + encodeURIComponent(relatedId);
-    return;
-  }
-  if (relatedType === 'song') {
-    var songsTab = document.querySelector('.profile-tab[data-tab="songs"]');
-    if (songsTab) songsTab.click();
-  }
-  if (relatedType === 'feedback') {
-    var feedbackToggle = document.getElementById('feedbackToggleBtn');
-    if (feedbackToggle && document.getElementById('feedbackInlineForm').style.display === 'none') feedbackToggle.click();
-    if (feedbackToggle) feedbackToggle.scrollIntoView({ block: 'center', behavior: getMotionSafeScrollBehavior() });
-  }
-};
-
-function renderNotifications(notifications, append) {
-  var notificationsContainer = document.getElementById('tabContent');
-  if (!notificationsContainer) return;
-
-  if (!notifications || notifications.length === 0) {
-    notificationsContainer.innerHTML = '<div class="notification-empty">' +
-      '<div class="notification-empty-icon">🔔</div>' +
-      '<div class="notification-empty-text">暂无通知</div>' +
-    '</div>';
-    return;
-  }
-
-  var html = '';
-  
+function renderNotifications(container, notifications, append) {
+  var navigation = window.CampusWallNavigation;
   if (!append) {
-    html += '<div class="notification-toolbar">' +
-      '<button class="btn-mark-all" onclick="markAllAsRead()">✓ 全部标记为已读</button>' +
-      '<button class="btn-clear-all" onclick="clearAllNotifications()">🗑️ 清空通知</button>' +
-    '</div>';
+    container.replaceChildren();
+    if (!notifications.length) {
+      container.innerHTML = '<p class="notification-empty">暂无通知</p>';
+      return;
+    }
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'notification-action';
+    clear.textContent = '清空通知';
+    clear.addEventListener('click', function () { clearAllNotifications(clear); });
+    var list = document.createElement('div');
+    list.className = 'notification-list';
+    container.append(navigation.notificationToolbar(container, clear), list);
   }
-
-  notifications.forEach(function(notification) {
-    var iconClass = notification.type || 'system';
-    var iconMap = {
-      'comment': '💬',
-      'like': '❤️',
-      'system': '🔔',
-      'mention': '@'
-    };
-    var icon = iconMap[iconClass] || '🔔';
-    
-    var timeAgo = getTimeAgo(notification.created_at);
-    var unreadClass = notification.is_read === 0 ? 'unread' : '';
-    var readAction = notification.is_read === 0
-      ? '<button class="btn-read" onclick="markAsRead(' + notification.id + ', this)">已读</button>'
-      : '<span class="notification-read-state">已读</span>';
-    
-    var relatedType = notification.related_type || '';
-    var relatedId = notification.related_id == null ? '' : String(notification.related_id);
-    var relatedAttrs = relatedType && relatedId
-      ? ' data-related-type="' + escapeHtml(relatedType) + '" data-related-id="' + escapeHtml(relatedId) + '" data-notification-type="' + escapeHtml(notification.type || '') + '" role="button" tabindex="0" onclick="openProfileNotification(event, this)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();openProfileNotification(event,this)}"'
-      : '';
-    html += '<div class="notification-item ' + unreadClass + '" data-id="' + notification.id + '"' + relatedAttrs + '>' +
-      '<div class="notification-icon ' + iconClass + '">' + icon + '</div>' +
-      '<div class="notification-content">' +
-        '<div class="notification-title">' + escapeHtml(notification.title) + '</div>' +
-        '<div class="notification-text">' + escapeHtml(notification.content || '') + '</div>' +
-        '<div class="notification-time">' + timeAgo + '</div>' +
-        '<div class="notification-actions">' +
-          readAction +
-          '</div>' +
-      '</div>' +
-    '</div>';
+  navigation.appendNotifications(container.querySelector('.notification-list'), notifications, {
+    refreshCount: loadNotificationCount,
+    openSongs: function () { document.querySelector('.profile-tab[data-tab="songs"]').click(); }
   });
-
-  var notificationsContainer = document.getElementById('tabContent');
-  if (append) {
-    notificationsContainer.insertAdjacentHTML('beforeend', html);
-  } else {
-    notificationsContainer.innerHTML = html;
-  }
 }
 
-async function markAsRead(notificationId, btn) {
-  try {
-    var data = await authFetch('/api/notifications/' + notificationId + '/read', { method: 'PUT' });
-    if (data.code === 200) {
-      var item = btn.closest('.notification-item');
-      if (item) {
-        item.classList.remove('unread');
-        btn.textContent = '已读';
-        btn.disabled = true;
-      }
-      loadNotificationCount();
-    }
-  } catch (err) {
-    console.error('[通知] 标记已读失败:', err);
-    showToast('操作失败', 'error');
-  }
-}
-
-async function markAllAsRead() {
-  try {
-    var data = await authFetch('/api/notifications/read-all', { method: 'PUT' });
-    if (data.code === 200) {
-      showToast('已全部标记为已读', 'success');
-      var container = document.getElementById('tabContent');
-      var items = container ? container.querySelectorAll('.notification-item') : [];
-      items.forEach(function(item) {
-        item.classList.remove('unread');
-        var readBtn = item.querySelector('.btn-read');
-        if (readBtn) {
-          readBtn.textContent = '已读';
-          readBtn.disabled = true;
-        }
-      });
-      if (typeof window.updateNotificationBadge === 'function') window.updateNotificationBadge(0);
-    } else {
-      showToast(data.message || '标记失败', 'error');
-    }
-  } catch (err) {
-    console.error('[通知] 标记全部已读失败:', err);
-    showToast('操作失败', 'error');
-  }
-}
-
-async function deleteNotification(notificationId, btn) {
-  if (!confirm('确定要删除这条通知吗？')) return;
-  
-  try {
-    var data = await authFetch('/api/notifications/' + notificationId, { method: 'DELETE' });
-    if (data.code === 200) {
-      var item = btn.closest('.notification-item');
-      if (item) {
-        item.style.opacity = '0';
-        item.style.transform = 'translateX(-20px)';
-        item.style.transition = 'all 0.3s';
-        setTimeout(function() {
-          item.remove();
-        }, 300);
-      }
-      loadNotificationCount();
-    }
-  } catch (err) {
-    showToast('删除失败', 'error');
-  }
-}
-
-async function clearAllNotifications() {
-  if (!confirm('确定要清空所有通知吗？此操作不可恢复！')) return;
-  
+async function clearAllNotifications(button) {
+  if (!await confirmSiteAction('清空通知？', '所有通知都会被移除，清空后无法恢复。', '确认清空')) return;
+  button.disabled = true;
   try {
     var data = await authFetch('/api/notifications', { method: 'DELETE' });
-    if (data.code === 200) {
-      showToast('已清空所有通知', 'success');
-      notificationsCurrentPage = 1;
-      loadNotifications(false);
-    }
-  } catch (err) {
-    showToast('清空失败', 'error');
+    if (data.code !== 200) throw new Error(data.message || '清空失败，请重试');
+    updateNotificationBadge(0);
+    showToast('已清空通知', 'success');
+    notificationsCurrentPage = 1;
+    if (button.isConnected) await loadNotifications(false);
+  } catch (error) {
+    showToast(error.message || '清空失败，请重试', 'error');
+  } finally {
+    button.disabled = false;
   }
 }
 
 function updateNotificationBadge(count) {
-  var badge = document.getElementById('notificationBadge');
-  if (badge) {
-    if (count > 0) {
-      badge.textContent = count > 99 ? '99+' : count;
-      badge.style.display = 'inline-flex';
-    } else {
-      badge.style.display = 'none';
-    }
-  }
+  window.CampusWallNavigation.setNotificationCount(document.getElementById('tabContent'), Number(count));
 }
 
 async function loadNotificationCount() {
@@ -1708,7 +1385,6 @@ async function loadOtherUser(userId) {
 
   var profileAvatar = document.getElementById('profileAvatar');
   var profileNickname = document.getElementById('profileNickname');
-  var profileJoinTime = document.getElementById('profileJoinTime');
   var profileInfoEl = document.getElementById('profileInfo');
   var tabContent = document.getElementById('tabContent');
 
@@ -1746,16 +1422,16 @@ async function loadOtherUser(userId) {
     try {
       var user = json.data;
       if (profileAvatar) profileAvatar.src = user.avatar || '/uploads/avatars/default.png';
-      if (profileNickname) profileNickname.textContent = user.nickname || user.username;
-      if (profileJoinTime) {
-        var d = user.created_at ? new Date(user.created_at).toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric' }) : '--';
-        profileJoinTime.textContent = '注册时间：' + d;
+      if (profileNickname) profileNickname.textContent = user.nickname || '同学';
+      if (profileInfoEl) {
+        profileInfoEl.replaceChildren();
+        user.titles.forEach(function(title) {
+          var badge = document.createElement('span');
+          badge.className = 'profile-tag';
+          badge.textContent = [title.icon, title.title_name].filter(Boolean).join(' ');
+          profileInfoEl.appendChild(badge);
+        });
       }
-      if (profileInfoEl && user.role) {
-        var roleMap = { super_admin:'🏆 超级管理员', admin:'👑 管理员', reviewer:'🎖️ 审核员', radio_admin:'🎵 电台管理员', user:'🌟 普通用户' };
-        profileInfoEl.innerHTML = '<span style="display:inline-block;padding:6px 14px;background:#F3F4F6;color:#6B7280;border-radius:20px;font-weight:600;font-size:0.9rem;margin-top:8px;">' + (roleMap[user.role] || '普通用户') + '</span>';
-      }
-      renderProfileDetail(user);
       setStat('profilePostCount', user.post_count);
       setStat('profileCommentCount', user.comment_count);
       setStat('profileLikeCount', user.likes_count);
@@ -1797,62 +1473,4 @@ async function loadOtherUser(userId) {
     if (tabContent) tabContent.innerHTML = '<div style="text-align:center;padding:40px;color:#999;">用户不存在或数据异常</div>';
   }
 }
-
-window.toggleFeedbackForm = function() {
-  var form = document.getElementById('feedbackInlineForm');
-  var arrow = document.getElementById('feedbackArrow');
-  if (!form) return;
-  var isOpen = form.style.display !== 'none';
-  form.style.display = isOpen ? 'none' : 'block';
-  if (arrow) arrow.textContent = isOpen ? '→' : '↓';
-  if (!isOpen) loadFeedbackHistory();
-};
-
-window.loadFeedbackHistory = function() {
-  var container = document.getElementById('fbHistory');
-  if (!container) return;
-  authFetch('/api/feedback/my')
-    .then(function(d) {
-      if (d.code !== 200 || !d.data || d.data.length === 0) {
-        container.innerHTML = '<div style="text-align:center;padding:8px;color:var(--text-light);font-size:0.8rem;">暂无反馈记录</div>';
-        return;
-      }
-      var html = '<div style="font-weight:600;font-size:0.85rem;margin-bottom:8px;color:var(--text-secondary);">📋 我的反馈</div>';
-      d.data.slice(0, 5).forEach(function(f) {
-        var statusMap = { pending: '⏳ 待处理', processing: '🔄 处理中', resolved: '✅ 已解决', closed: '📌 已关闭' };
-        html += '<div style="padding:8px 10px;border-radius:8px;background:var(--bg-section);margin-bottom:6px;font-size:0.8rem;">'
-          + '<div style="display:flex;justify-content:space-between;align-items:center;">'
-          + '<span style="font-weight:600;color:var(--text-primary);">' + escapeHtml(f.title || f.type) + '</span>'
-          + '<span style="font-size:0.7rem;color:var(--text-light);">' + (statusMap[f.status] || f.status) + '</span>'
-          + '</div></div>';
-      });
-      container.innerHTML = html;
-    }).catch(function() {
-      container.innerHTML = '<div style="text-align:center;padding:8px;color:var(--text-light);font-size:0.8rem;">反馈记录暂时无法加载</div>';
-    });
-};
-
-window.submitInlineFeedback = function() {
-  var type = document.getElementById('fbType').value;
-  var title = document.getElementById('fbTitle').value.trim();
-  var content = document.getElementById('fbContent').value.trim();
-  var contact = document.getElementById('fbContact').value.trim();
-  var btn = document.getElementById('fbSubmitBtn');
-  if (!title && !content) { showToast('请填写反馈内容', 'error'); return; }
-  btn.disabled = true; btn.textContent = '⏳ 提交中...';
-  authFetch('/api/feedback', { method: 'POST', body: JSON.stringify({ type: type, title: title, content: content, contact: contact }) })
-    .then(function(data) {
-      if (data.code === 200) {
-        showToast('✅ 反馈提交成功！');
-        document.getElementById('fbTitle').value = '';
-        document.getElementById('fbContent').value = '';
-        document.getElementById('fbContact').value = '';
-        loadFeedbackHistory();
-      } else {
-        showToast(data.message || '提交失败', 'error');
-      }
-    }).catch(function() { showToast('网络错误', 'error'); })
-    .finally(function() { btn.disabled = false; btn.textContent = '💬 提交反馈'; });
-};
-
 

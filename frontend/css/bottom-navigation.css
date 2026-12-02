@@ -1,10 +1,10 @@
-/* 四项导航平排：所有页面共用图标、文字和选中样式。 */
+/* 移动端底部导航：毛玻璃半透明轻质感，无粗黑描边。 */
 @media (max-width:768px) {
   body #bottomTabBar.bottom-tab-bar {
     display:grid !important;
     grid-template-columns:repeat(4,minmax(0,1fr));
     align-items:stretch;
-    gap:0;
+    gap:2px;
     box-sizing:border-box;
     position:fixed;
     left:0;
@@ -12,56 +12,72 @@
     bottom:0;
     width:100%;
     height:auto !important;
-    min-height:66px;
-    padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px)) !important;
+    min-height:62px;
+    padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px)) !important;
     border:0;
-    border-top:1px solid var(--border-light,#eceef4);
-    border-radius:0;
-    background:var(--bg-card,#fff);
+    border-top:1px solid rgba(120, 95, 80, 0.12) !important;
+    border-radius:0 !important;
+    background:rgba(250, 246, 240, 0.88) !important;
+    -webkit-backdrop-filter:blur(14px) !important;
+    backdrop-filter:blur(14px) !important;
     box-shadow:none !important;
-    backdrop-filter:none;
+    z-index:999;
+  }
+  html[data-theme="dark"] body #bottomTabBar.bottom-tab-bar {
+    background:rgba(24, 21, 21, 0.88) !important;
+    border-top:1px solid rgba(255, 255, 255, 0.08) !important;
   }
   body #bottomTabBar.bottom-tab-bar .tab-item {
     display:flex;
     flex-direction:column;
     align-items:center;
     justify-content:center;
-    gap:4px;
+    gap:3px;
     box-sizing:border-box;
-    position:relative;
-    top:0;
     min-width:0;
-    min-height:56px;
-    height:56px;
+    min-height:52px;
+    height:52px;
     margin:0 !important;
-    padding:5px 0 !important;
+    padding:4px 2px !important;
     border:0 !important;
-    border-bottom:2px solid transparent !important;
-    border-radius:0;
+    border-radius:10px !important;
     background:transparent !important;
-    color:var(--text-secondary,#758299) !important;
+    color:#8a7b74 !important;
     text-decoration:none;
-    transform:none !important;
-    box-shadow:none !important;
+    touch-action:manipulation;
+    transition:color 0.15s ease, background-color 0.15s ease !important;
+  }
+  html[data-theme="dark"] body #bottomTabBar.bottom-tab-bar .tab-item {
+    color:#9c8f88 !important;
   }
   body #bottomTabBar.bottom-tab-bar .tab-icon {
     display:flex;
     align-items:center;
     justify-content:center;
-    width:24px !important;
-    height:24px !important;
+    width:22px !important;
+    height:22px !important;
     margin:0 !important;
     padding:0 !important;
-    border:0;
-    border-radius:0 !important;
     background:transparent !important;
     color:inherit !important;
-    box-shadow:none !important;
-    transform:none !important;
   }
-  body #bottomTabBar.bottom-tab-bar .bottom-nav-icon { display:block; width:22px; height:22px; }
-  body #bottomTabBar.bottom-tab-bar .tab-label { display:block; margin:0; font-size:11px; line-height:16px; color:inherit !important; }
-  body #bottomTabBar.bottom-tab-bar .tab-item.active { color:var(--primary,#ed6498) !important; border-bottom-color:currentColor !important; }
+  body #bottomTabBar.bottom-tab-bar .bottom-nav-icon { display:block; width:21px; height:21px; }
+  body #bottomTabBar.bottom-tab-bar .tab-label {
+    display:block;
+    margin:0;
+    font-size:11.5px !important;
+    font-weight:600;
+    line-height:15px;
+    color:inherit !important;
+  }
+  body #bottomTabBar.bottom-tab-bar .tab-item.active {
+    background:rgba(232, 105, 138, 0.1) !important;
+    color:#e8698a !important;
+  }
+  html[data-theme="dark"] body #bottomTabBar.bottom-tab-bar .tab-item.active {
+    background:rgba(240, 130, 159, 0.14) !important;
+    color:#f0829f !important;
+  }
   body #bottomTabBar.bottom-tab-bar .tab-item::before,
   body #bottomTabBar.bottom-tab-bar .tab-item::after { display:none !important; }
 }

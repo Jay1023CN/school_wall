@@ -146,7 +146,8 @@ router.get('/email/history', requirePermission('notices:manage'), async (req, re
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
 
     const [history] = await pool.execute(
-      `SELECT h.*, u.nickname as admin_nickname
+      `SELECT h.subject, h.status, h.created_at, h.sent_count, h.fail_count, h.total_count,
+              u.nickname as admin_nickname
        FROM email_batch_history h
        LEFT JOIN users u ON h.admin_id = u.id
        ORDER BY h.created_at DESC

@@ -10,6 +10,19 @@ const SCHEMA_MIGRATIONS_TABLE_SQL = `
 
 const SCHEMA_CONTRACTS = Object.freeze([
   {
+    table: 'manual_contributions',
+    columns: { id: 'int', author_name: 'varchar(80)', title: 'varchar(80)', created_at: 'timestamp' },
+    indexes: [
+      { name: 'PRIMARY', columns: ['id'], unique: true },
+      { name: 'unique_manual_contribution', columns: ['author_name', 'title'], unique: true }
+    ]
+  },
+  {
+    table: 'feedbacks',
+    columns: { contribution_title: 'varchar(80)' },
+    indexes: []
+  },
+  {
     table: 'post_resolutions',
     columns: { post_id: 'int', outcome: "enum('found','returned','solved')", resolved_at: 'datetime' },
     indexes: [{ name: 'PRIMARY', columns: ['post_id'], unique: true }]
@@ -157,6 +170,29 @@ const SCHEMA_MIGRATIONS = Object.freeze([
     async up(executor) {
       const { POST_RESOLUTIONS_SCHEMA_SQL } = require('../services/post-resolutions');
       await executor.execute(POST_RESOLUTIONS_SCHEMA_SQL);
+    }
+  },
+  {
+    version: 5,
+    name: 'reviewed-feedback-contribution-title',
+    async up(executor) {
+      const [columns] = await executor.execute("SHOW COLUMNS FROM feedbacks LIKE 'contribution_title'");
+      if (!columns.length) await executor.execute('ALTER TABLE feedbacks ADD COLUMN contribution_title VARCHAR(80) NULL');
+    }
+  },
+  {
+    version: 6,
+    name: 'manual-contribution-wall-entries',
+    async up(executor) {
+      await executor.execute(`
+        CREATE TABLE IF NOT EXISTS manual_contributions (
+          id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          author_name VARCHAR(80) NOT NULL,
+          title VARCHAR(80) NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE KEY unique_manual_contribution (author_name, title)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+      `);
     }
   }
 ]);

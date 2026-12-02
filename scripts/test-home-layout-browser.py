@@ -1,7 +1,4 @@
-"""首页仅替换图标：与改动前布局几何对比（配色与圆角由 home-typography.css 另行设计），验证图标交互。
-
-这个脚本只启动本地静态目录并模拟 API；它不代表线上部署验证。
-"""
+"""首页布局、图标及互动专项，使用本地页面和模拟 API。"""
 from __future__ import annotations
 
 import functools
@@ -19,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output" / "home-icons"
-VIEWPORTS = [390, 768, 769, 1440, 1920]
+VIEWPORTS = [390, 768, 769, 1440, 1536, 1920, 2048]
 THEMES = ["light", "dark"]
 ROLES = {
     "guest": None,
@@ -82,17 +79,7 @@ def make_posts(category: str = "全部"):
     return posts
 
 
-# Compare against the pre-task homepage while keeping the same fixture data.
-import subprocess
-BASELINE_REF = '8d8ced6a5cff740c878732e481fb27957edd3138'
-BASE = {url: subprocess.check_output(['git', 'show', BASELINE_REF + ':' + file], cwd=ROOT).decode('utf-8') for url, file in {
-    '/index.html': 'frontend/index.html', '/js/home.js': 'frontend/js/home.js', '/js/app.js': 'frontend/js/app.js'
-}.items()}
-SELECTORS = ['.main-content', '.post-card', '.quick-cards', '.side-cards-container', '.filter-bar']
-STYLE = """el => { const s=getComputedStyle(el); return Object.fromEntries(['width','padding','borderWidth','display','position','gridTemplateColumns'].map(k=>[k,s[k]])); }"""
-
-
-def run_page(browser, port, width, theme, baseline):
+def run_page(browser, port, width, theme):
     page = browser.new_page(viewport={'width': width, 'height': 1000})
     user = ROLES['admin']
     page.add_init_script('localStorage.setItem("theme", '+json.dumps(theme)+');localStorage.setItem("token","fixture");localStorage.setItem("user",'+json.dumps(json.dumps(user, ensure_ascii=False))+');')
@@ -103,8 +90,6 @@ def run_page(browser, port, width, theme, baseline):
         path = urlparse(route.request.url).path
         if urlparse(route.request.url).hostname != '127.0.0.1':
             route.abort(); return
-        if baseline and path in BASE:
-            route.fulfill(body=BASE[path], content_type='text/html' if path.endswith('.html') else 'application/javascript'); return
         if path == PORTRAIT_IMAGE:
             route.fulfill(body=PORTRAIT_SVG, content_type='image/svg+xml'); return
         if not path.startswith('/api/'):
@@ -116,7 +101,7 @@ def run_page(browser, port, width, theme, baseline):
         elif path.endswith('/favorite'): data = {'favorited':True}
         elif path == '/api/notices': data = [{'id':1,'title':'秋季运动会安排','content':'请参赛同学按班级通知时间到场检录。','is_top':1}]
         elif path == '/api/songs/list': data = []
-        elif path == '/api/checkin/status': data = {'checked_in':True,'streak':2}
+        elif path == '/api/checkin/status': data = {'date':'2026-11-23','checked_in':True,'streak':2}
         elif path == '/api/proxy/hitokoto': data = {'hitokoto':'生活明朗，万物可爱','from':'校园墙'}
         elif path == '/api/hotsearch': data = ['2025年10月25日 秋季运动会']
         elif path == '/api/weather':
@@ -126,40 +111,47 @@ def run_page(browser, port, width, theme, baseline):
     page.goto(f'http://127.0.0.1:{port}/index.html',wait_until='networkidle')
     page.wait_for_selector('.post-card')
     page.evaluate('theme=>document.documentElement.setAttribute("data-theme",theme)',theme)
-    styles={s:(page.locator(s).first.evaluate(STYLE) if page.locator(s).count() else None) for s in SELECTORS}
-    overflow=page.evaluate('document.documentElement.scrollWidth-innerWidth')
-    if not baseline:
-        assert page.locator('.home-layout, .home-intro').count()==0
-        assert page.locator('link[href*="home-layout.css"]').count()==0
-        assert page.locator('.home-icon use').count()>15
-        assert page.request.get(f'http://127.0.0.1:{port}/images/home-icons.svg').ok
-        if width >= 769:
-            for selector in ['.nav-notification', '.nav-logout']:
-                control = page.locator(selector).first
-                for interaction in ['default', 'hover', 'focus']:
-                    if interaction == 'hover': control.hover()
-                    if interaction == 'focus': control.focus()
-                    box = control.locator('.nav-control-icon').evaluate("el => {const s=getComputedStyle(el);return [s.borderWidth,s.borderRadius,s.backgroundColor,s.boxShadow,s.width]}")
-                    assert box == ['0px','0px','rgba(0, 0, 0, 0)','none','22px'], (width, theme, selector, interaction, box)
-                control.evaluate('el=>el.blur()')
-        page.mouse.move(0,0)
-        page.screenshot(path=str(OUTPUT/f'{width}-{theme}.png'))
-        like=page.locator('.post-card').first.locator('[onclick*="toggleLike"]')
-        like.click(); page.wait_for_timeout(100)
-        assert 'liked' in like.get_attribute('class') and like.locator('svg').count()==1
-        state['fail']=True
-        like.click(); page.wait_for_timeout(100)
-        assert 'liked' in like.get_attribute('class') and like.locator('svg').count()==1
-        fav=page.locator('.post-card').first.locator('[onclick*="toggleFavorite"]')
-        fav.click(); page.wait_for_timeout(100)
-        assert 'favorited' in fav.get_attribute('class')
-        calendar = page.locator('#gaokaoCard') if page.locator('#gaokaoCard').is_visible() else page.locator('#sideGaokao')
-        if calendar.is_visible():
-            calendar.click()
-            assert calendar.locator('.home-icon').count()==1
-        assert not errors, errors
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width, theme)
+    assert page.locator('.side-cards-container').is_visible() == (width >= 1600)
+    assert page.locator('#sideHotsearch').count() == 0
+    bounds=page.locator('#themeSwitch').bounding_box()
+    assert bounds['x']>=0 and bounds['x']+bounds['width']<=width, (width,bounds)
+    if width >= 1600:
+        assert page.locator('.side-cards-left #sideGaokao').is_visible()
+        assert page.locator('.side-cards-right #sideWeather').is_visible()
+        weather_y = page.locator('#sideWeather').bounding_box()['y']
+        page.evaluate('window.scrollTo({top:650,behavior:"instant"})')
+        assert page.evaluate('scrollY') > 0
+        assert abs(page.locator('#sideWeather').bounding_box()['y'] - weather_y) < 2
+        page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+    assert page.locator('.home-icon use').count()>15
+    assert page.request.get(f'http://127.0.0.1:{port}/images/home-icons.svg').ok
+    if width >= 769:
+        for selector in ['.nav-notification', '.nav-logout']:
+            control = page.locator(selector).first
+            for interaction in ['default', 'hover', 'focus']:
+                if interaction == 'hover': control.hover()
+                if interaction == 'focus': control.focus()
+                box = control.locator('.nav-control-icon').evaluate("el => {const s=getComputedStyle(el);return [s.borderWidth,s.borderRadius,s.backgroundColor,s.boxShadow,s.width]}")
+                assert box == ['0px','0px','rgba(0, 0, 0, 0)','none','22px'], (width, theme, selector, interaction, box)
+            control.evaluate('el=>el.blur()')
+    page.mouse.move(0,0)
+    page.screenshot(path=str(OUTPUT/f'{width}-{theme}.png'))
+    like=page.locator('.post-card').first.locator('[onclick*="toggleLike"]')
+    like.click(); page.wait_for_timeout(100)
+    assert 'liked' in like.get_attribute('class') and like.locator('svg').count()==1
+    state['fail']=True
+    like.click(); page.wait_for_timeout(100)
+    assert 'liked' in like.get_attribute('class') and like.locator('svg').count()==1
+    fav=page.locator('.post-card').first.locator('[onclick*="toggleFavorite"]')
+    fav.click(); page.wait_for_timeout(100)
+    assert 'favorited' in fav.get_attribute('class')
+    calendar = page.locator('#gaokaoCard') if page.locator('#gaokaoCard').is_visible() else page.locator('#sideGaokao')
+    if calendar.is_visible():
+        calendar.click()
+        assert calendar.locator('.home-icon').count()==1
+    assert not errors, errors
     page.close()
-    return styles,overflow
 
 
 def main():
@@ -172,13 +164,9 @@ def main():
             browser=p.chromium.launch(channel=os.environ.get('WALL_BROWSER_CHANNEL','msedge'),headless=True)
             for width in VIEWPORTS:
                 for theme in THEMES:
-                    before,old_overflow=run_page(browser,server.server_port,width,theme,True)
-                    after,new_overflow=run_page(browser,server.server_port,width,theme,False)
-                    for selector in SELECTORS:
-                        assert before[selector]==after[selector],(width,theme,selector,before[selector],after[selector])
-                    assert new_overflow <= max(1,old_overflow),(width,theme,new_overflow)
+                    run_page(browser,server.server_port,width,theme)
                     report.append({'width':width,'theme':theme,'status':'PASS'})
-                    print(f'[home-icons] PASS {width}/{theme}: original layout/styles preserved; SVG interactions work',flush=True)
+                    print(f'[home-icons] PASS {width}/{theme}: layout fits; SVG interactions work',flush=True)
             browser.close()
     finally:
         server.shutdown();server.server_close()

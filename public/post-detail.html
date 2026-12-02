@@ -2,28 +2,23 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 帖子详情</title>
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/user-card.css">
-  <link rel="stylesheet" href="/css/campus-ui-polish.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/user-card.css?v=89e3c1fd12d1">
+  <link rel="stylesheet" href="/css/campus-ui-polish.css?v=417801dbc355">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -43,13 +38,14 @@
       }
     }
   </script>
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
   <link rel="stylesheet" href="/css/post-resolution.css?v=5ef277f2839b">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="post-detail-page">
 
@@ -76,7 +72,7 @@
         <a href="/profile" class="nav-avatar" id="navAvatar"><img src="" alt=""></a>
         <span class="nav-nickname" id="navNickname"></span>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -108,7 +104,7 @@
 
         <div class="reply-target" id="replyTarget" style="display:none;">
           <span class="reply-target-text"></span>
-          <button class="reply-cancel" onclick="cancelReply()">取消回复</button>
+          <button type="button" class="reply-cancel" onclick="cancelReply()">取消回复</button>
         </div>
         <div class="comment-input-area">
           <textarea class="comment-input" id="commentInput" aria-label="评论内容" placeholder="写下你的评论..." maxlength="500" rows="3"></textarea>
@@ -131,7 +127,7 @@
             <div class="anonymous-toggle" id="commentAnonymousOption" style="display: none;">
               <span>匿名</span>
               <label class="toggle-switch-sm">
-                <input type="checkbox" id="commentAnonymous">
+                <input type="checkbox" id="commentAnonymous" aria-label="匿名评论">
                 <span class="toggle-slider"></span>
               </label>
             </div>
@@ -144,47 +140,14 @@
     </div>
   </div>
 
-  <script src="/js/app.js?v=48b320807109"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
   <script src="/js/content-links.js?v=0615ab0d23a0"></script>
-  <script src="/js/user-card.js"></script>
+  <script src="/js/user-card.js?v=06a9766268cc"></script>
   <script src="/js/post-resolution.js?v=3102dc0ee9b1"></script>
-  <script src="/js/detail.js?v=87d1018400e5"></script>
-  <script src="/js/detail-replies.js?v=01fe52d8f083"></script>
-  <script src="/js/detail-emojis.js"></script>  <script>var currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null');</script>
-  <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
-      }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            var settings = data.data;
-            localStorage.setItem('siteSettings', JSON.stringify(settings));
-            applySiteSettings(settings);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 帖子详情';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-      }
-    })();
-  </script>
+  <script src="/js/detail.js?v=dd67c577a85f"></script>
+  <script src="/js/detail-emojis.js?v=d66f56aadea8"></script>  <script>var currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null');</script>
+  <script src="/js/site-settings.js?v=d234b53d7877" data-page-title="帖子详情"></script>
   
 
   <nav class="bottom-tab-bar" id="bottomTabBar" aria-label="主要导航">
@@ -208,9 +171,7 @@
   
   <footer class="footer">
     <p>&copy; 2026 校园墙 · by JAY</p>
-    <p></p>
   </footer>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

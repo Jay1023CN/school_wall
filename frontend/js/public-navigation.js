@@ -9,152 +9,150 @@
     if (notification.related_type === 'post' && Number.isSafeInteger(id) && id > 0) {
       return '/post/' + id + (/comment|reply|mention/.test(notification.type || '') ? '#comments' : '');
     }
+    if (notification.related_type === 'user' && Number.isSafeInteger(id) && id > 0) return '/profile?user_id=' + id;
     if (notification.related_type === 'song') return '/profile?tab=songs';
-    if (notification.related_type === 'feedback') return '/profile?feedback=1';
-    return '/profile?tab=notifications';
+    if (notification.related_type === 'feedback') return '/feedback#myFeedback';
+    return '';
   }
-  window.CampusWallNavigation = { notificationHref: notificationHref };
 
-  var themeTransitionRunning = false;
-  var activeThemeTransition = null;
-  function createThemePreview() {
-    var root = document.documentElement;
-    var lastProgress = null;
-    function colors(element) {
-      var styles = getComputedStyle(element);
-      var values = {};
-      for (var i = 0; i < styles.length; i++) {
-        var name = styles[i];
-        if (name.indexOf('--') !== 0) continue;
-        var value = styles.getPropertyValue(name).trim();
-        if (CSS.supports('color', value)) values[name] = value;
-      }
-      return values;
+  function setNotificationCount(scope, count) {
+    var badge = document.getElementById('notificationBadge');
+    if (badge) {
+      badge.hidden = !count;
+      badge.style.display = count ? 'inline-flex' : 'none';
+      badge.textContent = count > 99 ? '99+' : String(count);
     }
-    function capturePalette() {
-      var original = root.getAttribute('data-theme');
-      root.classList.add('theme-scrubbing');
-      root.removeAttribute('data-theme');
-      var light = [colors(root), colors(document.body)];
-      root.setAttribute('data-theme', 'dark');
-      var dark = [colors(root), colors(document.body)];
-      if (original === null) root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', original);
-      // Resolve the restored theme before enabling transitions again.
-      void getComputedStyle(document.body).backgroundColor;
-      root.classList.remove('theme-scrubbing');
-      var paletteStyle = document.createElement('style');
-      paletteStyle.textContent = ['html.theme-scrubbing', 'html.theme-scrubbing body'].map(function (selector, index) {
-        var properties = Object.keys(light[index]).filter(function (name) {
-          return dark[index][name] && dark[index][name] !== light[index][name];
-        }).map(function (name) {
-          var foreground = /^--text-|^--ui-(ink|body|muted|faint)$/.test(name);
-          var progress = foreground ? '--theme-ink-progress' : '--theme-progress';
-          return name + ':color-mix(in oklab,' + light[index][name] + ' calc((1 - var(' + progress + '))*100%),' + dark[index][name] + ')!important';
+    var toolbar = scope.querySelector('.notification-toolbar');
+    if (!toolbar) return;
+    toolbar.querySelector('.btn-mark-all').hidden = !count;
+    var status = toolbar.querySelector('.notification-status');
+    status.textContent = count ? count + ' 条未读' : '通知已全部读完';
+  }
+
+  function notificationToolbar(scope, action, toastRoot) {
+    var toolbar = document.createElement('div');
+    toolbar.className = 'notification-toolbar';
+    toolbar.innerHTML = '<span class="notification-status" tabindex="-1"></span>' +
+      '<button type="button" class="notification-action btn-mark-all" hidden>全部标为已读</button>';
+    toolbar.appendChild(action);
+    var button = toolbar.querySelector('.btn-mark-all');
+    var resultToast;
+    button.addEventListener('click', async function () {
+      resultToast?.remove();
+      button.disabled = true;
+      button.textContent = '正在标记…';
+      try {
+        var result = await authFetch('/api/notifications/read-all', { method: 'PUT' });
+        if (result.code !== 200) throw new Error(result.message || '标记失败，请重试');
+        scope.querySelectorAll('.notification-item.unread').forEach(setNotificationRead);
+        setNotificationCount(scope, 0);
+        resultToast = showToast(result.data.updated ? '已将 ' + result.data.updated + ' 条通知标为已读' : '通知已全部读完', 'success', toastRoot);
+        toolbar.querySelector('.notification-status').focus({ preventScroll: true });
+      } catch (error) {
+        resultToast = showToast(error.message || '标记失败，请重试', 'error', toastRoot);
+      } finally {
+        button.disabled = false;
+        button.textContent = '全部标为已读';
+      }
+    });
+    return toolbar;
+  }
+
+  function setNotificationRead(item) {
+    item.classList.remove('unread');
+    item.querySelector('.notification-content').removeAttribute('aria-description');
+    var button = item.querySelector('.btn-read');
+    if (button) button.remove();
+  }
+
+  function appendNotifications(list, notifications, options) {
+    notifications.forEach(function (notification) {
+      var item = document.createElement('div');
+      item.className = 'notification-item' + (Number(notification.is_read) === 0 ? ' unread' : '');
+      var href = notificationHref(notification);
+      var content = document.createElement(href ? 'a' : 'div');
+      content.className = 'notification-content';
+      if (item.classList.contains('unread')) content.setAttribute('aria-description', '未读');
+      content.innerHTML = '<strong class="notification-title"></strong><span class="notification-text"></span><small class="notification-time"></small>';
+      content.children[0].textContent = notification.title || '通知';
+      content.children[1].textContent = notification.content || '';
+      content.children[2].textContent = notification.time_ago || formatTime(notification.created_at);
+      item.appendChild(content);
+
+      var readUrl = '/api/notifications/' + encodeURIComponent(notification.id) + '/read';
+      if (href) {
+        content.href = href;
+        content.addEventListener('click', function (event) {
+          if (item.classList.contains('unread')) {
+            fetch(readUrl, {
+              method: 'PUT', keepalive: true, headers: { Authorization: 'Bearer ' + getToken() }
+            }).catch(function () {});
+          }
+          if (notification.related_type === 'song' && options.openSongs && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            options.openSongs();
+          }
         });
-        return selector + '{' + properties.join(';') + '}';
-      }).join('\n');
-      document.head.appendChild(paletteStyle);
-    }
-    requestAnimationFrame(capturePalette);
-    return function (progress, active) {
-      if (active) {
-        var value = progress.toFixed(4);
-        if (value === lastProgress) return;
-        lastProgress = value;
-        root.style.setProperty('--theme-progress', value);
-        root.style.setProperty('--theme-ink-progress', progress >= .5 ? '1' : '0');
-        root.classList.add('theme-scrubbing');
-      } else if (root.classList.contains('theme-scrubbing')) {
-        lastProgress = null;
-        root.classList.remove('theme-scrubbing');
-        root.style.removeProperty('--theme-progress');
-        root.style.removeProperty('--theme-ink-progress');
       }
-    };
+
+      if (item.classList.contains('unread') && (options.openSongs || !href)) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'notification-action btn-read';
+        button.textContent = '标为已读';
+        button.addEventListener('click', async function () {
+          button.disabled = true;
+          try {
+            var result = await authFetch(readUrl, { method: 'PUT' });
+            if (result.code !== 200) throw new Error(result.message || '标记失败，请重试');
+            setNotificationRead(item);
+            await options.refreshCount();
+          } catch (error) {
+            showToast(error.message || '标记失败，请重试', 'error', options.toastRoot);
+            button.disabled = false;
+          }
+        });
+        item.appendChild(button);
+      }
+      list.appendChild(item);
+    });
   }
-  function updateThemeButton(button) {
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var label = dark ? '切换为浅色模式' : '切换为深色模式';
-    button.setAttribute('aria-label', '校园夜间模式');
-    button.setAttribute('aria-pressed', String(dark));
-    button.title = label;
-  }
-  async function toggleTheme(button, requestedTheme) {
-    var root = document.documentElement;
-    var explicit = requestedTheme === 'dark' || requestedTheme === 'light';
-    if (themeTransitionRunning && !explicit) return;
-    var next = explicit ? requestedTheme : root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    function applyTheme() {
-      if (next === 'dark') root.setAttribute('data-theme', 'dark');
-      else root.removeAttribute('data-theme');
-      try { localStorage.setItem('theme', next); } catch (_) {}
-      updateThemeButton(button);
+
+  window.CampusWallNavigation = {
+    notificationToolbar: notificationToolbar, appendNotifications: appendNotifications, setNotificationCount: setNotificationCount
+  };
+
+  function initThemeModes() {
+    var control = document.getElementById('themeSwitch');
+    if (!control) return;
+    var theme = window.CampusWallTheme;
+    var moon = '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3a9 9 0 1 0 10.1 10.1Z"></path></svg>';
+    control.innerHTML = '<button type="button" class="theme-mode-button" value="light" aria-label="浅色">' + icon('sun') + '</button>' +
+      '<button type="button" class="theme-mode-button" value="dark" aria-label="深色">' + moon + '</button>';
+    var buttons = control.querySelectorAll('button');
+    function update() {
+      var preference = theme.get();
+      var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      control.dataset.current = current;
+      control.toggleAttribute('data-manual', preference !== 'system');
+      buttons.forEach(function (button) {
+        var fixed = preference === button.value;
+        var label = button.getAttribute('aria-label');
+        button.setAttribute('aria-pressed', String(fixed));
+        button.title = fixed ? label + '，再按一次跟随系统' : '切换为' + label;
+        button.setAttribute('aria-description', fixed ? '再按一次跟随系统' : (preference === 'system' && current === button.value ? '当前跟随系统' : ''));
+      });
       if (typeof window.updateThemeColor === 'function') window.updateThemeColor();
     }
-    // A drag already supplies its own continuous reveal. Avoid a page snapshot at
-    // release; explicit keyboard selections can also interrupt a click's reveal.
-    if (explicit) {
-      if (activeThemeTransition) {
-        activeThemeTransition.skipTransition();
-        await activeThemeTransition.updateCallbackDone.catch(function () {});
-      }
-      applyTheme();
-      return;
-    }
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!document.startViewTransition || reducedMotion.matches) {
-      applyTheme();
-      return;
-    }
-    var rect = button.getBoundingClientRect();
-    var x = rect.left + rect.width / 2;
-    var y = rect.top + rect.height / 2;
-    var radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
-    themeTransitionRunning = true;
-    root.classList.add('theme-revealing');
-    var transition;
-    var reveal;
-    function finishReveal() {
-      if (transition) transition.skipTransition();
-      if (reveal) reveal.cancel();
-    }
-    function onVisibilityChange() { if (document.hidden) finishReveal(); }
-    function onMotionChange(event) { if (event.matches) finishReveal(); }
-    window.addEventListener('resize', finishReveal);
-    window.addEventListener('pagehide', finishReveal);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    reducedMotion.addEventListener('change', onMotionChange);
-    try {
-      transition = document.startViewTransition(applyTheme);
-      activeThemeTransition = transition;
-      await transition.ready;
-      reveal = root.animate({
-        clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)']
-      }, {
-        duration: 640,
-        easing: 'cubic-bezier(.4,0,.2,1)',
-        pseudoElement: '::view-transition-new(root)'
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        control.toggleAttribute('data-motion', event.detail > 0);
+        theme.set(theme.get() === button.value ? 'system' : button.value);
       });
-      await reveal.finished;
-      await transition.finished;
-    } catch (_) {
-      // 页面进入后台、浏览器跳过快照时，主题仍应完成切换。
-      if (transition) {
-        transition.skipTransition();
-        await transition.updateCallbackDone.catch(applyTheme);
-      } else applyTheme();
-    } finally {
-      window.removeEventListener('resize', finishReveal);
-      window.removeEventListener('pagehide', finishReveal);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      reducedMotion.removeEventListener('change', onMotionChange);
-      root.classList.remove('theme-revealing');
-      themeTransitionRunning = false;
-      if (activeThemeTransition === transition) activeThemeTransition = null;
-    }
+    });
+    window.addEventListener('campuswall:theme', update);
+    update();
   }
-  window.CampusWallNavigation.toggleTheme = toggleTheme;
 
   function refreshIcons() {
     var logo = document.querySelector('.navbar .nav-logo');
@@ -173,21 +171,11 @@
       link.innerHTML = icon(names[kind]) + '<span></span>';
       link.querySelector('span').textContent = label;
     });
-    var theme = document.getElementById('themeSwitch');
-    if (theme && !theme.classList.contains('glass-theme-switch') && !theme.querySelector('svg')) {
-      theme.innerHTML = '<svg class="home-icon theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a8 8 0 0 1-11-11A8.5 8.5 0 1 0 20 15Z"></path></svg>' + icon('sun').replace('class="home-icon"', 'class="home-icon theme-sun"');
-    }
   }
 
   function init() {
     refreshIcons();
-    var theme = document.getElementById('themeSwitch');
-    if (theme) {
-      theme.type = 'button';
-      updateThemeButton(theme);
-      theme.addEventListener('click', function () { toggleTheme(theme); });
-      if (window.CampusWallGlassTheme) window.CampusWallGlassTheme(theme, function (value) { return toggleTheme(theme, value === 0 ? 'dark' : 'light'); }, createThemePreview());
-    }
+    initThemeModes();
     var navbar = document.querySelector('.navbar');
     if (navbar) new MutationObserver(refreshIcons).observe(navbar, { childList: true, subtree: true });
     var trigger = document.getElementById('navNotification');
@@ -199,21 +187,13 @@
       });
       return;
     }
-    var badge = document.getElementById('notificationBadge');
-    var drawer;
-    function setBadge(count) {
-      if (!badge) return;
-      badge.hidden = !count;
-      badge.style.display = count > 0 ? 'inline-flex' : 'none';
-      badge.textContent = count > 99 ? '99+' : String(count || 0);
-    }
-    window.updateNotificationBadge = setBadge;
+    var drawer, list;
+    var loading = false;
     async function refreshCount() {
       if (!getToken()) return;
-      try {
-        var result = await authFetch('/api/notifications/unread-count');
-        if (result.code === 200) setBadge(Number(result.data.count) || 0);
-      } catch (_) { /* 下次打开通知时重新核对未读数。 */ }
+      var scope = drawer || document;
+      var result = await authFetch('/api/notifications/unread-count');
+      if (result.code === 200 && scope === (drawer || document)) setNotificationCount(scope, Number(result.data.count));
     }
     function close() { if (drawer && drawer.open) drawer.close(); }
     function build() {
@@ -222,8 +202,14 @@
       drawer.id = 'notificationSidebar';
       drawer.className = 'wall-notification-drawer';
       drawer.setAttribute('aria-labelledby', 'notificationDrawerTitle');
-      drawer.innerHTML = '<header><h2 id="notificationDrawerTitle">通知</h2><button type="button" class="drawer-close" aria-label="关闭通知">×</button></header>' +
-        '<div class="drawer-toolbar"><button type="button" id="drawerReadAll">全部已读</button><a href="/profile?tab=notifications">查看全部</a></div><div id="notificationList" class="drawer-list" aria-live="polite"></div>';
+      drawer.innerHTML = '<header><h2 id="notificationDrawerTitle">通知</h2><button type="button" class="drawer-close" aria-label="关闭通知" autofocus>×</button></header>' +
+        '<div id="notificationList" class="notification-list" aria-live="polite"></div>';
+      list = drawer.querySelector('#notificationList');
+      var all = document.createElement('a');
+      all.className = 'notification-action';
+      all.href = '/profile?tab=notifications';
+      all.textContent = '查看全部';
+      drawer.insertBefore(notificationToolbar(drawer, all, drawer), list);
       document.body.appendChild(drawer);
       drawer.querySelector('.drawer-close').addEventListener('click', close);
       drawer.addEventListener('click', function (event) {
@@ -234,53 +220,36 @@
         document.documentElement.classList.remove('notification-sidebar-open');
         trigger.focus({ preventScroll: true });
       });
-      drawer.querySelector('#drawerReadAll').addEventListener('click', async function (event) {
-        var button = event.currentTarget;
-        button.disabled = true;
-        try {
-          var result = await authFetch('/api/notifications/read-all', { method: 'PUT' });
-          if (result.code !== 200) throw new Error();
-          setBadge(0);
-          await load();
-        } catch (_) { showToast('暂时无法标记已读，请重试', 'error'); }
-        finally { button.disabled = false; }
-      });
     }
+
     async function load() {
-      var list = drawer.querySelector('#notificationList');
+      if (loading || drawer.querySelector('.btn-mark-all').disabled) return;
+      loading = true;
+      drawer.querySelector('.btn-mark-all').hidden = true;
+      drawer.querySelector('.notification-status').textContent = '';
       list.textContent = '正在加载通知…';
       try {
         var result = await authFetch('/api/notifications');
-        if (result.code !== 200 || !result.data || !Array.isArray(result.data.notifications)) throw new Error();
-        setBadge(Number(result.data.unread) || 0);
+        if (result.code !== 200 || !Array.isArray(result.data?.notifications)) throw new Error();
         list.replaceChildren();
-        if (!result.data.notifications.length) { list.textContent = '暂无通知'; return; }
-        result.data.notifications.forEach(function (notification) {
-          var link = document.createElement('a');
-          link.className = 'drawer-notification' + (Number(notification.is_read) === 0 ? ' unread' : '');
-          link.href = notificationHref(notification);
-          var title = document.createElement('strong');
-          title.textContent = notification.title || '通知';
-          var content = document.createElement('span');
-          content.textContent = notification.content || '';
-          var time = document.createElement('small');
-          time.textContent = notification.time_ago || formatTime(notification.created_at);
-          link.append(title, content, time);
-          link.addEventListener('click', function () {
-            if (Number(notification.is_read) === 0) {
-              fetch('/api/notifications/' + encodeURIComponent(notification.id) + '/read', {
-                method: 'PUT', keepalive: true, headers: { Authorization: 'Bearer ' + getToken() }
-              }).catch(function () {});
-              link.classList.remove('unread');
-            }
-          });
-          list.appendChild(link);
-        });
-      } catch (_) {
+        if (result.data.notifications.length) {
+          setNotificationCount(drawer, Number(result.data.unread));
+          appendNotifications(list, result.data.notifications, { refreshCount: refreshCount, toastRoot: drawer });
+        } else {
+          setNotificationCount(drawer, 0);
+          drawer.querySelector('.notification-status').textContent = '';
+          list.textContent = '暂无通知';
+        }
+      } catch (error) {
         list.textContent = '通知暂时无法加载。';
         var retry = document.createElement('button');
-        retry.type = 'button'; retry.textContent = '重新加载';
-        retry.addEventListener('click', load); list.appendChild(retry);
+        retry.type = 'button';
+        retry.className = 'notification-action';
+        retry.textContent = '重新加载';
+        retry.addEventListener('click', load);
+        list.appendChild(retry);
+      } finally {
+        loading = false;
       }
     }
     trigger.addEventListener('click', function () {

@@ -32,12 +32,12 @@ function buildPagesDemo(root, base = '/school_wall/') {
       content = content.replace(/(["'`])\/post\//g, '$1' + base + 'post-detail.html?id=');
       content = content.replace(/(["'`])\/admin\/mp-draft(?=[?"'`])/g, '$1' + base + 'admin/mp-draft.html');
       for (const alias of aliases) {
-        content = content.replace(new RegExp('(["\'`])/' + alias + '(?=[?"\'`])', 'g'), '$1' + base + alias + '.html');
+        content = content.replace(new RegExp('(["\'`])/' + alias + '(?=[?#"\'`])', 'g'), '$1' + base + alias + '.html');
       }
       content = content.replace(/(["'`])\/admin(?=["'`])/g, '$1' + base + 'admin/');
-      content = content.replace(/(["'`])\/(?=(?:css|js|images|uploads|admin)\/)/g, '$1' + base);
+      content = content.replace(/(["'`])\/(?=(?:css|js|fonts|images|uploads|admin)\/)/g, '$1' + base);
       content = content.replace(new RegExp(base.replace(/\//g, '\\/') + 'images/gzh\\.(?:png|jpg)', 'g'), base + 'demo/wechat-disabled.svg');
-      content = content.replace(/url\(\s*(["']?)\/(?=(?:css|images|uploads)\/)/g, 'url($1' + base);
+      content = content.replace(/url\(\s*(["']?)\/(?=(?:css|fonts|images|uploads)\/)/g, 'url($1' + base);
       content = content.replace(/href=(["'])\/\1/g, 'href=$1' + base + '$1');
       content = content.replace(/(window\.location(?:\.href)?\s*=\s*)(["'])\/\2/g, '$1$2' + base + '$2');
       if (file === 'js/detail.js') content = content.replace(

@@ -30,7 +30,6 @@ body.profile-page {
   color: var(--profile-ink);
   min-height: 100vh;
 }
-
 body.profile-page .main-content {
   box-sizing: border-box;
   width: min(940px, calc(100% - 40px));
@@ -464,57 +463,6 @@ body.profile-page .profile-action-btn:hover .profile-action-arrow {
 }
 
 /* --------------------------------------------------------------------------
-   5. 意见反馈内联表单 (#feedbackInlineForm)
-   -------------------------------------------------------------------------- */
-body.profile-page #feedbackInlineForm {
-  box-sizing: border-box;
-  padding: 20px !important;
-  margin-top: 14px !important;
-  background: var(--profile-elevated) !important;
-  border: 1px solid var(--profile-line) !important;
-  border-radius: 18px !important;
-  box-shadow: none !important;
-}
-
-body.profile-page #feedbackInlineForm input,
-body.profile-page #feedbackInlineForm select,
-body.profile-page #feedbackInlineForm textarea {
-  box-sizing: border-box !important;
-  border: 1px solid var(--profile-line) !important;
-  border-radius: 12px !important;
-  background: var(--profile-card) !important;
-  color: var(--profile-ink) !important;
-  padding: 11px 14px !important;
-  font-family: inherit !important;
-  font-size: 16px !important;
-  transition: border-color 0.2s, box-shadow 0.2s !important;
-}
-
-body.profile-page #feedbackInlineForm input:focus,
-body.profile-page #feedbackInlineForm select:focus,
-body.profile-page #feedbackInlineForm textarea:focus {
-  outline: none !important;
-  border-color: var(--profile-accent) !important;
-  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.15) !important;
-}
-
-body.profile-page #fbSubmitBtn {
-  min-height: 46px;
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, #FF6B9D, #C084FC) !important;
-  color: #FFFFFF !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-  box-shadow: 0 4px 16px rgba(255, 107, 157, 0.3) !important;
-  transition: all 0.2s ease !important;
-}
-
-body.profile-page #fbSubmitBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(255, 107, 157, 0.4) !important;
-}
-
-/* --------------------------------------------------------------------------
    6. 微信绑定卡 (#wechatBindCard) 与 邮件通知卡 (#notifySettingsCard)
    -------------------------------------------------------------------------- */
 body.profile-page .wechat-bind-card,
@@ -791,28 +739,6 @@ body.profile-page .profile-post-author .user-name { overflow-wrap: anywhere; }
 body.profile-page .profile-author-badges { display: contents; }
 body.profile-page .profile-author-badges > span { max-width: 100%; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; }
 
-body.profile-page .notification-item {
-  background: var(--profile-card) !important;
-  border: 1px solid var(--profile-line) !important;
-  border-radius: 14px !important;
-  padding: 14px 18px !important;
-  margin-bottom: 10px !important;
-  transition: all 0.2s ease !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02) !important;
-}
-
-body.profile-page .notification-item.unread {
-  background: linear-gradient(135deg, rgba(255, 246, 249, 0.9), rgba(254, 242, 248, 0.9)) !important;
-  border-left: 4px solid var(--profile-accent) !important;
-  border-color: rgba(255, 107, 157, 0.25) !important;
-}
-
-body.profile-page .notification-item:hover {
-  transform: translateY(-2px);
-  border-color: var(--profile-soft-border) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04) !important;
-}
-
 body.profile-page .btn-profile-load-more {
   min-height: 44px;
   margin: 10px 24px 24px;
@@ -896,15 +822,9 @@ html[data-theme="dark"] body.profile-page .profile-tab:hover {
 }
 
 html[data-theme="dark"] body.profile-page .post-card,
-html[data-theme="dark"] body.profile-page .song-item,
-html[data-theme="dark"] body.profile-page .notification-item {
+html[data-theme="dark"] body.profile-page .song-item {
   background: var(--profile-card) !important;
   border-color: var(--profile-line) !important;
-}
-
-html[data-theme="dark"] body.profile-page .notification-item.unread {
-  background: linear-gradient(135deg, rgba(42, 30, 45, 0.9), rgba(35, 30, 42, 0.9)) !important;
-  border-color: rgba(255, 143, 181, 0.3) !important;
 }
 
 html[data-theme="dark"] body.profile-page .notify-setting-item {

@@ -31,12 +31,14 @@ function createHarness() {
   };
   const windowObject = {
     innerHeight: 900,
+    matchMedia() { return { matches: false }; },
     addEventListener() {},
     setTimeout,
     clearTimeout,
     scrollTo() {}
   };
   const documentObject = {
+    readyState: 'loading',
     addEventListener() {},
     getElementById(id) {
       return elements[id] || null;

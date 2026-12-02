@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var slotCardsGrid = document.getElementById('slotCardsGrid');
   var slotSelect = document.getElementById('slotSelect');
   var dateSelect = document.getElementById('dateSelect');
+  var dateCardsGrid = document.getElementById('dateCardsGrid');
   var dateSelectGroup = document.getElementById('dateSelectGroup');
   var submitBtn = document.getElementById('submitSong');
   var radioLoginPrompt = document.getElementById('radioLoginPrompt');
@@ -80,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function() {
       return slot.dates && slot.dates.some(function(date) { return Number(date.remaining) > 0; });
     });
     radioForm.querySelectorAll('input:not([type="hidden"]), textarea, select').forEach(function(control) {
-      control.disabled = !hasRadioToken || !available;
+      control.disabled = !hasRadioToken || !available || control.hasAttribute('data-full');
     });
     if (!hasRadioToken) {
       submitBtn.disabled = true;
@@ -88,7 +89,9 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     var selectedSlot = timeSlots.find(function(slot) { return String(slot.id) === String(selectedSlotId); });
-    var selectedSlotHasDate = selectedSlot && selectedSlot.dates && selectedSlot.dates.some(function(date) { return Number(date.remaining) > 0; });
+    var selectedSlotHasDate = selectedSlot && selectedSlot.dates && selectedSlot.dates.some(function(date) {
+      return String(date.id) === String(selectedDateId) && Number(date.remaining) > 0;
+    });
     submitBtn.disabled = !available || (selectedSlotId != null && !selectedSlotHasDate);
     submitBtn.textContent = available ? '提交点歌' : (radioSlotsReady ? '暂无可点日期' : '正在核对开放日期…');
     submitBtn.setAttribute('aria-disabled', submitBtn.disabled ? 'true' : 'false');
@@ -119,8 +122,6 @@ document.addEventListener('DOMContentLoaded', function() {
       if (retryBtn) retryBtn.addEventListener('click', retry);
     }
   }
-
-  if (dateSelect) dateSelect.removeAttribute('required');
 
   var msgTextarea = document.getElementById('songMessage');
   if (msgTextarea) {
@@ -185,39 +186,41 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  window.selectSlot = function(slotId) {
-    selectedSlotId = slotId;
-    selectedDateId = null;
-    slotSelect.value = slotId;
-    syncSlotSelectionState();
+  function renderDateCards(slot) {
+    var dates = slot ? slot.dates || [] : [];
+    var showYear = new Set(dates.map(function(date) { return date.date.slice(0, 4); })).size > 1;
+    dateSelectGroup.style.display = dates.length ? 'block' : 'none';
+    dateCardsGrid.innerHTML = dates.map(function(date) {
+      var remaining = Number(date.remaining);
+      var isFull = remaining <= 0;
+      var dateLabel = date.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, (showYear ? '$1年' : '') + '$2月$3日');
+      return '<label class="date-card-item' + (isFull ? ' disabled' : '') + '">' +
+        '<input type="radio" name="radioDate" value="' + Number(date.id) + '"' +
+        (String(selectedDateId) === String(date.id) ? ' checked' : '') + (isFull ? ' data-full disabled' : '') + '>' +
+        '<span class="date-card-copy"><time datetime="' + escapeHtml(date.date).replace(/"/g, '&quot;') + '">' + escapeHtml(dateLabel) + '</time>' +
+        '<span class="date-card-meta"><span>' + escapeHtml(date.week) + '</span><span>' +
+        (isFull ? '已满' : '余 ' + remaining + ' 首') + '</span></span></span></label>';
+    }).join('');
+  }
 
-    var slot = timeSlots.find(s => s.id == slotId);
-    if (slot && slot.dates && slot.dates.length > 0) {
-      dateSelectGroup.style.display = 'block';
-      var html = '<option value="">选一个还有名额的日期</option>';
-      slot.dates.forEach(function(d) {
-        var remaining = Math.max(0, Number(d.remaining) || 0);
-        html += '<option value="' + d.id + '"' + (remaining === 0 ? ' disabled' : '') + '>' +
-          d.date + '（' + d.week + '）' + (remaining > 0 ? ' 还剩 ' + remaining + ' 首' : ' 已满，暂时不能候补') + '</option>';
-      });
-      dateSelect.innerHTML = html;
-      if (pendingRadioDraft && String(pendingRadioDraft.slotId) === String(slotId) && pendingRadioDraft.dateId) {
-        var draftDate = dateSelect.querySelector('option[value="' + String(pendingRadioDraft.dateId).replace(/"/g, '') + '"]');
-        if (draftDate && !draftDate.disabled) {
-          dateSelect.value = pendingRadioDraft.dateId;
-          selectedDateId = pendingRadioDraft.dateId;
-        }
-        pendingRadioDraft = null;
-      }
-    } else {
-      dateSelectGroup.style.display = 'none';
-    }
+  window.selectSlot = function(slotId, dateId) {
+    var slot = timeSlots.find(function(item) { return String(item.id) === String(slotId); });
+    var selectedDate = slot && (slot.dates || []).find(function(date) {
+      return String(date.id) === String(dateId) && Number(date.remaining) > 0;
+    });
+    selectedSlotId = slot ? slot.id : null;
+    selectedDateId = selectedDate ? selectedDate.id : null;
+    slotSelect.value = selectedSlotId == null ? '' : selectedSlotId;
+    dateSelect.value = selectedDateId == null ? '' : selectedDateId;
+    syncSlotSelectionState();
+    renderDateCards(slot);
     updateSubmitAvailability();
     saveRadioDraft();
   };
 
-  dateSelect.addEventListener('change', function() {
-    selectedDateId = this.value;
+  dateCardsGrid.addEventListener('change', function(event) {
+    selectedDateId = event.target.value;
+    dateSelect.value = selectedDateId;
     updateSubmitAvailability();
     saveRadioDraft();
   });
@@ -226,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function() {
     slotCardsGrid.addEventListener('click', function(event) {
       var card = event.target.closest('.slot-card-item');
       if (!card || !slotCardsGrid.contains(card)) return;
-      window.selectSlot(card.getAttribute('data-slot-id'));
+      window.selectSlot(card.getAttribute('data-slot-id'), selectedDateId);
     });
 
     slotCardsGrid.addEventListener('keydown', function(event) {
@@ -249,6 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   async function loadTimeSlots() {
     radioSlotsReady = false;
+    dateSelectGroup.style.display = 'none';
     updateSubmitAvailability();
     renderRadioState(slotCardsGrid, '加载播放时段...', 'loading');
     try {
@@ -294,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function renderSlotCards() {
     if (!slotCardsGrid) return;
     if (!timeSlots || timeSlots.length === 0) {
-      updateSubmitAvailability();
+      window.selectSlot(null);
       renderRadioState(slotCardsGrid, '暂无可用播放时段', 'empty');
       return;
     }
@@ -308,7 +312,6 @@ document.addEventListener('DOMContentLoaded', function() {
       html += '<div class="slot-card-time">' + escapeHtml(slot.start_time || '') + ' - ' + escapeHtml(slot.end_time || '') + '</div>';
       if (hasDates) {
         var availableDateCount = slot.dates.filter(function(date) { return Number(date.remaining) > 0; }).length;
-        var fullDateCount = slot.dates.length - availableDateCount;
         html += '<div class="slot-card-remaining">' + (availableDateCount > 0 ? availableDateCount + ' 个日期可选' : '名额已满') + '</div>';
       } else {
         html += '<div class="slot-card-remaining">近期暂无开放日期</div>';
@@ -319,11 +322,9 @@ document.addEventListener('DOMContentLoaded', function() {
     slotCardsGrid.setAttribute('role', 'radiogroup');
     slotCardsGrid.setAttribute('aria-labelledby', 'slotSelectLabel');
     slotCardsGrid.innerHTML = html;
-    syncSlotSelectionState();
-    if (pendingRadioDraft && pendingRadioDraft.slotId) {
-      window.selectSlot(pendingRadioDraft.slotId);
-    }
-    updateSubmitAvailability();
+    var draft = pendingRadioDraft;
+    pendingRadioDraft = null;
+    window.selectSlot(draft ? draft.slotId : selectedSlotId, draft ? draft.dateId : selectedDateId);
   }
 
   async function loadPlaylist() {
@@ -556,8 +557,7 @@ document.addEventListener('DOMContentLoaded', function() {
           loadPlaylist();
           loadMySongs();
           var info = songName + ' - ' + artist;
-          var selectedDate = dateSelect.querySelector('option[value="' + dateId + '"]');
-          var dateInfo = selectedDate ? selectedDate.textContent : '';
+          var dateInfo = selectedDate ? selectedDate.date + '（' + selectedDate.week + '）' : '';
           showSongSubmitConfirm(info, dateInfo, toWhom, message);
         } else {
           var errorMessage = data.message || '提交失败';

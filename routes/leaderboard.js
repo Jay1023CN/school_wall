@@ -21,7 +21,8 @@ router.get('/', async (req, res) => {
         title = '🔥 热门帖子（点赞最多）';
         [data] = await pool.execute(`
           SELECT p.id, p.title, SUBSTRING(p.content, 1, 100) as content, p.likes_count, p.views, p.created_at,
-                 u.nickname, u.username, u.avatar,
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END AS nickname,
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END AS avatar,
                  COALESCE(comment_counts.comments_count, 0) as comments_count
           FROM posts p
           LEFT JOIN users u ON p.user_id = u.id
@@ -40,7 +41,8 @@ router.get('/', async (req, res) => {
         title = '👁️ 热门帖子（浏览最多）';
         [data] = await pool.execute(`
           SELECT p.id, p.title, SUBSTRING(p.content, 1, 100) as content, p.likes_count, p.views, p.created_at,
-                 u.nickname, u.username, u.avatar
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END AS nickname,
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END AS avatar
           FROM posts p
           LEFT JOIN users u ON p.user_id = u.id
           WHERE p.is_deleted = 0 AND p.status = 'approved'
@@ -52,13 +54,13 @@ router.get('/', async (req, res) => {
       case 'users':
         title = '🏆 活跃用户（发帖最多）';
         [data] = await pool.execute(`
-          SELECT u.id, u.nickname, u.username, u.avatar,
+          SELECT u.id, u.nickname, u.avatar,
                  COUNT(DISTINCT p.id) as post_count,
                  COUNT(l.id) as likes_received
           FROM users u
-          INNER JOIN posts p ON p.user_id = u.id AND p.is_deleted = 0 AND p.status = 'approved'
+          INNER JOIN posts p ON p.user_id = u.id AND p.is_deleted = 0 AND p.status = 'approved' AND p.is_anonymous = 0
           LEFT JOIN likes l ON l.post_id = p.id
-          GROUP BY u.id, u.nickname, u.username, u.avatar
+          GROUP BY u.id, u.nickname, u.avatar
           ORDER BY post_count DESC, likes_received DESC, u.id ASC
           LIMIT ?
         `, [limit]);
@@ -68,7 +70,8 @@ router.get('/', async (req, res) => {
         title = '💬 热门帖子（评论最多）';
         [data] = await pool.execute(`
           SELECT p.id, p.title, SUBSTRING(p.content, 1, 100) as content, p.likes_count, p.views, p.created_at,
-                 u.nickname, u.username, u.avatar,
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.nickname END AS nickname,
+                 CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.avatar END AS avatar,
                  COALESCE(comment_counts.comments_count, 0) as comments_count
           FROM posts p
           LEFT JOIN users u ON p.user_id = u.id
@@ -88,10 +91,10 @@ router.get('/', async (req, res) => {
         const since = `${getChinaDate(-7)} 00:00:00`;
         [data] = await pool.execute(`
           SELECT p.id, p.title, SUBSTRING(p.content, 1, 100) as content, p.likes_count, p.created_at,
-                 u.id as user_id, u.nickname, u.username, u.avatar
+                 u.id as user_id, u.nickname, u.avatar
           FROM posts p
           LEFT JOIN users u ON p.user_id = u.id
-          WHERE p.created_at >= ? AND p.is_deleted = 0 AND p.status = 'approved'
+          WHERE p.created_at >= ? AND p.is_deleted = 0 AND p.status = 'approved' AND p.is_anonymous = 0
           ORDER BY p.likes_count DESC, p.id DESC
           LIMIT ?
         `, [since, limit]);

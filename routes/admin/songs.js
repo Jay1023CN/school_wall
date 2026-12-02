@@ -13,6 +13,36 @@ const { normalizeSongRejectReasons } = require('../../services/song-reject-reaso
 
 const router = express.Router();
 
+async function loadSongQueue() {
+  const [rows] = await pool.execute(`
+    SELECT id, status
+    FROM song_requests
+    WHERE deleted_at IS NULL AND status IN ('pending', 'approved')
+    ORDER BY created_at ASC, id ASC
+  `);
+  const positions = new Map();
+  const totals = { pending: 0, approved: 0 };
+  rows.forEach((row, index) => {
+    totals[row.status] += 1;
+    positions.set(row.id, {
+      status: row.status,
+      queue_position: index + 1,
+      status_queue_position: totals[row.status]
+    });
+  });
+  return song => {
+    const position = positions.get(song.id);
+    const active = position && position.status === song.status;
+    return {
+      ...song,
+      queue_position: active ? position.queue_position : null,
+      queue_total: rows.length,
+      status_queue_position: active ? position.status_queue_position : null,
+      status_queue_total: active ? totals[song.status] : 0
+    };
+  };
+}
+
 async function notifySongResultInApp(song, status, reason, songId) {
   if (!song || !song.user_id || !['approved', 'rejected', 'played'].includes(status)) return;
   const songName = song.song_name || '这首歌';
@@ -54,7 +84,7 @@ router.put('/song-reject-reasons', requirePermission('songs:review'), async (req
 router.get('/songs', requirePermission('songs:review'), async (req, res) => {
   try {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
-    const { status, slot_id, keyword } = req.query;
+    const { status, slot_id, keyword, sort } = req.query;
 
     let whereClause = 'sr.deleted_at IS NULL';
     const params = [];
@@ -72,7 +102,15 @@ router.get('/songs', requirePermission('songs:review'), async (req, res) => {
       params.push(kw, kw, kw, kw);
     }
 
-    const [[songs], [countResult]] = await Promise.all([
+    let orderBySql = `ORDER BY CASE sr.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+               sr.hot_score DESC, sr.created_at DESC, sr.id DESC`;
+    if (sort === 'time_asc') {
+      orderBySql = 'ORDER BY sr.created_at ASC, sr.id ASC';
+    } else if (sort === 'time_desc') {
+      orderBySql = 'ORDER BY sr.created_at DESC, sr.id DESC';
+    }
+
+    const [[songs], [countResult], withQueuePosition] = await Promise.all([
       pool.execute(`
       SELECT sr.*, ts.name as slot_name, ts.start_time, ts.end_time, u.username, u.nickname,
              DATE_FORMAT(sd.play_date, '%Y-%m-%d') as play_date
@@ -81,8 +119,7 @@ router.get('/songs', requirePermission('songs:review'), async (req, res) => {
       LEFT JOIN slot_dates sd ON sr.slot_date_id = sd.id
       LEFT JOIN users u ON sr.user_id = u.id
       WHERE ${whereClause}
-      ORDER BY CASE sr.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
-               sr.hot_score DESC, sr.created_at DESC, sr.id DESC
+      ${orderBySql}
       LIMIT ? OFFSET ?
     `, [...params, parseInt(limit), parseInt(offset)]),
       pool.execute(`
@@ -90,13 +127,14 @@ router.get('/songs', requirePermission('songs:review'), async (req, res) => {
       FROM song_requests sr
       LEFT JOIN users u ON sr.user_id = u.id
       WHERE ${whereClause}
-    `, params)
+    `, params),
+      loadSongQueue()
     ]);
 
     res.json({
       code: 200,
       data: {
-        songs,
+        songs: songs.map(withQueuePosition),
         total: countResult[0].total,
         totalPages: Math.ceil(countResult[0].total / limit)
       }
@@ -122,7 +160,8 @@ router.get('/songs/:id', requirePermission('songs:review'), async (req, res) => 
       return res.json({ code: 404, message: '点歌记录不存在' });
     }
 
-    res.json({ code: 200, data: songs[0] });
+    const withQueuePosition = await loadSongQueue();
+    res.json({ code: 200, data: withQueuePosition(songs[0]) });
   } catch (err) {
     res.json({ code: 500, message: '服务器错误' });
   }

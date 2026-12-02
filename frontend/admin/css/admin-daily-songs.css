@@ -236,7 +236,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 15px 17px;
+            padding-block: 15px;
+            padding-inline: calc(var(--admin-space-4) - 1px);
             color: #392A58;
             cursor: pointer;
             list-style: none;
@@ -248,7 +249,7 @@
         .song-reject-library-title { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
         .song-reject-library-title strong { font-size: .94rem; }
         .song-reject-library-title span { color: #8A7B9D; font-size: .76rem; }
-        .song-reject-library-body { padding: 0 17px 17px; border-top: 1px solid #EEE8F5; }
+        .song-reject-library-body { padding: 0 calc(var(--admin-space-4) - 1px) 17px; border-top: 1px solid #EEE8F5; }
         .song-reject-library-hint { margin: 14px 0 12px; color: #756782; font-size: .79rem; line-height: 1.55; }
         .song-reject-reason-list { display: grid; gap: 10px; }
         .song-reject-reason-item { display: grid; gap: 9px; padding: 12px; border: 1px solid #E8E0F0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(72, 44, 102, .04); }
@@ -383,8 +384,7 @@
         #song-reject-reason-modal .song-reject-modal-footer { padding: 14px 22px 20px; border-top: 1px solid #EEE8F7; background: #FCFBFE; }
 
 
-        #toast-container { position: fixed; inset: 0; z-index: var(--admin-z-toast); pointer-events: none; }
-        #toast-container .toast { z-index: 1; }
+        #toast-container { z-index: var(--admin-z-toast); }
 
         [data-theme="dark"] .song-reject-library { border-color: #493960; background: #272033; box-shadow: 0 5px 18px rgba(0, 0, 0, .15); }
         [data-theme="dark"] .song-reject-library > summary { color: #F0E9FA; }
@@ -419,8 +419,8 @@
 
         @media (max-width: 768px) {
             .song-reject-library { margin: 10px 0; border-radius: 12px; }
-            .song-reject-library > summary { align-items: flex-start; padding: 12px; }
-            .song-reject-library-body { padding: 0 10px 10px; }
+            .song-reject-library > summary { align-items: flex-start; padding-block: 12px; }
+            .song-reject-library-body { padding-block-end: 10px; }
             .song-reject-reason-item { gap: 8px; padding: 10px; }
             .song-reject-reason-head { align-items: flex-start; flex-direction: column; gap: 8px; }
             .song-reject-reason-actions { width: 100%; justify-content: stretch; }

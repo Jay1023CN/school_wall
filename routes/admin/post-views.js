@@ -68,11 +68,9 @@ router.get('/post-views', requirePermission('post-views:view'), async (req, res)
 
     const [records] = await pool.execute(`
       SELECT pv.id, pv.post_id, pv.user_id, pv.viewer_ip, pv.ip_region, pv.viewer_nickname, pv.viewed_at,
-             p.title as post_title, p.content as post_content,
-             u.email as user_email
+             p.title as post_title
       FROM post_views pv
       LEFT JOIN posts p ON pv.post_id = p.id
-      LEFT JOIN users u ON pv.user_id = u.id
       WHERE ${whereClause}
       ORDER BY pv.viewed_at DESC
       LIMIT ? OFFSET ?

@@ -10,6 +10,53 @@ const { escapeHtml } = require('../services/html-utils');
 const { auth, isStaff, superAdminOnly, requirePermission } = require('../middleware/auth');
 const { getPagination } = require('../services/pagination');
 const { getChinaDate, getChinaDayOfWeek } = require('../services/date');
+const examCountdown = require('../frontend/js/exam-countdown');
+const edition = require('../frontend/admin/js/mp-draft-theme-visuals');
+const previewThemes = require('../frontend/admin/js/mp-draft-preview-themes');
+const serverTheme = previewThemes[0];
+
+function isValidEditionPeriodKey(column, periodKey) {
+  const match = String(periodKey || '').match(/^(daily|song|weekly):(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match || match[1] !== column) return false;
+  const year = Number(match[2]);
+  const month = Number(match[3]);
+  const day = Number(match[4]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day) return false;
+  return column !== 'weekly' || getChinaDayOfWeek(periodKey.slice(7)) === 1;
+}
+
+async function resolveEditionSelectionForRequest(column, periodValue, requestedThemeId, dbPool = pool) {
+  if (requestedThemeId && !previewThemes.isThemeId(requestedThemeId)) throw new Error('无效的公众号版式');
+  const periodKey = previewThemes.getPeriodKey(column, periodValue);
+  let autoId = previewThemes.selectForPeriod(column, periodKey).id;
+  const [rows] = await dbPool.execute(
+    `SELECT
+       JSON_UNQUOTE(JSON_EXTRACT(payload, '$.edition.themeId')) AS theme_id,
+       JSON_UNQUOTE(JSON_EXTRACT(payload, '$.edition.periodKey')) AS period_key
+     FROM mp_sync_jobs
+     WHERE status IN ('done', 'draft_created', 'mark_failed')
+       AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.edition.column')) = ?
+     ORDER BY (JSON_UNQUOTE(JSON_EXTRACT(payload, '$.edition.periodKey')) = ?) DESC,
+       updated_at DESC, id DESC
+     LIMIT 1`,
+    [column, periodKey]
+  );
+  const history = rows[0];
+  if (history && previewThemes.isThemeId(history.theme_id) && isValidEditionPeriodKey(column, history.period_key)) {
+    if (history.period_key === periodKey) {
+      autoId = history.theme_id;
+    } else {
+      const historyTheme = previewThemes.find(theme => theme.id === history.theme_id);
+      const family = edition.get(historyTheme).family;
+      const ids = previewThemes.autoThemeIds;
+      const index = ids.findIndex(id => edition.get(previewThemes.find(theme => theme.id === id)).family === family);
+      autoId = ids[(index + 1) % ids.length];
+    }
+  }
+  const id = requestedThemeId || autoId;
+  return { theme: previewThemes.find(theme => theme.id === id), id, periodKey, autoId, mode: requestedThemeId ? 'manual' : 'auto' };
+}
 
 function normalizeWeeklyPeriod(period) {
   return period === 'month'
@@ -64,11 +111,11 @@ async function getActiveUsers(period, userIds, limit) {
 function renderWechatVideoCard(post) {
   if (!post || !post.video_url) return '';
   const postUrl = `https://campus.example.com/post/${encodeURIComponent(post.id)}`;
-  return '<table width="100%" cellpadding="0" cellspacing="0" style="margin:14px 0;"><tr><td style="background:#F3F0FF;padding:16px;text-align:center;border:1px solid #E7DEFF;">' +
+  return '<table width="100%" cellpadding="0" cellspacing="0" style="margin:14px 0;"><tr><td style="background:#faf6f0;padding:16px;text-align:center;border:1px solid #eadfd6;border-radius:12px;">' +
     '<div style="font-size:22px;margin-bottom:6px;">🎬</div>' +
-    '<div style="font-size:15px;font-weight:bold;color:#6554C0;margin-bottom:6px;">本帖包含视频</div>' +
-    '<div style="font-size:12px;color:#888;line-height:1.7;margin-bottom:10px;">公众号草稿不直接嵌入站外视频，点击下方按钮可在校墙播放</div>' +
-    '<a href="' + postUrl + '" style="display:inline-block;background:#7259D9;color:#fff;text-decoration:none;padding:9px 18px;border-radius:18px;font-size:13px;">▶ 打开原帖播放视频</a>' +
+    '<div style="font-size:15px;font-weight:bold;color:#3a2d28;margin-bottom:6px;">本帖包含视频</div>' +
+    '<div style="font-size:12px;color:#8a7b74;line-height:1.7;margin-bottom:10px;">公众号草稿不直接嵌入站外视频，点击下方按钮可在校墙播放</div>' +
+    '<a href="' + postUrl + '" style="display:inline-block;background:#d9587a;color:#fff;text-decoration:none;padding:9px 18px;border-radius:999px;font-size:13px;">▶ 打开原帖播放视频</a>' +
     '</td></tr></table>';
 }
 
@@ -240,6 +287,36 @@ function getWeeklySongScheduleRange() {
     label: formatMonthDay(weekStart) + '—' + formatMonthDay(addBusinessDays(weekEnd, -1)) };
 }
 
+async function queryHotPosts({ hours, limit, excludeSynced = false }) {
+  const hasTimeCondition = hours > 0;
+  const timeCondition = hasTimeCondition
+    ? 'AND p.created_at >= DATE_SUB(NOW(), INTERVAL ? HOUR)'
+    : '';
+  const syncedPostCondition = excludeSynced
+    ? 'AND NOT EXISTS (SELECT 1 FROM mp_post_syncs s WHERE s.post_id = p.id)'
+    : '';
+  const params = hasTimeCondition ? [hours, limit] : [limit];
+  const [posts] = await pool.execute(`
+    SELECT
+      p.id, p.title, p.content, p.created_at, p.likes_count,
+      p.views as view_count,
+      CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(u.nickname, u.username, '同学') END AS author,
+      p.is_anonymous,
+      COUNT(DISTINCT c.id) as comment_count,
+      p.images, p.video_url, p.video_poster
+    FROM posts p
+    LEFT JOIN users u ON p.user_id = u.id
+    LEFT JOIN comments c ON c.post_id = p.id
+    WHERE p.status = 'approved' AND p.is_deleted = 0
+      ${timeCondition}
+      ${syncedPostCondition}
+    GROUP BY p.id
+    ORDER BY (p.likes_count * 2 + COUNT(DISTINCT c.id) * 3 + COALESCE(p.views, 0) * 0.1) DESC
+    LIMIT ?
+  `, params);
+  return posts;
+}
+
 router.use(auth, isStaff, superAdminOnly);
 
 router.post('/cover-prompt', requirePermission('songs:review'), async (req, res) => {
@@ -260,35 +337,11 @@ router.get('/hot-posts', async (req, res) => {
     if (hours < 0) hours = 24;
     if (hours > 24 * 30) hours = 24 * 30;
     const limit = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 }).limit;
-    const syncedPostCondition = req.query.excludeSynced === '1'
-      ? 'AND NOT EXISTS (SELECT 1 FROM mp_post_syncs s WHERE s.post_id = p.id)'
-      : '';
-
-    let timeCondition = '';
-    let params = [limit];
-    if (hours > 0) {
-      timeCondition = 'AND p.created_at >= DATE_SUB(NOW(), INTERVAL ? HOUR)';
-      params.unshift(hours);
-    }
-
-    const [posts] = await pool.execute(`
-      SELECT 
-        p.id, p.title, p.content, p.created_at, p.likes_count,
-        p.views as view_count,
-        CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(u.nickname, u.username, '同学') END AS author,
-        p.is_anonymous,
-        COUNT(DISTINCT c.id) as comment_count,
-        p.images, p.video_url, p.video_poster
-      FROM posts p
-      LEFT JOIN users u ON p.user_id = u.id
-      LEFT JOIN comments c ON c.post_id = p.id
-      WHERE p.status = 'approved' AND p.is_deleted = 0
-        ${timeCondition}
-        ${syncedPostCondition}
-      GROUP BY p.id
-      ORDER BY (p.likes_count * 2 + COUNT(DISTINCT c.id) * 3 + COALESCE(p.views, 0) * 0.1) DESC
-      LIMIT ?
-    `, params);
+    const posts = await queryHotPosts({
+      hours,
+      limit,
+      excludeSynced: req.query.excludeSynced === '1'
+    });
 
     res.json({
       code: 200,
@@ -361,9 +414,10 @@ router.get('/extra-info', async (req, res) => {
       Promise.resolve(mpDraftService.getDateInfo())
     ]);
 
+    const selection = await resolveEditionSelectionForRequest('song', dateInfo.date, req.query.theme_id);
     res.json({
       code: 200,
-      data: { weather, hitokoto, dateInfo },
+      data: { weather, hitokoto, dateInfo, theme: { id: selection.id, mode: selection.mode, periodKey: selection.periodKey, autoId: selection.autoId } },
       message: '获取成功'
     });
   } catch (err) {
@@ -423,12 +477,17 @@ async function uploadImagesToWeixin(htmlContent, beforeExternal) {
 
 async function prepareArticleForWeixin(article, onVideoProgress, beforeExternal) {
   var articleCopy = mpDraftService.normalizeDraftArticle(JSON.parse(JSON.stringify(article)));
+  if (!articleCopy.thumb_media_id && edition.coverImage(articleCopy.content)) {
+    if (beforeExternal) await beforeExternal();
+    articleCopy.thumb_media_id = await mpDraftService.getEditionThumbMediaId(articleCopy.content);
+  }
   var videoUpload = await uploadVideosToWeixin(articleCopy.content || '', onVideoProgress, beforeExternal);
   articleCopy.content = videoUpload.content;
 
   var imageUpload = await uploadImagesToWeixin(articleCopy.content, beforeExternal);
   articleCopy.content = imageUpload.content;
   articleCopy.text_stats = mpDraftService.getArticleTextStats(articleCopy);
+  articleCopy.content = articleCopy.content.replace(/__MP_VISIBLE_TEXT_COUNT__/g, articleCopy.text_stats.total.toLocaleString());
 
   return {
     article: articleCopy,
@@ -555,13 +614,13 @@ function getPostViewUrl(value) {
 
 function buildSyncedVideoHTML(posterUrl, viewUrl, uploaded, message) {
   var cover = posterUrl
-    ? '<img src="' + escapeHtml(posterUrl) + '" alt="视频封面" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:9px;background:#172c2a;">'
-    : '<div style="display:flex;align-items:center;justify-content:center;min-height:120px;border-radius:9px;background:#172c2a;color:#fff;font-size:38px;">🎬</div>';
-  var color = uploaded ? '#2e9b68' : '#c47a00';
-  return '<div data-mp-video-status="' + (uploaded ? 'success' : 'failed') + '" style="margin:14px 0;padding:12px;background:#f7f8fc;border-radius:12px;border:1px solid #ececf5;">' +
+    ? '<img src="' + escapeHtml(posterUrl) + '" alt="视频封面" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:10px;background:#2b2321;">'
+    : '<div style="display:flex;align-items:center;justify-content:center;min-height:120px;border-radius:10px;background:#2b2321;color:#fff;font-size:38px;">🎬</div>';
+  var color = uploaded ? '#2e7d5b' : '#b86e2e';
+  return '<div data-mp-video-status="' + (uploaded ? 'success' : 'failed') + '" style="margin:14px 0;padding:12px;background:#faf6f0;border-radius:12px;border:1px solid #eadfd6;">' +
     cover +
     '<div style="margin-top:8px;font-size:13px;line-height:1.7;color:' + color + ';">' + (uploaded ? '✅ ' : '⚠️ ') + escapeHtml(message) + '</div>' +
-    '<div style="margin-top:5px;text-align:center;font-size:12px;line-height:1.6;"><a href="' + escapeHtml(viewUrl) + '" style="color:#667eea;text-decoration:none;">点击打开校墙观看视频 →</a></div>' +
+    '<div style="margin-top:5px;text-align:center;font-size:12px;line-height:1.6;"><a href="' + escapeHtml(viewUrl) + '" style="color:#d9587a;text-decoration:none;">点击打开校墙观看视频 →</a></div>' +
     '</div>';
 }
 
@@ -570,11 +629,11 @@ function buildPostVideoHTML(post) {
   if (!videoUrl) return '';
   var posterUrl = getPostPosterUrl(post && post.video_poster);
   var articleUrl = /^\d+$/.test(String(post && post.id || '')) ? PUBLIC_WALL_ORIGIN + '/post/' + String(post.id) : videoUrl;
-  var cover = posterUrl ? '<img src="' + escapeHtml(posterUrl) + '" alt="视频封面" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:9px;background:#172c2a;">' : '🎬 ';
-  return '<div data-mp-video-placeholder="1" data-mp-video-source="' + escapeHtml(videoUrl) + '" data-mp-video-poster="' + escapeHtml(posterUrl) + '" data-mp-video-view="' + escapeHtml(articleUrl) + '" style="margin:14px 0;padding:12px;background:#f7f8fc;border-radius:12px;border:1px solid #ececf5;text-align:center;">' +
+  var cover = posterUrl ? '<img src="' + escapeHtml(posterUrl) + '" alt="视频封面" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:10px;background:#2b2321;">' : '🎬 ';
+  return '<div data-mp-video-placeholder="1" data-mp-video-source="' + escapeHtml(videoUrl) + '" data-mp-video-poster="' + escapeHtml(posterUrl) + '" data-mp-video-view="' + escapeHtml(articleUrl) + '" style="margin:14px 0;padding:12px;background:#faf6f0;border-radius:12px;border:1px solid #eadfd6;text-align:center;">' +
     cover +
-    '<br><span style="font-size:13px;color:#667eea;font-weight:600;">🎬 视频投稿 · 同步时上传公众号永久 MP4 素材</span><br>' +
-    '<a href="' + escapeHtml(articleUrl) + '" style="color:#667eea;text-decoration:none;font-size:12px;line-height:1.6;">播放器无法显示？点击打开视频页面 →</a>' +
+    '<br><span style="font-size:13px;color:#d9587a;font-weight:600;">🎬 视频投稿 · 同步时上传公众号永久 MP4 素材</span><br>' +
+    '<a href="' + escapeHtml(articleUrl) + '" style="color:#d9587a;text-decoration:none;font-size:12px;line-height:1.6;">播放器无法显示？点击打开视频页面 →</a>' +
     '</div>';
 }
 
@@ -586,309 +645,75 @@ function formatRichTextInline(text) {
     .replace(/\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>');
 }
 
-function autoFormatContent(text) {
-  if (!text) return '';
-  var blocks = [];
-
-  var byDoubleNewline = text.split(/\n\s*\n/);
-  if (byDoubleNewline.length > 1) {
-    blocks = byDoubleNewline;
-  } else {
-    var byNewline = text.split(/\n/);
-    if (byNewline.length > 1) {
-      blocks = byNewline;
-    } else {
-      var raw = text;
-      var sentences = [];
-      var buffer = '';
-      for (var k = 0; k < raw.length; k++) {
-        buffer += raw[k];
-        if (/[。！？；;!?]/.test(raw[k])) {
-          sentences.push(buffer);
-          buffer = '';
-        }
-      }
-      if (buffer.trim()) sentences.push(buffer);
-      if (sentences.length === 0) sentences = [text];
-
-      for (var g = 0; g < sentences.length; g += 3) {
-        blocks.push(sentences.slice(g, g + 3).join(''));
-      }
-    }
-  }
-
-  return blocks.filter(function(b) { return b.trim(); }).map(function(b) {
-    return '<p style="text-indent:2em;line-height:2.1;margin-bottom:14px;font-size:15px;color:#444;margin-top:0;letter-spacing:0.5px;">' + formatRichTextInline(b.trim()) + '</p>';
-  }).join('\n');
+function autoFormatContent(text, theme) {
+  return edition.paragraphs(text, formatRichTextInline, theme);
 }
 
-function generateTextStatsHTML(readMinutes, postCount) {
-  var html = '<!-- mp-text-stats-start --><table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;table-layout:fixed;border-collapse:collapse;"><tr><td style="background:#FFFFF0;padding:12px;border-radius:10px;">';
-  html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;table-layout:fixed;border-collapse:collapse;"><tr>';
-  html += '<td width="31.33%" style="width:31.33% !important;text-align:center;padding:6px 0;border-right:1px dashed #E8D5B5;overflow:hidden;"><div style="font-size:15px;font-weight:bold;color:#D4876A;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">__MP_VISIBLE_TEXT_COUNT__</div><div style="font-size:11px;color:#756b78;margin-top:3px;white-space:nowrap;">全文字数</div></td>';
-  html += '<td width="3%" style="width:3% !important;padding:0;font-size:0;line-height:0;">&nbsp;</td>';
-  html += '<td width="31.33%" style="width:31.33% !important;text-align:center;padding:6px 0;border-right:1px dashed #E8D5B5;overflow:hidden;"><div style="font-size:15px;font-weight:bold;color:#8A5AA8;line-height:1.2;white-space:nowrap;">' + readMinutes + '</div><div style="font-size:11px;color:#756b78;margin-top:3px;white-space:nowrap;">阅读分钟</div></td>';
-  html += '<td width="3%" style="width:3% !important;padding:0;font-size:0;line-height:0;">&nbsp;</td>';
-  html += '<td width="31.33%" style="width:31.33% !important;text-align:center;padding:6px 0;overflow:hidden;"><div style="font-size:15px;font-weight:bold;color:#C23F78;line-height:1.2;white-space:nowrap;">' + postCount + '</div><div style="font-size:11px;color:#756b78;margin-top:3px;white-space:nowrap;">精选帖子</div></td>';
-  html += '</tr></table></td></tr></table><!-- mp-text-stats-end -->';
-  return html;
-}
-
-function generateWeatherMetaHTML(value, icon) {
-  var clean = String(value || '').trim();
-  var content = clean ? (icon + ' ' + mpEscape(clean)) : '&nbsp;';
-  return '<div style="font-size:11px;color:#999;margin-top:4px;line-height:16px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + content + '</div>';
-}
-
-function generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories, songs, todayHistory, weeklyStar, commentsByPost, includeGaokao, dailySongs, includeSongs, articleTitle) {
-  const today = dateInfo.date;
-  const week = dateInfo.week;
-  const safeArticleTitle = mpEscape(articleTitle || '校园来信');
-
-  var html = '';
-  html += '<div style="padding:6px 0;">';
-
-  html += '<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:linear-gradient(135deg,#FFF0F5,#F8F0FF);padding:22px 16px 18px;text-align:center;">';
-  html += '<div style="color:#A78BFA;font-size:13px;margin-bottom:6px;letter-spacing:1px;">校园墙 · 校园来信</div>';
-  html += '<div style="color:#FF69B4;font-size:22px;font-weight:bold;letter-spacing:0.5px;line-height:1.45;">' + safeArticleTitle + '</div>';
-  html += '<div style="color:#999;font-size:12px;margin-top:8px;">' + mpEscape(today) + ' ' + mpEscape(week) + ' · 把今天的校园日常，写给你</div>';
-  html += '<div style="width:40px;height:3px;background:linear-gradient(90deg,#FFB6C1,#A78BFA);margin:14px auto 0;"></div>';
-  html += '</td></tr></table>';
-
-  var totalChars = 0;
-  for (var pc = 0; pc < posts.length; pc++) {
-    totalChars += (posts[pc].content || '').replace(/\s/g, '').length;
-  }
-  var readMinutes = Math.max(1, Math.ceil(totalChars / 300));
-  html += generateTextStatsHTML(readMinutes, posts.length);
-
-  if (weather && weather.temperature) {
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td style="background:linear-gradient(135deg,#E8F4FD,#E0F0FF);padding:16px;">';
-    html += '<div style="font-size:13px;color:#666;margin-bottom:10px;font-weight:600;">☁️ ' + mpEscape(weather.city || '') + ' 校园天气</div>';
-    html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;table-layout:fixed;border-collapse:collapse;"><tr>';
-    html += '<td width="48%" style="width:48% !important;vertical-align:top;text-align:center;padding:0;overflow:hidden;">';
-    html += '<div style="box-sizing:border-box;overflow:hidden;padding:8px 2px;border-right:1px dashed #B0D4F1;">';
-    html += '<div style="font-size:11px;color:#aaa;margin-bottom:4px;">今日</div>';
-    html += '<div style="font-size:17px;font-weight:bold;color:#4A90D9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + mpEscape(weather.icon || '☀️') + ' ' + mpEscape(weather.temperature || '') + '</div>';
-    html += '<div style="font-size:12px;color:#666;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + mpEscape(weather.weather || '') + '</div>';
-    html += generateWeatherMetaHTML(weather.wind, '💨');
-    html += generateWeatherMetaHTML(weather.humidity, '💧');
-    html += '</div></td><td width="4%" style="width:4% !important;padding:0;font-size:0;line-height:0;">&nbsp;</td>';
-    if (weather.tomorrow) {
-      html += '<td width="48%" style="width:48% !important;vertical-align:top;text-align:center;padding:0;overflow:hidden;">';
-      html += '<div style="box-sizing:border-box;overflow:hidden;padding:8px 2px;">';
-      html += '<div style="font-size:11px;color:#aaa;margin-bottom:4px;">明日 ' + mpEscape(weather.tomorrow.week || '') + '</div>';
-      html += '<div style="font-size:17px;font-weight:bold;color:#4A90D9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + mpEscape(weather.tomorrow.icon || '☀️') + ' ' + mpEscape(weather.tomorrow.tempRange || '') + '</div>';
-      html += '<div style="font-size:12px;color:#666;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + mpEscape(weather.tomorrow.weather || '') + '</div>';
-      html += generateWeatherMetaHTML(weather.tomorrow.wind, '💨');
-      html += generateWeatherMetaHTML(weather.tomorrow.humidity, '💧');
-      html += '</div></td>';
-    } else {
-      html += '<td width="48%" style="width:48% !important;vertical-align:top;text-align:center;padding:8px 2px;color:#999;font-size:12px;">明日预报暂未更新</td>';
-    }
-    html += '</tr></table>';
-    html += '</td></tr></table>';
-  }
-
-  if (hitokoto && hitokoto.text) {
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td style="background:#FFF9F5;padding:16px;border-left:3px solid #A78BFA;">';
-    html += '<p style="font-size:14px;color:#888;margin:0 0 6px 0;line-height:1.8;font-style:italic;">💬 "' + escapeHtml(hitokoto.text) + '"</p>';
-    html += '<p style="text-align:right;color:#ccc;font-size:12px;margin:0;">—— ' + escapeHtml(hitokoto.from_who || hitokoto.from || '') + '</p>';
-    html += '</td></tr></table>';
-  }
-
-  if (includeGaokao === true) {
-    var gaokaoDate = new Date();
-    gaokaoDate.setMonth(5);
-    gaokaoDate.setDate(7);
-    gaokaoDate.setHours(9, 0, 0);
-    if (gaokaoDate < new Date()) {
-      gaokaoDate.setFullYear(gaokaoDate.getFullYear() + 1);
-    }
-    var gaokaoDiff = Math.ceil((gaokaoDate - new Date()) / (1000 * 60 * 60 * 24));
-    var gaokaoPercent = Math.round((365 - gaokaoDiff) / 365 * 100);
-    html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:16px;"><tr><td style="padding:0 16px;">';
-    html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;max-width:100%;table-layout:fixed;border-collapse:collapse;background:linear-gradient(135deg,#FFF8E1,#FFE4B5);border-radius:16px;overflow:hidden;"><tr><td style="padding:16px;box-sizing:border-box;max-width:100%;overflow:hidden;">';
-    html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;max-width:100%;table-layout:fixed;border-collapse:collapse;"><tr>';
-    html += '<td width="48%" style="width:48% !important;max-width:48%;box-sizing:border-box;text-align:center;padding:4px 2px;overflow:hidden;word-break:break-word;">';
-    html += '<div style="font-size:11px;color:#888;margin-bottom:4px;line-height:1.4;">📚 距离高考</div>';
-    html += '<div style="font-size:24px;font-weight:bold;color:#FF8C00;line-height:1.2;white-space:nowrap;">' + gaokaoDiff + '</div>';
-    html += '<div style="font-size:12px;color:#666;">天</div>';
-    html += '</td>';
-    html += '<td width="4%" style="width:4% !important;padding:0;font-size:0;line-height:0;">&nbsp;</td>';
-    html += '<td width="48%" style="width:48% !important;max-width:48%;box-sizing:border-box;text-align:center;padding:4px 2px;overflow:hidden;word-break:break-word;">';
-    html += '<div style="font-size:11px;color:#888;margin-bottom:4px;line-height:1.4;">⏳ 进度</div>';
-    html += '<div style="font-size:20px;font-weight:bold;color:#FF8C00;line-height:1.4;white-space:nowrap;">' + gaokaoPercent + '%</div>';
-    html += '<div style="font-size:12px;color:#666;">已完成</div>';
-    html += '</td>';
-    html += '</tr></table></td></tr></table></td></tr></table>';
-  }
-
-  if (stats && stats.total > 0) {
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td style="background:#F0FFF0;padding:14px;text-align:center;">';
-    html += '<div style="font-size:14px;color:#666;line-height:1.6;">📊 今日校园 · 共 <strong style="color:#43e97b;font-size:18px;">' + stats.total + '</strong> 篇新帖子</div>';
-    html += '</td></tr></table>';
-  }
-
-  if (categories && categories.length > 0) {
-    var catNames = { 'daily':'日常', 'confession':'表白', 'help':'求助', 'secondhand':'二手', 'club':'社团', 'other':'其他' };
-    var catEmoji = { '日常':'🌸', '表白':'💕', '求助':'🆘', '二手':'🛍️', '社团':'🎪', '其他':'📌' };
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#FFFFF0;padding:12px 14px;">';
-    html += '<div style="font-size:13px;color:#999;margin-bottom:6px;">🏷️ 热门分类</div>';
-    html += '<div style="font-size:14px;color:#666;line-height:1.8;">';
-    for (var ci = 0; ci < categories.length; ci++) {
-      var cat = categories[ci];
-      var cName = catNames[cat.category] || cat.category;
-      html += (ci > 0 ? '&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;' : '') + (catEmoji[cName] || '📌') + ' ' + cName + ' <strong style="color:#FFB6C1;font-size:14px;">' + cat.cnt + '</strong>';
-    }
-    html += '</div></td></tr></table>';
-  }
-
-  if (todayHistory && todayHistory.title) {
-    var htParts = (todayHistory.title || '').split(' ');
-    var datePart = htParts.length > 1 ? htParts[0] : '';
-    var eventPart = htParts.length > 1 ? htParts.slice(1).join(' ') : todayHistory.title;
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#F8F0FF;padding:12px 14px;">';
-    html += '<div style="font-size:13px;color:#999;margin-bottom:5px;">📜 历史上的今天</div>';
-    html += '<div style="font-size:14px;color:#666;line-height:1.7;">' + (datePart ? '<span class="history-date">' + escapeHtml(datePart) + '</span> ' : '') + '<span class="history-event">' + escapeHtml(eventPart) + '</span></div>';
-    html += '</td></tr></table>';
-  }
-
-  if (includeSongs !== false && songs && songs.length > 0) {
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#FFF0F5;padding:12px 14px;">';
-    html += '<div style="font-size:13px;color:#999;margin-bottom:6px;">🎵 最近点歌</div>';
-    for (var si = 0; si < songs.length; si++) {
-      var s = songs[si];
-      var authorStr = s.is_anonymous ? '匿名同学' : (s.nickname || s.username || '同学');
-      html += '<div style="border-top:' + (si > 0 ? '1px dashed #FFD1DC;' : 'none;') + ';padding:8px 0;">';
-      html += '<div style="font-size:14px;color:#555;line-height:1.6;">🎶 <strong>' + mpEscape(s.song_name || '') + '</strong>' + (s.artist ? ' - <span style="color:#aaa;">' + mpEscape(s.artist) + '</span>' : '') + '</div>';
-      html += '<div style="font-size:12px;color:#bbb;margin-top:3px;line-height:1.5;">';
-      html += '审核通过';
-      if (s.message) html += ' &nbsp;💬 ' + mpEscape(s.message);
-      if (s.to_whom) html += ' &nbsp;💝 ' + mpEscape(s.to_whom);
-      html += ' &nbsp;👤 ' + mpEscape(authorStr);
-      html += '</div>';
-      html += '</div>';
-    }
-    html += '</td></tr></table>';
-  }
-
-  if (weeklyStar && weeklyStar.length > 0) {
-    var medals = ['🥇', '🥈', '🥉'];
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#FFF9F9;padding:14px 14px 18px;">';
-    html += '<div style="font-size:13px;color:#999;margin-bottom:10px;">⭐ 每周之星</div>';
-    for (var wsStart = 0; wsStart < weeklyStar.length; wsStart += 3) {
-      var wsRow = weeklyStar.slice(wsStart, wsStart + 3);
-      var wsWidth = ((100 - ((wsRow.length - 1) * 2)) / wsRow.length).toFixed(2) + '%';
-    html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100% !important;table-layout:fixed;border-collapse:collapse;' + (wsStart ? 'margin-top:8px;' : '') + '"><tr>';
-      for (var wi = 0; wi < wsRow.length; wi++) {
-        var w = wsRow[wi];
-        var wName = w.nickname || w.username || '同学';
-        if (wi > 0) html += '<td width="2%" style="width:2% !important;padding:0;font-size:0;line-height:0;">&nbsp;</td>';
-        html += '<td width="' + wsWidth + '" style="width:' + wsWidth + ' !important;text-align:center;vertical-align:top;padding:0;overflow:hidden;">';
-        html += '<div style="width:100%;box-sizing:border-box;overflow:hidden;">';
-        html += '<div style="font-size:20px;">' + (medals[(wsStart + wi) % medals.length] || '🏅') + '</div>';
-        html += '<div style="font-weight:600;font-size:13px;color:#555;margin-top:4px;word-break:break-all;">' + escapeHtml(wName) + '</div>';
-        html += '<div style="font-size:11px;color:#bbb;margin-top:2px;word-break:break-all;">📝' + (w.post_count || 0) + ' 💬' + (w.comment_count || 0) + '</div>';
-        html += '</div></td>';
-      }
-      html += '</tr></table>';
-    }
-    html += '</td></tr></table>';
-  }
-
-  if (dailySongs && dailySongs.length > 0) {
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:#FFF0F5;padding:14px;">';
-    html += '<div style="font-size:13px;color:#A2376C;font-weight:700;margin-bottom:10px;">🎵 一首歌的时间</div>';
-    for (var si = 0; si < dailySongs.length; si++) {
-      var s = dailySongs[si];
-      html += '<div style="border-top:' + (si > 0 ? '1px dashed #FFD1DC;' : 'none;') + ';padding:10px 0;">';
-      html += '<div style="font-size:15px;color:#2E2438;line-height:1.6;">🎶 <strong>' + escapeHtml(s.song_name || '') + '</strong>' + (s.artist ? ' - <span style="color:#75677B;">' + escapeHtml(s.artist) + '</span>' : '') + '</div>';
-      html += '<div style="font-size:12px;color:#6F6077;margin-top:4px;line-height:1.5;">';
-      if (s.to_whom) html += '💝 送给 ' + escapeHtml(s.to_whom) + ' &nbsp;';
-      if (s.message) html += '💬 ' + escapeHtml(s.message) + ' &nbsp;';
-      html += '👤 ' + escapeHtml(s.submitter || '同学');
-      html += '</div>';
-      if (s.intro) {
-        html += '<div style="font-size:12px;color:#888;margin-top:6px;padding:8px 10px;background:#FFF9F5;border-radius:8px;border-left:3px solid #FFB7C5;line-height:1.5;">';
-        html += '📖 ' + escapeHtml(s.intro);
-        html += '</div>';
-      }
-      html += '</div>';
-    }
-    html += '</td></tr></table>';
-  }
-
-  html += '<div style="text-align:center;margin:18px 0;color:#e8e8e8;font-size:14px;">❀&nbsp;&nbsp;❁&nbsp;&nbsp;❀</div>';
-
-  posts.forEach((p, i) => {
-    var colors = ['#FFB6C1','#DDA0DD','#87CEEB','#98FB98','#FFD700'];
-    var bgColors = ['#FFF0F5','#F8F0FF','#F0F8FF','#F0FFF0','#FFFFF0'];
-    var c = colors[i % colors.length];
-    var bg = bgColors[i % bgColors.length];
-    var allImgs = [];
-    try { if (p.images) { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) allImgs = parsed; } } catch(e) {}
-    var coverImgs = '';
-    for (var ii = 0; ii < allImgs.length; ii++) {
-      coverImgs += '<div style="margin:12px auto;text-align:center;"><img src="' + mpEscape(allImgs[ii]) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
-    }
-    var videoHtml = buildPostVideoHTML(p);
-    var safeTitle = (p.title || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    var content = p.content || '';
-
-    html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px;"><tr><td style="border-top:3px solid ' + c + ';background:' + bg + ';padding:16px;">';
-    html += '<div style="color:' + c + ';font-weight:bold;font-size:13px;margin-bottom:6px;">#' + (i+1) + ' · 热门帖子</div>';
-    html += '<div style="font-weight:bold;font-size:18px;color:#333;margin-bottom:8px;line-height:1.4;">' + safeTitle + '</div>';
-    html += coverImgs;
-    html += videoHtml;
-    html += '<div style="margin:12px 0 0 0;">' + autoFormatContent(content) + '</div>';
-    html += '<div style="font-size:13px;color:#bbb;margin-top:12px;padding-top:10px;border-top:1px solid #eee;line-height:1.6;">';
-    html += '👤 ' + mpEscape(p.author || '匿名同学') + '&nbsp;&nbsp;&nbsp;❤️ ' + (p.likes_count || 0) + '&nbsp;&nbsp;&nbsp;💬 ' + (p.comment_count || 0) + '</div>';
-    if (commentsByPost && commentsByPost[p.id] && commentsByPost[p.id].length > 0) {
-      html += '<div style="margin-top:10px;">';
-      commentsByPost[p.id].forEach(function(comment) {
-        var commAuthor = comment.author || '同学';
-        var commContent = comment.content || '';
-        var safeCommAuthor = (commAuthor).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        var safeCommText = (commContent).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        html += '<div style="background:#f9f9f9;border-radius:8px;padding:8px 12px;margin-top:6px;font-size:13px;">';
-        html += '<span style="color:#667eea;font-weight:600;">' + safeCommAuthor + '</span>';
-        html += '<span style="color:#999;">: </span>';
-        html += '<span style="color:#555;">' + safeCommText + '</span>';
-        html += '</div>';
-      });
-      html += '</div>';
-    }
-    html += '</td></tr></table>';
+function generateEditionDailySongs(theme, dailySongs, periodKey) {
+  if (!Array.isArray(dailySongs) || dailySongs.length === 0) return '';
+  let html = edition.dailyHeading(theme, dailySongs.length);
+  dailySongs.forEach((song, index) => {
+    const key = edition.songTemplateKey(song, periodKey);
+    let content = edition.dailySongTitle(theme, song, index, key, mpEscape);
+    content += edition.dailySongStory(theme, song, index, key, mpEscape, autoFormatContent);
+    html += edition.dailySong(theme, content, index);
   });
-
-  html += '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td style="background:linear-gradient(135deg,#FFF0F5,#FFE4E1);padding:24px 20px;text-align:center;border-radius:16px;">';
-  html += '<div style="font-size:18px;color:#FF69B4;font-weight:bold;margin-bottom:6px;">🌸 校园墙</div>';
-  html += '<div style="font-size:13px;color:#DDA0DD;margin-bottom:16px;">同学正在发生的事，等你来聊</div>';
-  html += '<table align="center" style="margin:0 auto;"><tr><td style="background:linear-gradient(135deg,#FF69B4,#FFB6C1);padding:4px;border-radius:16px;">';
-  html += '<table style="width:100%;background:#fff;border-radius:12px;"><tr><td style="padding:12px;">';
-  html += '<img src="https://campus.example.com/images/gzh.jpg" style="width:200px;display:block;border-radius:6px;margin:0 auto;height:auto;" alt="校园墙二维码">';
-  html += '</td></tr></table>';
-  html += '</td></tr></table>';
-  html += '<p style="color:#bbb;font-size:12px;margin:14px 0 4px 0;letter-spacing:1px;">📱 微信扫一扫 · 获取更多精彩</p>';
-  html += '<p style="color:#FF69B4;font-size:13px;font-weight:bold;word-break:break-all;letter-spacing:0.5px;">https://campus.example.com</p>';
-  html += '<div style="width:40px;height:2px;background:#FFB6C1;margin:12px auto 0;border-radius:2px;"></div>';
-  html += '</td></tr></table>';
-  html += '<p style="text-align:center;color:#ddd;font-size:12px;margin-top:18px;">❀ ' + dateInfo.year + ' 校园墙 ❀ ❀</p>';
-  html += '</div>';
-
   return html;
+}
+
+function generateEditionPost(theme, post, index, commentsByPost) {
+  const colors = edition.get(theme);
+  let html = edition.postOpen(theme, post, index, mpEscape);
+  if (post.content) html += '<section style="' + edition.bodyStyle(theme) + '">' + autoFormatContent(post.content, theme) + '</section>';
+  let postImages = [];
+  try { postImages = typeof post.images === 'string' ? JSON.parse(post.images) : post.images; } catch (error) {}
+  if (!Array.isArray(postImages)) postImages = [];
+  postImages.forEach(src => {
+    html += '<img src="' + mpEscape(src) + '" alt="帖子配图" style="display:block;max-width:100%;height:auto;margin:14px auto;border-radius:10px;">';
+  });
+  html += buildPostVideoHTML(post);
+  if (/^\d+$/.test(String(post.id || ''))) {
+    const postUrl = PUBLIC_WALL_ORIGIN + '/post/' + String(post.id);
+    html += '<p style="margin:14px 0 0;font-size:12px;color:' + colors.muted + ';overflow-wrap:anywhere;">原帖：<a href="' + mpEscape(postUrl) + '" style="color:' + colors.accent + ';text-decoration:none;">打开校墙查看完整内容 →</a></p>';
+  }
+  html += edition.postDetails(theme, (commentsByPost && commentsByPost[post.id]) || [], mpEscape);
+  return html + '</div></div>';
+}
+
+function generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories, songs, todayHistory, weeklyStar, commentsByPost, examCountdownData, dailySongs, includeSongs, articleTitle, selectedTheme, editor) {
+  const theme = selectedTheme || serverTheme;
+  let body = '';
+  if (Array.isArray(posts) && posts.length) body += edition.sectionHeading(theme, '热门帖子');
+  if (stats && stats.total > 0) body += edition.campusStats(theme, stats.total, mpEscape);
+  if (Array.isArray(posts) && posts.length) {
+    posts.forEach((post, index) => { body += generateEditionPost(theme, post, index, commentsByPost); });
+  }
+  const hasDaily = Array.isArray(dailySongs) && dailySongs.length > 0;
+  if (hasDaily) body += generateEditionDailySongs(theme, dailySongs, previewThemes.getPeriodKey('daily', dateInfo.date));
+  if (includeSongs !== false && Array.isArray(songs) && songs.length) body += edition.recentSongs(theme, songs, mpEscape, hasDaily);
+  body += edition.campusNotes(theme, { dateInfo, weather, examCountdown: examCountdownData, categories, weeklyStar, todayHistory, hitokoto }, mpEscape);
+  body += edition.footer(theme, dateInfo, editor, mpEscape);
+  const minutes = Math.max(1, Math.ceil(mpDraftService.countVisibleText(body) / 300));
+  const header = edition.header(theme, dateInfo, mpEscape, articleTitle || '校园来信', '校园墙');
+  return edition.article(theme, header, edition.readingStats(theme, minutes, (posts || []).length, mpEscape) + body);
 }
 
 router.post('/generate-content', async (req, res) => {
   try {
-    const { postIds, template = 'daily-summary', includeWeather = true, includeHitokoto = true, includeWeeklyStar = true, includeGaokao = true, includeSongs = true, weeklyStarUserIds = [] } = req.body;
+    const { postIds, template = 'daily-summary', includeWeather = true, includeHitokoto = true, includeWeeklyStar = true, includeGaokao = true, countdownMode = includeGaokao === true ? 'auto' : '', includeSongs = true, weeklyStarUserIds = [] } = req.body;
     const canPushDailySongs = req.user && req.user.role === 'super_admin';
     const includeDailySongs = canPushDailySongs && includeSongs !== false;
 
     if (!postIds || !Array.isArray(postIds)) {
       return res.json({ code: 400, message: '请提供帖子ID列表' });
     }
+
+    if (!['', 'auto', 'spring', 'level', 'gaokao'].includes(countdownMode)) {
+      return res.json({ code: 400, message: '无效的考试倒计时选项' });
+    }
+    const examCountdownData = template === 'daily-summary' && countdownMode
+      ? examCountdown.getCountdown(countdownMode)
+      : null;
 
     let postsQuery;
     if (postIds.length > 0) {
@@ -947,6 +772,8 @@ router.post('/generate-content', async (req, res) => {
     ]);
 
     const posts = postsResult[0];
+    const editionSelection = await resolveEditionSelectionForRequest('daily', dateInfo.date, req.body.theme_id);
+    const countdownHtml = examCountdownData ? edition.countdown(editionSelection.theme, examCountdownData, mpEscape) : '';
     const stats = statsResult || {};
     const categories = catResult || [];
     const weeklyStar = weeklyStarResult || [];
@@ -975,7 +802,7 @@ router.post('/generate-content', async (req, res) => {
       const titleInfo = mpDraftService.generateArticleTitle({
         type: 'daily', posts: posts, songs: dailySongs, dateInfo: dateInfo
       });
-      const contentHtml = generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories, songReq, todayHistory, weeklyStar, commentsByPost, includeGaokao, dailySongs, includeDailySongs, titleInfo.title);
+      const contentHtml = generateCardHTML(posts, weather, hitokoto, dateInfo, stats, categories, songReq, todayHistory, weeklyStar, commentsByPost, examCountdownData, dailySongs, includeDailySongs, titleInfo.title, editionSelection.theme, req.user.nickname || req.user.username);
 
       articles.push(mpDraftService.normalizeDraftArticle({
         title: titleInfo.title,
@@ -990,36 +817,8 @@ router.post('/generate-content', async (req, res) => {
       }));
     } else {
       posts.forEach(post => {
-        var postImages = [];
-        try { postImages = JSON.parse(post.images || '[]'); } catch (e) {}
-        if (!Array.isArray(postImages)) postImages = [];
-        const coverImg = postImages.map(function(src) {
-          return '<div style="margin:12px auto;text-align:center;"><img src="' + mpEscape(src) + '" style="display:block;width:85%;max-width:320px;height:auto;margin:0 auto;border-radius:12px;" alt="帖子配图"></div>';
-        }).join('');
-        const videoHtml = buildPostVideoHTML(post);
         const titleInfo = mpDraftService.generateArticleTitle({ type: 'post', post: post, dateInfo: dateInfo });
-
-        const rawContent = post.content || '';
-        const safeTitle = (post.title || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-        const safeAuthor = (post.author || '匿名').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        var postChars = (post.content || '').replace(/\s/g, '').length;
-        var postReadMin = Math.max(1, Math.ceil(postChars / 300));
-        var readingCard = generateTextStatsHTML(postReadMin, 1);
-        const contentHtml = `
-          <section style="padding: 20px; font-family: -apple-system, sans-serif;">
-            <div style="color:#A78BFA;font-size:12px;letter-spacing:1px;margin-bottom:6px;">校园墙 · 想和你说</div>
-            <h2 style="color: #667eea; font-size: 22px;line-height:1.45;">${mpEscape(titleInfo.title)}</h2>
-            ${coverImg}
-            ${videoHtml}
-            ${readingCard}
-            ${autoFormatContent(rawContent)}
-            <section style="margin-top: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px; display: flex; justify-content: space-between; font-size: 13px; color: #999;">
-              <span>👤 ${safeAuthor}</span>
-              <span>❤️ ${post.likes_count} 赞</span>
-              <span>🕒 ${new Date(post.created_at).toLocaleString('zh-CN')}</span>
-            </section>
-          </section>
-        `;
+        const contentHtml = generateCardHTML([post], null, null, dateInfo, null, null, [], null, [], commentsByPost, null, [], false, titleInfo.title, editionSelection.theme, req.user.nickname || req.user.username);
 
         articles.push(mpDraftService.normalizeDraftArticle({
           title: titleInfo.title,
@@ -1027,7 +826,7 @@ router.post('/generate-content', async (req, res) => {
           author: post.author || '匿名',
           digest: titleInfo.digest,
           content: contentHtml,
-          content_source_url: `https://campus.example.com/post/${post.id}`,
+          content_source_url: PUBLIC_WALL_ORIGIN + '/post/' + post.id,
           show_cover_pic: 1,
           need_open_comment: 1,
           only_fans_can_comment: 0
@@ -1051,7 +850,7 @@ router.post('/generate-content', async (req, res) => {
 
     res.json({
       code: 200,
-      data: { articles, text_stats: textStats, posts, weather, hitokoto, dateInfo, stats, categories, songs: songReq, todayHistory, weeklyStar, commentsByPost, dailySongs: dailySongs || [] },
+      data: { articles, text_stats: textStats, posts, weather, hitokoto, dateInfo, stats, categories, songs: songReq, todayHistory, weeklyStar, commentsByPost, examCountdown: examCountdownData, countdownHtml, dailySongs: dailySongs || [], theme: { id: editionSelection.id, mode: editionSelection.mode, periodKey: editionSelection.periodKey, autoId: editionSelection.autoId } },
       message: '生成成功'
     });
   } catch (err) {
@@ -1141,7 +940,8 @@ router.get('/daily-songs', superAdminOnly, async (req, res) => {
 
 router.get('/weekly-song-schedule', superAdminOnly, async (req, res) => {
   try {
-    const range = getWeeklySongScheduleRange(0);
+    const range = getWeeklySongScheduleRange();
+    const selection = await resolveEditionSelectionForRequest('weekly', range.scheduleStart, req.query.theme_id);
     const [songs] = await pool.execute(`
       SELECT sr.id, sr.song_name, sr.artist, sr.message, sr.to_whom, sr.is_anonymous,
              CASE WHEN sr.is_anonymous = 1 THEN NULL ELSE COALESCE(u.nickname, u.username) END AS requester_name
@@ -1166,7 +966,8 @@ router.get('/weekly-song-schedule', superAdminOnly, async (req, res) => {
         week_offset: range.weekOffset,
         title: titleInfo.title,
         digest: titleInfo.digest,
-        title_meta: titleInfo.meta
+        title_meta: titleInfo.meta,
+        theme: { id: selection.id, mode: selection.mode, periodKey: selection.periodKey, autoId: selection.autoId }
       }
     });
   } catch (err) {
@@ -1183,23 +984,7 @@ router.post('/publish-daily', requirePermission('songs:review'), async (req, res
     const requestedLimit = parseInt(req.body.limit, 10);
     const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 50) : 10;
 
-    const [posts] = await pool.execute(`
-      SELECT 
-        p.id, p.title, p.content, p.created_at, p.likes_count,
-        p.views as view_count,
-        CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(u.nickname, u.username, '同学') END AS author,
-        p.is_anonymous,
-        COUNT(DISTINCT c.id) as comment_count,
-        p.images, p.video_url, p.video_poster
-      FROM posts p
-      LEFT JOIN users u ON p.user_id = u.id
-      LEFT JOIN comments c ON c.post_id = p.id
-      WHERE p.status = 'approved' AND p.is_deleted = 0
-        AND p.created_at >= DATE_SUB(NOW(), INTERVAL ? HOUR)
-      GROUP BY p.id
-      ORDER BY (p.likes_count * 2 + COUNT(DISTINCT c.id) * 3 + COALESCE(p.views, 0) * 0.1) DESC
-      LIMIT ?
-    `, [hours, limit]);
+    const posts = await queryHotPosts({ hours, limit });
 
     if (posts.length === 0) {
       return res.json({ code: 400, message: '暂无热门帖子' });
@@ -1225,7 +1010,9 @@ router.post('/publish-daily', requirePermission('songs:review'), async (req, res
     const titleInfo = mpDraftService.generateArticleTitle({
       type: 'daily', posts: posts, songs: dailySongs, dateInfo: dateInfo
     });
-    const contentHtml = generateCardHTML(posts, weather, hitokoto, dateInfo, null, null, [], null, [], {}, true, dailySongs, canPushDailySongs, titleInfo.title);
+    const examCountdownData = examCountdown.getCountdown('auto');
+    const editionSelection = await resolveEditionSelectionForRequest('daily', dateInfo.date, req.body.theme_id);
+    const contentHtml = generateCardHTML(posts, weather, hitokoto, dateInfo, null, null, [], null, [], {}, examCountdownData, dailySongs, canPushDailySongs, titleInfo.title, editionSelection.theme, req.user.nickname || req.user.username);
 
     const articles = [mpDraftService.normalizeDraftArticle({
       title: titleInfo.title,
@@ -1261,6 +1048,7 @@ router.post('/publish-daily', requirePermission('songs:review'), async (req, res
         video: prepared.video,
         sync_status: hasVideoFailures ? 'done_with_video_warning' : 'done',
         daily_song_count: dailySongIds.length,
+        examCountdown: examCountdownData,
         failure_reason: videoFailureDetails || null,
         text_stats: prepared.article.text_stats
       },
@@ -1400,7 +1188,7 @@ async function processMpSyncJob(input) {
 }
 
 router.post('/sync-draft', requirePermission('songs:review'), async (req, res) => {
-  const { article, dailySongIds, postIds } = req.body || {};
+  const { article, dailySongIds, postIds, edition: requestedEdition } = req.body || {};
   if (!article || typeof article !== 'object') return res.json({ code: 400, message: '请先生成图文内容' });
   if (!article.title || !String(article.title).trim()) return res.json({ code: 400, message: '文章标题不能为空' });
   if (!article.content || !String(article.content).trim()) return res.json({ code: 400, message: '文章正文不能为空' });
@@ -1412,6 +1200,18 @@ router.post('/sync-draft', requirePermission('songs:review'), async (req, res) =
     return res.status(403).json({ code: 403, message: '仅超级管理员可同步每日推歌' });
   }
   if (typeof article.content !== 'string') return res.json({ code: 400, message: '文章正文格式无效' });
+  let editionMeta = null;
+  if (requestedEdition != null) {
+    if (!requestedEdition || !['daily', 'song', 'weekly'].includes(requestedEdition.column) ||
+      !previewThemes.isThemeId(requestedEdition.themeId) || !isValidEditionPeriodKey(requestedEdition.column, requestedEdition.periodKey)) {
+      return res.status(400).json({ code: 400, message: '公众号版式期次信息无效' });
+    }
+    editionMeta = {
+      column: requestedEdition.column,
+      periodKey: requestedEdition.periodKey,
+      themeId: requestedEdition.themeId
+    };
+  }
   const articleBytes = Buffer.byteLength(article.content, 'utf8');
   if (articleBytes > 5 * 1024 * 1024) {
     return res.json({ code: 413, message: '文章内容超过 5MB,请减少帖子数或图片数(' + (articleBytes / 1024 / 1024).toFixed(2) + 'MB)' });
@@ -1450,6 +1250,7 @@ router.post('/sync-draft', requirePermission('songs:review'), async (req, res) =
       article: article,
       postIds: normalizedPostIds.ids,
       dailySongIds: normalizedSongIds.ids,
+      edition: editionMeta,
       progress: {
         msg: '任务排队中',
         image: { total: imageCount, success: 0, failed: 0 },

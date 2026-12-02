@@ -7,6 +7,7 @@ const { pool } = require('../config/database');
 const { sendRegistrationCodeEmail } = require('../services/email');
 const { auth, isStaffRole } = require('../middleware/auth');
 const JWT_SECRET = require('../config/jwt-secret');
+const { validateNewPassword } = require('../services/password-policy');
 const { renderCaptchaPng } = require('../services/captcha-image');
 const { handleAvatarUploadRequest, uploadIpLimiter, uploadUserLimiter } = require('./upload');
 const router = express.Router();
@@ -23,7 +24,7 @@ function isSafeText(value, maxLength) {
   return typeof value === 'string' && value.length <= maxLength && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
-function validateRegistrationFields(body, requireEmail) {
+function validateRegistrationFields(body, requireEmail, pending = false) {
   const username = typeof body.username === 'string' ? body.username.trim() : '';
   const password = body.password;
   const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : '';
@@ -33,7 +34,10 @@ function validateRegistrationFields(body, requireEmail) {
   }
   if (!isSafeText(username, 20) || username.length < 3) return { error: '用户名长度3-20个字符' };
   if (!isSafeText(nickname, 50)) return { error: '昵称长度不能超过50个字符' };
-  if (password.length < 6 || password.length > MAX_PASSWORD_LENGTH) return { error: `密码长度应为6-${MAX_PASSWORD_LENGTH}个字符` };
+  const passwordError = pending
+    ? (password.length < 6 || password.length > MAX_PASSWORD_LENGTH ? '注册信息无效' : null)
+    : validateNewPassword(password);
+  if (passwordError) return { error: passwordError };
   if (email === null || (email && (!isSafeText(email, 100) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) {
     return { error: '邮箱格式不正确' };
   }
@@ -390,7 +394,7 @@ router.post('/register-wechat', async (req, res) => {
     }
     const hasPasswordHash = isBcryptHash(formData.passwordHash);
     const rawPassword = typeof formData.password === 'string' ? formData.password : null;
-    const fields = validateRegistrationFields({ ...formData, password: rawPassword || (hasPasswordHash ? 'stored-password-hash' : '') }, false);
+    const fields = validateRegistrationFields({ ...formData, password: rawPassword || (hasPasswordHash ? 'stored-password-hash' : '') }, false, true);
     if (fields.error) {
       await connection.rollback();
       return res.json({ code: 400, message: '注册信息无效，请重新操作' });
@@ -484,49 +488,39 @@ router.post('/check-reg-code-status', async (req, res) => {
 });
 
 async function checkLoginRateLimit(ip, username) {
-  var [ipAttempts] = await pool.execute(
+  const [[ipAttempt]] = await pool.execute(
     'SELECT COUNT(*) as cnt FROM login_attempts WHERE ip = ? AND success = 0 AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)',
     [ip]
   );
-  if (ipAttempts[0].cnt >= 5) {
-    return { blocked: true, reason: 'IP登录尝试过多，请15分钟后再试', needCaptcha: false };
+  const attempts = ipAttempt.cnt;
+  if (attempts >= 5) {
+    return { blocked: true, reason: 'IP登录尝试过多，请15分钟后再试', needCaptcha: false, attempts };
   }
-
-  var [userAttempts] = await pool.execute(
+  if (attempts >= 3 || !username) {
+    return { blocked: false, needCaptcha: attempts >= 3, attempts };
+  }
+  const [[userAttempt]] = await pool.execute(
     'SELECT COUNT(*) as cnt FROM login_attempts WHERE username = ? AND success = 0 AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)',
     [username]
   );
-  return { blocked: false, needCaptcha: ipAttempts[0].cnt >= 3 || userAttempts[0].cnt >= 3 };
+  return { blocked: false, needCaptcha: userAttempt.cnt >= 3, attempts };
 }
 
 async function recordLoginAttempt(ip, username, success) {
-  try {
-    await pool.execute(
-      'INSERT INTO login_attempts (ip, username, success, created_at) VALUES (?, ?, ?, NOW())',
-      [ip, username, success ? 1 : 0]
-    );
-  } catch (e) {}
+  await pool.execute(
+    'INSERT INTO login_attempts (ip, username, success, created_at) VALUES (?, ?, ?, NOW())',
+    [ip, username, success ? 1 : 0]
+  );
 }
 
 router.get('/login-status', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
-    const clientIp = getClientIdentity(req);
-    var ipAttempts = 0, userAttempts = 0;
-    try {
-      var [r1] = await pool.execute(
-        'SELECT COUNT(*) as cnt FROM login_attempts WHERE ip = ? AND success = 0 AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)', [clientIp]
-      );
-      ipAttempts = r1[0].cnt;
-    } catch(e) {}
-    res.json({
-      code: 200,
-      data: {
-        needCaptcha: ipAttempts >= 3,
-        attempts: ipAttempts
-      }
-    });
-  } catch (e) {
-    res.json({ code: 200, data: { needCaptcha: false, attempts: 0 } });
+    const { blocked, needCaptcha, attempts } = await checkLoginRateLimit(getClientIdentity(req));
+    res.json({ code: 200, data: { blocked, needCaptcha, attempts } });
+  } catch (err) {
+    console.error('读取登录限制失败:', err.code || err.name);
+    res.status(503).json({ code: 503, message: '暂时无法读取登录状态' });
   }
 });
 
@@ -624,12 +618,13 @@ router.post('/login', async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('登录错误:', err);
+    console.error('登录错误:', err.code || err.name);
     res.json({ code: 500, message: '服务器错误' });
   }
 });
 
 router.get('/me', auth, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const [users] = await pool.execute(
       'SELECT id, username, nickname, avatar, role, email, birthday, mbti, gender, hobbies, created_at FROM users WHERE id = ?',
@@ -746,9 +741,9 @@ router.put('/password', auth, async (req, res) => {
     if (typeof oldPassword !== 'string' || typeof newPassword !== 'string' || !oldPassword || !newPassword) {
       return res.json({ code: 400, message: '请填写完整' });
     }
-    if (oldPassword.length > MAX_PASSWORD_LENGTH || newPassword.length < 6 || newPassword.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ code: 400, message: `新密码长度应为6-${MAX_PASSWORD_LENGTH}个字符` });
-    }
+    if (oldPassword.length > MAX_PASSWORD_LENGTH) return res.json({ code: 400, message: '原密码过长' });
+    const passwordError = validateNewPassword(newPassword);
+    if (passwordError) return res.json({ code: 400, message: passwordError });
     const [users] = await pool.execute('SELECT password FROM users WHERE id = ?', [req.user.id]);
     if (!users[0] || !isBcryptHash(users[0].password)) {
       return res.json({ code: 401, message: '登录状态无效，请重新登录' });
@@ -861,9 +856,9 @@ router.post('/reset-password', async (req, res) => {
     const code = normalizeCaptchaValue(body.code).toUpperCase();
     const newPassword = body.newPassword;
     if (!code || typeof newPassword !== 'string') return res.json({ code: 400, message: '请填写完整' });
-    if (code.length > 64 || newPassword.length < 6 || newPassword.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ code: 400, message: `新密码长度应为6-${MAX_PASSWORD_LENGTH}个字符` });
-    }
+    if (code.length > 64) return res.json({ code: 400, message: '验证码无效或已过期' });
+    const passwordError = validateNewPassword(newPassword);
+    if (passwordError) return res.json({ code: 400, message: passwordError });
     connection = await pool.getConnection();
     await connection.beginTransaction();
     const [tokens] = await connection.execute(

@@ -27,18 +27,21 @@ assert.strictEqual(mpDraftPage, read('public/admin/mp-draft.html'), '公众号�
 assert(/\/admin\/css\/mp-draft-inline\.css\?v=\d+/.test(mpDraftPage) && !mpDraftPage.includes('<style>'), '公众号推送页不得继续内联页面级样式');
 assert(mpDraftCss.includes('@media (max-width: 768px)'), '公众号推送页必须在 768px 及以下启用移动布局');
 assert(mpDraftCss.includes('body.admin-mp-page .selection-action-bar .btn {\n    width: auto !important;'), '移动端悬浮生成按钮不得继承全宽按钮样式');
-assert(mpDraftCss.includes('left: 10px;') && mpDraftCss.includes('width: auto;'), '移动端悬浮操作栏必须由左右边距约束，不能被固定宽度撑出屏幕');
 const adminCss = `${read('frontend/admin/css/admin.css')}\n${read('frontend/admin/css/admin-panels.css')}`;
 assert(adminPage.includes('content="width=device-width, initial-scale=1.0"') && !adminPage.includes('user-scalable=no'), '管理后台不得禁止手机端缩放');
 assert(adminCss.includes('height: 100dvh;') && adminCss.includes('env(safe-area-inset-bottom, 0px)'), '移动端后台抽屉必须使用动态视口并避开系统安全区');
 assert(adminCss.includes('[data-theme="dark"] body.admin-page .admin-sidebar') && adminCss.includes('rgba(255, 107, 157, .20)'), '移动端后台抽屉必须保留完整深色主题覆盖');
-let mobileActionAnimationDisabled = false;
+const actionBarStyles = {};
 require('postcss').parse(mpDraftCss).walkRules('body.admin-mp-page .selection-action-bar', rule => {
-  if (rule.parent.type === 'atrule' && rule.parent.params === '(max-width: 768px)') {
-    mobileActionAnimationDisabled = rule.nodes.some(n => n.prop === 'animation' && n.value === 'none');
+  if (rule.parent.type === 'root') {
+    rule.walkDecls(decl => {
+      const previous = actionBarStyles[decl.prop];
+      if (!previous || !previous.important || decl.important) actionBarStyles[decl.prop] = decl;
+    });
   }
 });
-assert(mobileActionAnimationDisabled, '移动端悬浮操作栏不得继承桌面端的横向位移动画');
+assert(actionBarStyles.inset?.value === 'auto 0 0' && actionBarStyles.width?.value === 'auto', '底部操作栏应由视口左右边缘约束');
+assert(actionBarStyles.transform?.value === 'none' && actionBarStyles.animation?.value === 'none', '底部操作栏应固定在原位');
 assert(mpDraftCss.includes('grid-template-areas:\n      "check title"\n      ". author"\n      ". stats";'), '移动端选帖记录必须使用勾选框与内容分区的卡片布局');
 assert(mpDraftCss.includes('width: auto !important;\n    min-width: 0;'), '移动端选帖单元格不得保留桌面表格的全宽规则');
 assert(mpDraftCss.includes('tr.post-row') && mpDraftRuntime.includes("'<tr class=\"post-row '"), '单条和多条真实帖子都必须使用移动卡片布局，不能误判单条帖子为空状态');
@@ -53,6 +56,6 @@ const profileCss = ['profile-polish.css', 'profile-polish-enhanced.css']
   const css = read('frontend/css/' + fileName);
   assert(!css.includes(':contains('), fileName + ' 不得使用浏览器不支持的 :contains 选择器');
 });
-assert(profileCss.includes('.btn-mark-all') && profileCss.includes('.btn-wechat-unbind'), '个人资料样式必须保留通知和微信操作按钮样式');
+assert(profileCss.includes('.btn-wechat-unbind'), '个人资料样式必须保留微信操作按钮样式');
 
 console.log('[responsive-boundary] 通过：768px 统一归入移动端，769px 起使用桌面逻辑');

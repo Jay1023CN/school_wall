@@ -34,12 +34,9 @@ function testSourceContracts() {
 
   const frontendDetail = read('frontend/js/detail.js');
   const publicDetail = read('public/js/detail.js');
-  const frontendReplies = read('frontend/js/detail-replies.js');
-  const publicReplies = read('public/js/detail-replies.js');
   assert(frontendDetail.includes('comment.can_delete === true'), '评论删除按钮应使用服务端权限结果');
-  assert(frontendReplies.includes('reply.can_delete === true'), '回复删除按钮应使用服务端权限结果');
+  assert(frontendDetail.includes('reply.can_delete === true'), '回复删除按钮应使用服务端权限结果');
   assert.strictEqual(frontendDetail, publicDetail, '详情页源文件与运行文件必须一致');
-  assert.strictEqual(frontendReplies, publicReplies, '回复脚本源文件与运行文件必须一致');
 }
 
 async function invokeAuth(auth, verifyImpl) {

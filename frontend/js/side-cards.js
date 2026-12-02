@@ -49,6 +49,22 @@
     '        <span class="float-element float-3">💫</span>' +
     '      </div>' +
     '    </div>' +
+    '  </div>' +
+    '  <div class="side-cards-group side-cards-right">' +
+    '    <div class="side-card glass-effect" id="sideHitokoto">' +
+    '      <div class="side-card-icon">💬</div>' +
+    '      <div class="side-card-title">一言</div>' +
+    '      <div class="side-card-content" id="sideHitokotoText">加载中...</div>' +
+    '      <div class="side-card-meta">' +
+    '        <span class="hitokoto-author" id="hitokotoAuthor"></span>' +
+    '        <span class="hitokoto-from" id="hitokotoFrom"></span>' +
+    '      </div>' +
+    '      <button class="refresh-btn" id="refreshHitokoto">🔄</button>' +
+    '      <div class="side-card-decoration">' +
+    '        <span class="float-element float-1">💭</span>' +
+    '        <span class="float-element float-2">✨</span>' +
+    '      </div>' +
+    '    </div>' +
     '    <div class="side-card glass-effect" id="sideWeather">' +
     '      <div class="side-card-icon">⛅</div>' +
     '      <div class="side-card-title">当地天气</div>' +
@@ -70,34 +86,6 @@
     '      <div class="side-card-decoration">' +
     '        <span class="float-element float-1">☁️</span>' +
     '        <span class="float-element float-2">🌤️</span>' +
-    '      </div>' +
-    '    </div>' +
-    '  </div>' +
-    '  <div class="side-cards-group side-cards-right">' +
-    '    <div class="side-card glass-effect" id="sideHitokoto">' +
-    '      <div class="side-card-icon">💬</div>' +
-    '      <div class="side-card-title">一言</div>' +
-    '      <div class="side-card-content" id="sideHitokotoText">加载中...</div>' +
-    '      <div class="side-card-meta">' +
-    '        <span class="hitokoto-author" id="hitokotoAuthor"></span>' +
-    '        <span class="hitokoto-from" id="hitokotoFrom"></span>' +
-    '      </div>' +
-    '      <button class="refresh-btn" id="refreshHitokoto">🔄</button>' +
-    '      <div class="side-card-decoration">' +
-    '        <span class="float-element float-1">💭</span>' +
-    '        <span class="float-element float-2">✨</span>' +
-    '      </div>' +
-    '    </div>' +
-    '    <div class="side-card glass-effect" id="sideHotsearch">' +
-    '      <div class="side-card-icon">📜</div>' +
-    '      <div class="side-card-title">历史上的今天</div>' +
-    '      <div class="hotsearch-list" id="hotsearchList">' +
-    '        <div class="hotsearch-item loading">加载中...</div>' +
-    '      </div>' +
-    '      <button class="refresh-btn" id="refreshHotsearch">🔄</button>' +
-    '      <div class="side-card-decoration">' +
-    '        <span class="float-element float-1">📈</span>' +
-    '        <span class="float-element float-2">🔥</span>' +
     '      </div>' +
     '    </div>' +
     '  </div>' +
@@ -334,75 +322,6 @@
       if (sideWeather) sideWeather.addEventListener('click', function() { if (weatherCondition) weatherCondition.textContent = '加载中...'; load(true); });
     })();
 
-    (function() {
-      var hotsearchList = document.getElementById('hotsearchList');
-      var refreshBtn = document.getElementById('refreshHotsearch');
-      var sideHotsearch = document.getElementById('sideHotsearch');
-
-      function updateTitleDate() {
-        var titleEl = sideHotsearch ? sideHotsearch.querySelector('.side-card-title') : null;
-        if (titleEl) {
-          var today = new Date();
-          titleEl.innerHTML = '📜 <span>' + (today.getMonth() + 1) + '月' + today.getDate() + '日</span>';
-        }
-      }
-      updateTitleDate();
-
-      function load(force) {
-        if (!force) {
-          var cached = readSideCache('history', 5 * 60 * 1000);
-          if (cached) {
-            render(cached);
-            return;
-          }
-        }
-        if (refreshBtn) refreshBtn.classList.add('spinning');
-        if (hotsearchList) hotsearchList.innerHTML = '<div class="hotsearch-item loading">加载中...</div>';
-
-        fetch('/api/hotsearch')
-          .then(function(r) { return r.json(); })
-          .then(function(data) {
-            writeSideCache('history', data);
-            render(data);
-          })
-          .catch(function() {
-            if (hotsearchList) hotsearchList.innerHTML = '<div class="hotsearch-item loading">加载失败</div>';
-            if (refreshBtn) refreshBtn.classList.remove('spinning');
-          });
-      }
-
-      function render(data) {
-        if (hotsearchList) hotsearchList.innerHTML = '';
-        if (data && data.data && data.data.length > 0) {
-          data.data.slice(0, 5).forEach(function(item, i) {
-            var div = document.createElement('div');
-            div.className = 'hotsearch-item history-item';
-            var txt = typeof item === 'string' ? item : (item.title || item.text || item.content || '');
-            var datePart = '';
-            var eventPart = txt;
-            var match = txt.match(/^(\d{4}年\d{2}月\d{2}日)\s*/);
-            if (match) {
-              datePart = match[1];
-              eventPart = txt.substring(match[0].length);
-            }
-            div.innerHTML = '<span class="hotsearch-rank">' + (i + 1) + '.</span>' +
-               '<span class="history-text">' +
-                 (datePart ? '<span class="history-date">' + escapeHtml(datePart) + '</span>' : '') +
-                 (datePart && eventPart ? ' ' : '') +
-                 '<span class="history-event">' + escapeHtml(eventPart) + '</span>' +
-               '</span>';
-            if (hotsearchList) hotsearchList.appendChild(div);
-          });
-        } else {
-          if (hotsearchList) hotsearchList.innerHTML = '<div class="hotsearch-item loading">暂无数据</div>';
-        }
-        if (refreshBtn) setTimeout(function() { refreshBtn.classList.remove('spinning'); }, 300);
-      }
-
-      setTimeout(load, 100);
-      if (refreshBtn) refreshBtn.addEventListener('click', function(e) { e.stopPropagation(); load(true); });
-      if (sideHotsearch) sideHotsearch.addEventListener('click', function(e) { if (e.target !== refreshBtn) load(true); });
-    })();
 
   }
 

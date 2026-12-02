@@ -1,6 +1,6 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
             background: #f5f7fb; color: #333; min-height: 100vh;
         }
         [data-theme="dark"] body {
@@ -113,7 +113,6 @@
         .preview-area * { max-width: 100%; }
         .preview-area img { height: auto; }
         @media (max-width: 600px) {
-            .preview-area { padding: 12px !important; }
             .preview-area > div[style] { max-width: 100% !important; }
             .preview-area > div[style] > div[style] { max-width: 100% !important; }
             .preview-area img { max-width: 100% !important; height: auto !important; }
@@ -508,9 +507,6 @@ body.admin-mp-page {
           overflow-x: auto;
           scrollbar-width: none;
         }
-        body.admin-mp-page .tabs::-webkit-scrollbar {
-          display: none;
-        }
         body.admin-mp-page .preview-template-picker { width: 100%; }
         body.admin-mp-page .preview-template-trigger { width: 100%; justify-content: flex-start; }
         body.admin-mp-page .preview-theme-menu {
@@ -521,7 +517,6 @@ body.admin-mp-page {
         }
         body.admin-mp-page .tab-btn {
           min-width: 100px;
-          white-space: nowrap;
         }
       }
       .mp-qr-fallback {
@@ -565,8 +560,6 @@ body.admin-mp-page {
       }
       body.admin-mp-page .daily-song-page-intro {
         display: flex;
-        align-items: center;
-        gap: 14px;
         padding: 2px 2px 20px;
         border-bottom: 1px solid #f1e8f2;
       }
@@ -604,30 +597,21 @@ body.admin-mp-page {
         min-height: 24px;
       }
       body.admin-mp-page .daily-song-page-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
         margin-top: 16px;
         padding-top: 16px;
         border-top: 1px solid #f1e8f2;
       }
       body.admin-mp-page .daily-song-page-actions .btn {
         min-width: 148px;
-        justify-content: center;
       }
       body.admin-mp-page #dailySongSelector {
-        margin: 18px 0 0 !important;
         padding: 18px !important;
-        background: #fff !important;
         border: 1px solid #f0dce8 !important;
         box-shadow: 0 8px 20px rgba(130, 75, 105, 0.06);
       }
       body.admin-mp-page #dailySongSelector .daily-song-selector-icon {
         background: #fff0f5 !important;
         border: 1px solid #ffd7e6;
-      }
-      body.admin-mp-page #dailySongSelector .daily-song-selector-copy {
-        min-width: 0;
       }
       body.admin-mp-page #dailySongSelector .daily-song-selector-copy > div:first-child {
         color: #bd5b87 !important;
@@ -656,11 +640,7 @@ body.admin-mp-page {
         background: #fffbfd !important;
       }
       body.admin-mp-page #dailySongList .daily-song-item {
-        box-shadow: none !important;
         border-color: #f1dfe8 !important;
-      }
-      body.admin-mp-page #dailySongList .daily-song-item-actions button {
-        box-shadow: none !important;
       }
 
       @media (max-width: 700px) {
@@ -671,7 +651,6 @@ body.admin-mp-page {
           padding: 12px 14px !important;
         }
         body.admin-mp-page .top-bar h1 {
-          min-width: 0;
           font-size: 16px !important;
           white-space: nowrap;
         }
@@ -773,9 +752,6 @@ body.admin-mp-page {
           align-items: flex-start !important;
           flex-wrap: wrap;
         }
-        body.admin-mp-page #dailySongList .daily-song-item-actions {
-          gap: 6px !important;
-        }
         body.admin-mp-page #dailySongList .daily-song-item-actions button {
           flex: 1 1 calc(50% - 6px);
           min-width: 0;
@@ -784,7 +760,6 @@ body.admin-mp-page {
         }
         body.admin-mp-page #dailySongList .daily-song-item-template {
           align-items: stretch !important;
-          gap: 6px !important;
         }
         body.admin-mp-page #dailySongList .daily-song-item-template select {
           min-width: 0 !important;
@@ -802,13 +777,6 @@ body.admin-mp-page {
       }
 
       @media (max-width: 400px) {
-        body.admin-mp-page .top-bar h1 {
-          font-size: 15px !important;
-        }
-        body.admin-mp-page .top-bar .back-link {
-          padding: 6px 8px;
-          font-size: 11px;
-        }
         body.admin-mp-page .tab-btn {
           min-width: 106px;
         }
@@ -971,12 +939,6 @@ body.admin-mp-page {
         body.admin-mp-page #batchTplBar > div:last-child,
         body.admin-mp-page #manualSongForm .manual-song-form-actions {
           grid-template-columns: minmax(0, 1fr);
-        }
-        body.admin-mp-page #dailySongList .daily-song-item-template {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        body.admin-mp-page #dailySongList .daily-song-item-template button {
-          width: 100%;
         }
       }
       body.admin-mp-page {
@@ -1183,9 +1145,7 @@ body.admin-mp-page {
         margin-bottom: 0 !important;
       }
       body.admin-mp-page #dailySongList .daily-song-item-head {
-        display: grid !important;
         grid-template-columns: 20px minmax(0, 1fr) auto;
-        align-items: start !important;
         gap: 10px !important;
         margin-bottom: 14px !important;
       }
@@ -1580,20 +1540,15 @@ body.admin-mp-page {
         }
         body.admin-mp-page #dailySongList .daily-song-item-head {
           grid-template-columns: 20px minmax(0, 1fr) auto;
-          gap: 8px !important;
         }
         body.admin-mp-page #dailySongList .daily-song-item-head > span {
           font-size: 10px !important;
         }
         body.admin-mp-page #dailySongList .daily-song-item-actions {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 6px !important;
         }
         body.admin-mp-page #dailySongList .daily-song-item-actions button {
-          width: 100%;
           min-width: 0 !important;
-          min-height: 38px;
           padding: 7px 5px !important;
           overflow-wrap: anywhere;
           white-space: normal !important;
@@ -1608,9 +1563,7 @@ body.admin-mp-page {
         }
         body.admin-mp-page #dailySongList .daily-song-item-template select,
         body.admin-mp-page #dailySongList .daily-song-item-template button {
-          width: 100%;
           min-width: 0 !important;
-          min-height: 38px;
         }
         body.admin-mp-page #manualSongForm {
           padding: 14px !important;

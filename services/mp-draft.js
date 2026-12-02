@@ -9,8 +9,11 @@ const { promisify } = require('util');
 
 const execFileAsync = promisify(execFile);
 
+const { getChinaDate, getChinaDayOfWeek } = require('./date');
+const { coverImage } = require('../frontend/admin/js/mp-draft-theme-visuals');
 const LOCAL_ROOT = path.resolve(__dirname, '..', 'public');
 const MP_PERMANENT_VIDEO_MAX_BYTES = 10 * 1024 * 1024;
+const MP_BODY_IMAGE_UPLOAD_TIMEOUT_MS = 25000;
 const MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024;
 const MP_VIDEO_SOURCE_MAX_BYTES = 50 * 1024 * 1024;
 const MP_VIDEO_TRANSCODE_TIMEOUT_MS = 180000;
@@ -389,12 +392,12 @@ function calculateTranscodeBitrate(durationSeconds) {
 
 function getCommandError(toolName, error, stderr) {
   var output = String(stderr || (error && error.message) || '').replace(/\s+/g, ' ').trim().substring(0, 240);
-  var label = toolName === 'ffprobe' ? 'ffprobe' : toolName === 'ffmpeg' ? 'FFmpeg' : 'ImageMagick';
-  var unavailableCode = toolName === 'ffprobe' ? 'MP_FFPROBE_UNAVAILABLE' : toolName === 'ffmpeg' ? 'MP_FFMPEG_UNAVAILABLE' : 'MP_IMAGE_TOOL_UNAVAILABLE';
-  var timeoutCode = toolName === 'ffprobe' ? 'MP_FFPROBE_TIMEOUT' : toolName === 'ffmpeg' ? 'MP_FFMPEG_TIMEOUT' : 'MP_IMAGE_TOOL_TIMEOUT';
+  var label = toolName === 'ffprobe' ? 'ffprobe' : 'FFmpeg';
+  var unavailableCode = toolName === 'ffprobe' ? 'MP_FFPROBE_UNAVAILABLE' : 'MP_FFMPEG_UNAVAILABLE';
+  var timeoutCode = toolName === 'ffprobe' ? 'MP_FFPROBE_TIMEOUT' : 'MP_FFMPEG_TIMEOUT';
   var failedCode = toolName === 'ffprobe' ? 'MP_FFPROBE_FAILED' : toolName === 'ffmpeg' ? 'MP_VIDEO_TRANSCODE_FAILED' : 'MP_IMAGE_TOOL_FAILED';
   if (error && error.code === 'ENOENT') {
-    return createVideoProcessingError('服务器未找到 ' + label + (toolName === 'image' ? '，图片压缩已跳过' : '，请安装对应工具或配置路径环境变量'), unavailableCode, 503);
+    return createVideoProcessingError('服务器未找到 ' + label + '，请安装对应工具或配置路径环境变量', unavailableCode, 503);
   }
   if (error && (error.code === 'ETIMEDOUT' || error.killed)) {
     return createVideoProcessingError(label + '处理超时', timeoutCode, 504);
@@ -666,113 +669,63 @@ async function prepareWechatUpload(source, options = {}) {
   const buffer = options.publicPath && source.startsWith('http')
     ? await downloadImage(source, options.timeoutMs)
     : await fs.promises.readFile(options.publicPath && source.startsWith('/') ? resolvePublicFile(source) : source);
-  return require('./image-optimization').prepareWechatImage(buffer, source);
-}
-
-async function compressImageWithMagick(srcBuffer, targetBytes) {
-  var temporaryDirectory;
-  try {
-    temporaryDirectory = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'campus-wall-mp-image-'));
-    var tmpIn = path.join(temporaryDirectory, 'input.jpg');
-    var tmpOut = path.join(temporaryDirectory, 'output.jpg');
-    await fs.promises.writeFile(tmpIn, srcBuffer);
-    var presets = [
-      { q: 85, w: 1920 },
-      { q: 70, w: 1600 },
-      { q: 55, w: 1280 }
-    ];
-    for (var i = 0; i < presets.length; i++) {
-      var p = presets[i];
-      try {
-        await runExternalCommand('convert', [tmpIn, '-strip', '-resize', p.w + 'x>', '-quality', String(p.q), tmpOut], { timeout: 20000 }, 'image');
-        var out = await fs.promises.readFile(tmpOut);
-        if (out.length <= targetBytes) return { buffer: out, ext: '.jpg', contentType: 'image/jpeg' };
-      } catch (e) {
-        console.warn('[MP压缩] 第' + (i+1) + '档失败:', e.message);
-      }
-    }
-    try {
-      await runExternalCommand('convert', [tmpIn, '-strip', '-resize', '1024x>', '-quality', '45', tmpOut], { timeout: 20000 }, 'image');
-      var finalOut = await fs.promises.readFile(tmpOut);
-      return { buffer: finalOut, ext: '.jpg', contentType: 'image/jpeg' };
-    } catch (e) {
-      console.warn('[MP压缩] 最终档失败:', e.message);
-      return null;
-    }
-  } catch (e) {
-    console.warn('[MP压缩] 写入临时文件失败:', e.message);
-    return null;
-  } finally {
-    await removeTemporaryDirectory(temporaryDirectory);
-  }
+  return require('./image-optimization').prepareWechatImage(buffer, source, options);
 }
 
 async function uploadMpImage(imageUrl) {
+  const prepared = await prepareWechatUpload(imageUrl, { publicPath: true, timeoutMs: 10000, body: true });
+  const token = await getAccessToken();
   try {
-    const token = await getAccessToken();
-    var prepared = await prepareWechatUpload(imageUrl, { publicPath: true, timeoutMs: 10000 });
-    var imageBuffer = prepared.buffer;
-    if (imageBuffer.length > 9 * 1024 * 1024) {
-      var compressed = await compressImageWithMagick(imageBuffer, 9 * 1024 * 1024);
-      if (compressed && compressed.buffer.length <= imageBuffer.length) {
-        imageBuffer = compressed.buffer;
-        var ext = compressed.ext;
-        var contentType = compressed.contentType;
-        var filename = 'image' + ext;
-      } else {
-        console.warn('[MP素材] 压缩失败,仍按原图上传');
-        var ext = prepared.ext;
-        var contentType = prepared.contentType;
-        var filename = prepared.filename;
-      }
-    } else {
-      var ext = prepared.ext;
-      var contentType = prepared.contentType;
-      var filename = prepared.filename;
-    }
-
-    return new Promise(function(resolve, reject) {
-      var settled = false;
-      var url = 'https://api.weixin.qq.com/cgi-bin/media/uploadimg?access_token=' + token;
-      var boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
-      var postData = Buffer.concat([
-        Buffer.from('--' + boundary + '\r\n'),
-        Buffer.from('Content-Disposition: form-data; name="media"; filename="' + filename + '"\r\n'),
-        Buffer.from('Content-Type: ' + contentType + '\r\n\r\n'),
-        imageBuffer,
-        Buffer.from('\r\n--' + boundary + '--\r\n')
-      ]);
-      var options = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'multipart/form-data; boundary=' + boundary,
-          'Content-Length': postData.length
-        }
-      };
-      var req = https.request(url, options, function(res) {
-        var data = '';
-        res.on('data', function(chunk) { data += chunk; });
-        res.on('end', function() {
-          if (settled) return; settled = true;
-          try {
-            var json = JSON.parse(data);
-            if (json.url) resolve(json.url);
-            else reject(new Error('上传图片失败: ' + data.substring(0, 200)));
-          } catch (e) { reject(e); }
-        });
-      });
-      req.setTimeout(15000, function() {
-        try { req.destroy(); } catch(e) {}
-        if (!settled) { settled = true; reject(new Error('上传图片到微信CDN超时(15s)')); }
-      });
-      req.on('error', function(e) { if (!settled) { settled = true; reject(e); } });
-      req.write(postData);
-      req.end();
-    });
-  } catch (err) {
-    console.error('[MP素材] 上传图片失败:', err.message);
-    throw err;
+    return await uploadBodyImage(prepared, token);
+  } catch (error) {
+    if (!['ETIMEDOUT', 'ECONNRESET', 'EPIPE'].includes(error.code)) throw error;
+    return uploadBodyImage(prepared, token);
   }
+}
+
+function uploadBodyImage({ buffer, contentType, filename }, token) {
+  const url = 'https://api.weixin.qq.com/cgi-bin/media/uploadimg?access_token=' + token;
+  const boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
+  const postData = Buffer.concat([
+    Buffer.from(`--${boundary}\r\n`),
+    Buffer.from(`Content-Disposition: form-data; name="media"; filename="${filename}"\r\n`),
+    Buffer.from(`Content-Type: ${contentType}\r\n\r\n`),
+    buffer,
+    Buffer.from(`\r\n--${boundary}--\r\n`)
+  ]);
+  return new Promise((resolve, reject) => {
+    const signal = AbortSignal.timeout(MP_BODY_IMAGE_UPLOAD_TIMEOUT_MS);
+    const onError = error => {
+      if (!signal.aborted) return reject(error);
+      const timeout = new Error('上传图片到微信CDN超时(25s)', { cause: error });
+      timeout.code = 'ETIMEDOUT';
+      reject(timeout);
+    };
+    const request = https.request(url, {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'multipart/form-data; boundary=' + boundary,
+        'Content-Length': postData.length
+      }
+    }, response => {
+      let data = '';
+      response.on('error', onError);
+      response.on('data', chunk => { data += chunk; });
+      response.on('end', () => {
+        try {
+          const json = JSON.parse(data);
+          if (json.url) return resolve(json.url);
+          reject(new Error('上传图片失败: ' + (json.errmsg || data.substring(0, 200))));
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+    request.on('error', onError);
+    request.write(postData);
+    request.end();
+  });
 }
 
 function countVisibleText(value) {
@@ -864,6 +817,21 @@ function uploadPermanentPrepared(prepared, token) {
 let cachedDefaultThumbMediaId = null;
 let defaultThumbFailed = false;
 
+const editionThumbs = new Map();
+
+async function getEditionThumbMediaId(content) {
+  const src = coverImage(content);
+  if (!src) return null;
+  if (!editionThumbs.has(src)) {
+    const upload = uploadPermanentImage(resolvePublicFile(src)).catch(error => {
+      editionThumbs.delete(src);
+      throw error;
+    });
+    editionThumbs.set(src, upload);
+  }
+  return editionThumbs.get(src);
+}
+
 async function getDefaultThumbMediaId() {
   if (cachedDefaultThumbMediaId) return cachedDefaultThumbMediaId;
   if (defaultThumbFailed) return process.env.MP_DEFAULT_THUMB_MEDIA_ID || null;
@@ -910,7 +878,7 @@ async function createDraft(articles) {
     for (var i = 0; i < articles.length; i++) {
       var article = articles[i];
       if (!article.thumb_media_id) {
-        article.thumb_media_id = await getDefaultThumbMediaId();
+        article.thumb_media_id = await getEditionThumbMediaId(article.content) || await getDefaultThumbMediaId();
       }
       if (!article.thumb_media_id) {
         throw new Error('无法获取封面media_id，请在.env中配置 MP_DEFAULT_THUMB_MEDIA_ID');
@@ -1250,16 +1218,10 @@ async function getHitokoto() {
 }
 
 function getDateInfo() {
-  const now = new Date();
-  const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  
-  return {
-    date: now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }),
-    week: weekDays[now.getDay()],
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-    day: now.getDate()
-  };
+  const dateKey = getChinaDate();
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const weekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+  return { date: year + '年' + month + '月' + day + '日', week: weekdays[getChinaDayOfWeek(dateKey) - 1], year, month, day };
 }
 
 async function createDraftWithConfig(article, config) {
@@ -1291,7 +1253,8 @@ async function createDraftWithConfig(article, config) {
     path.join(__dirname, '..', 'public', 'images', 'default-cover.png'),
     path.join(__dirname, '..', 'public', 'favicon.png')
   ];
-  var defaultImgPath = testCoverCandidates.find(function(candidate) {
+  const illustratedCover = coverImage(article.content);
+  var defaultImgPath = illustratedCover ? resolvePublicFile(illustratedCover) : testCoverCandidates.find(function(candidate) {
     return fs.existsSync(candidate);
   });
   var thumbMediaId = null;
@@ -1372,6 +1335,7 @@ module.exports = {
   getArticleTextStats,
   MP_PERMANENT_VIDEO_MAX_BYTES,
   createDraft,
+  getEditionThumbMediaId,
   createDraftWithConfig,
   getDraftList,
   deleteDraft,

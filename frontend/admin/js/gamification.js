@@ -11,14 +11,6 @@
             return { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' };
         }
 
-        function showToast(msg, type) {
-            var t = document.createElement('div');
-            t.className = 'toast toast-' + type;
-            t.textContent = msg;
-            document.body.appendChild(t);
-            setTimeout(function() { t.remove(); }, 3000);
-        }
-
         async function checkAuth() {
             var token = getToken();
             if (!token) { window.location.href = '/admin/'; return false; }

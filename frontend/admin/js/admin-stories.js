@@ -2,12 +2,21 @@
     var currentNovelId = '';
     var novelsList = [];
 
+    function getAdminToken() {
+        return localStorage.getItem('token') || sessionStorage.getItem('token');
+    }
+
+    function adminFetch(url, options) {
+        var requestOptions = options || {};
+        var headers = Object.assign({}, requestOptions.headers, {
+            'Authorization': 'Bearer ' + getAdminToken()
+        });
+        return fetch(url, Object.assign({}, requestOptions, { headers: headers }));
+    }
+
     async function loadNovels() {
         try {
-            var token = localStorage.getItem('token') || sessionStorage.getItem('token');
-            var res = await fetch('/api/admin/novels', {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            var res = await adminFetch('/api/admin/novels');
             var json = await res.json();
             if (json.code === 200) {
                 novelsList = json.data.novels || [];
@@ -45,12 +54,9 @@
 
     async function loadStoriesForNovel(novelId) {
         try {
-            var token = localStorage.getItem('token') || sessionStorage.getItem('token');
             var url = '/api/admin/stories';
             if (novelId) url += '?novelId=' + encodeURIComponent(novelId);
-            var res = await fetch(url, {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            var res = await adminFetch(url);
             var json = await res.json();
             var loading = document.getElementById('stories-loading');
             if (loading) loading.style.display = 'none';
@@ -96,13 +102,9 @@
 
     async function createNovel(title, author, desc) {
         try {
-            var token = localStorage.getItem('token') || sessionStorage.getItem('token');
-            var res = await fetch('/api/admin/novels/create', {
+            var res = await adminFetch('/api/admin/novels/create', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title: title, author: author, desc: desc })
             });
             var json = await res.json();
@@ -125,13 +127,9 @@
         }
         if (!confirm('确定删除当前小说及其所有章节？此操作不可恢复！')) return;
         try {
-            var token = localStorage.getItem('token') || sessionStorage.getItem('token');
-            var res = await fetch('/api/admin/novels/delete', {
+            var res = await adminFetch('/api/admin/novels/delete', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ novelId: currentNovelId })
             });
             var json = await res.json();
@@ -214,10 +212,7 @@
 
     async function loadChapterContent(index) {
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/chapter-content?index=' + index + '&novelId=' + encodeURIComponent(currentNovelId), {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            var res = await adminFetch('/api/admin/stories/chapter-content?index=' + index + '&novelId=' + encodeURIComponent(currentNovelId));
             var json = await res.json();
             if (json.code === 200) {
                 var chapter = json.data;
@@ -247,15 +242,10 @@
         if (!author) author = '匿名';
 
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-
             if (storiesData.editingIndex < 0) {
-                var addRes = await fetch('/api/admin/stories/add', {
+                var addRes = await adminFetch('/api/admin/stories/add', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + token
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ title: title, content: content, author: author, novelId: currentNovelId })
                 });
                 var addJson = await addRes.json();
@@ -267,12 +257,9 @@
                     showToast('创建失败: ' + addJson.message, 'error');
                 }
             } else {
-                var res = await fetch('/api/admin/stories/save', {
+                var res = await adminFetch('/api/admin/stories/save', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + token
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ index: storiesData.editingIndex, title: title, content: content, author: author, novelId: currentNovelId })
                 });
                 var json = await res.json();
@@ -311,13 +298,9 @@
         var author = document.getElementById('story-edit-author').value.trim();
         var statusEl = document.getElementById('story-auto-save-status');
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/save', {
+            var res = await adminFetch('/api/admin/stories/save', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ index: storiesData.editingIndex, title: title, content: content, author: author, novelId: currentNovelId })
             });
             var json = await res.json();
@@ -335,7 +318,7 @@
     }
 
     async function storyAddChapter() {
-        var token = localStorage.getItem("token") || sessionStorage.getItem("token");
+        var token = getAdminToken();
         if (!token) {
             showToast('请先登录', 'error');
             return;
@@ -344,12 +327,9 @@
         var title = prompt('请输入新章节名称：', defaultTitle);
         if (!title) return;
         try {
-            var res = await fetch('/api/admin/stories/add', {
+            var res = await adminFetch('/api/admin/stories/add', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title: title, content: '', author: '校园墙编辑部', novelId: currentNovelId })
             });
             var json = await res.json();
@@ -368,13 +348,9 @@
     async function storyDelete(index) {
         if (!confirm('确定删除第' + (index + 1) + '章？')) return;
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/delete', {
+            var res = await adminFetch('/api/admin/stories/delete', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ index: index, novelId: currentNovelId })
             });
             var json = await res.json();
@@ -398,13 +374,9 @@
 
     async function storySetCurrent(index) {
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/set-current', {
+            var res = await adminFetch('/api/admin/stories/set-current', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ index: index, novelId: currentNovelId })
             });
             var json = await res.json();
@@ -441,10 +413,7 @@
 
     async function storyGeneratePrompt() {
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/next-prompt?novelId=' + encodeURIComponent(currentNovelId), {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            var res = await adminFetch('/api/admin/stories/next-prompt?novelId=' + encodeURIComponent(currentNovelId));
             var json = await res.json();
             if (json.code === 200) {
                 document.getElementById('stories-prompt-text').value = json.data.prompt;
@@ -471,13 +440,9 @@
         if (!confirm('确定将第' + (index + 1) + '章推送到公众号草稿箱？')) return;
         try {
             showToast('⏳ 正在生成文章并同步到公众号...', 'info');
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/publish-to-wechat', {
+            var res = await adminFetch('/api/admin/stories/publish-to-wechat', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ chapterIndex: index, novelId: currentNovelId })
             });
             var json = await res.json();
@@ -542,13 +507,9 @@
             if (el) cfg[f] = el.value;
         });
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
-            var res = await fetch('/api/admin/stories/save-prompt-config', {
+            var res = await adminFetch('/api/admin/stories/save-prompt-config', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ promptConfig: cfg, novelId: currentNovelId })
             });
             var json = await res.json();
@@ -576,7 +537,6 @@
         ta.style.display = 'none';
 
         try {
-            var token = localStorage.getItem("token") || sessionStorage.getItem("token");
             btn.textContent = '⏳ 生成中...';
             loading.innerHTML = '🤖 AI 正在创作...<br><span id="streamContent" style="font-size:13px;color:var(--text-primary);display:block;margin-top:8px;text-align:left;background:rgba(255,255,255,0.5);padding:8px 12px;border-radius:6px;max-height:200px;overflow-y:auto;white-space:pre-wrap;"></span>';
 
@@ -586,9 +546,8 @@
             var url = '/api/admin/stories/generate-chapter-stream?novelId=' + encodeURIComponent(currentNovelId);
 
             storyStreamController = new AbortController();
-            var res = await fetch(url, {
+            var res = await adminFetch(url, {
                 signal: storyStreamController.signal,
-                headers: { 'Authorization': 'Bearer ' + token }
             });
             if (!res.ok) {
                 loading.style.display = 'none';

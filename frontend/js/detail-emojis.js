@@ -79,25 +79,12 @@ function showMentionPopup(users, query, inputEl) {
   var isMobile = window.innerWidth <= 768;
   var html = '';
   users.forEach(function(user, index) {
-    var roleText = '';
-    if (user.role && user.role !== 'user') {
-      var roleMap = {
-        'super_admin': '🏆',
-        'admin': '👑',
-        'reviewer': '🎖️',
-        'radio_admin': '🎵'
-      };
-      roleText = roleMap[user.role] || '';
-    }
-
-    var displayName = user.nickname || user.username || '用户';
-    var username = user.username || displayName;
+    var displayName = user.nickname || '同学';
     var avatar = user.avatar || '/uploads/avatars/default.png';
-    html += '<button type="button" class="mention-item" data-index="' + index + '" data-id="' + user.id + '" data-name="' + escapeHtml(displayName) + '" data-username="' + escapeHtml(username) + '">' +
+    html += '<button type="button" class="mention-item" data-index="' + index + '" data-id="' + user.id + '" data-name="' + escapeHtml(displayName) + '">' +
       '<img class="mention-avatar" src="' + escapeHtml(avatar) + '" alt="">' +
       '<span class="mention-info">' +
-        '<strong class="mention-name">' + escapeHtml(displayName) + (roleText ? '<span class="mention-role">' + roleText + '</span>' : '') + '</strong>' +
-        '<span class="mention-username">@' + escapeHtml(username) + '</span>' +
+        '<strong class="mention-name">' + escapeHtml(displayName) + '</strong>' +
       '</span>' +
     '</button>';
   });
@@ -132,7 +119,7 @@ function showMentionPopup(users, query, inputEl) {
   mentionPopup.querySelectorAll('.mention-item').forEach(function(item) {
     item.addEventListener('click', function() {
       var userId = parseInt(this.dataset.id);
-      var userName = this.dataset.username || this.dataset.name;
+      var userName = this.dataset.name;
       selectMention(userId, userName, inputEl);
     });
   });
@@ -261,7 +248,7 @@ if (!window.__detailMentionInputBound && commentInput) {
         var selectedItem = users[mentionSelectIndex];
         if (selectedItem) {
           var userId = parseInt(selectedItem.dataset.id);
-          var userName = selectedItem.dataset.username || selectedItem.dataset.name;
+          var userName = selectedItem.dataset.name;
           selectMention(userId, userName, this);
         }
       } else if (e.key === 'Escape') {

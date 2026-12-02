@@ -41,7 +41,7 @@ const pool = {
       profilePostCountFilterChecked = sql.includes('p.is_anonymous = 0');
       profileCommentCountFilterChecked = sql.includes('c.is_anonymous = 0');
       profileLikesFilterChecked = sql.includes('p.is_anonymous = 0');
-      return [[{ post_count: 2, comment_count: 3, likes_count: 4 }]];
+      return [[{ id: 8, nickname: '公开用户', avatar: '/avatar.png', post_count: 2, comment_count: 3, likes_count: 4 }]];
     }
     if (sql.includes('SELECT COUNT(*) as total FROM posts WHERE user_id = ?')) {
       profilePostCountFilterChecked = sql.includes('is_anonymous = 0');
@@ -55,7 +55,7 @@ const pool = {
       profileLikesFilterChecked = sql.includes('is_anonymous = 0');
       return [[{ total: 4 }]];
     }
-    if (sql.includes('SELECT t.icon, t.title_name, t.title_color, t.title_bg')) return [[]];
+    if (sql.includes('FROM user_title_relations utr')) return [[]];
     if (sql.includes('SELECT COUNT(*) as count FROM follows')) return [[{ count: 0 }]];
     if (sql.includes('SELECT p.id, p.title') && sql.includes('FROM posts p')) {
       publicProfilePostsFilterChecked = sql.includes('p.is_anonymous = 0');
@@ -81,6 +81,8 @@ const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
   const postsRouteDir = path.join(__dirname, '..', 'routes', 'posts');
   const isPostsRoute = parent && (parent.filename === routePath || parent.filename.startsWith(postsRouteDir + path.sep));
+  const profileServices = ['public-profile.js', 'author-titles.js'].map(file => path.join(__dirname, '..', 'services', file));
+  if (parent && profileServices.includes(parent.filename) && request.endsWith('/config/database')) return { pool };
   if (isPostsRoute) {
     if (request.endsWith('/config/database')) return { pool };
     if (request.endsWith('/middleware/auth')) {

@@ -104,7 +104,11 @@ const pool = {
     if (sql.includes('/* hot-filter */')) {
       return [visiblePosts().filter(post => matchesFilter(post, sql, params)).map(post => ({ id: post.id }))];
     }
-    if (sql.includes('FROM user_title_relations')) return [[]];
+    if (sql.includes('FROM user_title_relations')) {
+      return [params.includes(2) ? Array.from({ length: 6 }, (_, i) => ({
+        user_id: 2, id: i + 1, title_name: '称号' + (i + 1), icon: '★', title_color: null, title_bg: null
+      })) : []];
+    }
     if (sql.includes('SELECT c.id, c.post_id')) {
       const postIds = params.map(Number);
       return [fixture.comments.filter(comment => postIds.includes(comment.post_id)).map(comment => ({ ...comment }))];
@@ -195,6 +199,10 @@ async function main() {
     assert.equal(first.body.data.posts[0].preview_comments[0].author_id, null, '匿名评论不得泄露作者');
     assert.equal(Object.hasOwn(first.body.data.posts[0].preview_comments[0], 'ip_address'), false);
 
+    const named = first.body.data.posts[1];
+    assert.deepEqual(named.author_titles.map(title => title.id), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(named.preview_comments[0].author_titles, named.author_titles);
+    assert.equal(Object.hasOwn(named.author_titles[0], 'user_id'), false);
     const token = encodeURIComponent(first.body.data.hot_snapshot);
     const second = await request('sort=hot&limit=2&offset=2&hot_snapshot=' + token);
     assert.equal(second.status, 200);

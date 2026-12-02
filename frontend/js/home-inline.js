@@ -114,22 +114,19 @@
               if (user.titles && user.titles.length > 0) {
                 titlesHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px;">';
                 user.titles.forEach(function(t) {
-                  titlesHtml += '<span style="padding:4px 10px;border-radius:20px;font-size:0.75rem;background:' + (t.title_bg || 'rgba(255,107,157,0.1)') + ';color:' + (t.title_color || '#FF6B9D') + ';">' + (t.icon || '') + ' ' + t.title_name + '</span>';
+                  titlesHtml += '<span style="padding:4px 10px;border-radius:20px;font-size:0.75rem;background:' + escapeHtml(t.title_bg || 'rgba(255,107,157,0.1)') + ';color:' + escapeHtml(t.title_color || '#FF6B9D') + ';">' + escapeHtml(t.icon || '') + ' '  + escapeHtml(t.title_name) + '</span>';
                 });
                 titlesHtml += '</div>';
               }
-              var joinDate = new Date(user.created_at).toLocaleDateString('zh-CN');
               body.innerHTML =
                 '<div style="text-align:center;padding:20px;">' +
-                '<img src="' + avatar + '" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-light,#E2E8F0);margin-bottom:16px;" onerror="this.src=\'/uploads/avatars/default.png\'">' +
-                '<div style="font-size:1.2rem;font-weight:600;margin-bottom:8px;">' + (user.nickname || user.username) + '</div>' +
-                '<div style="color:var(--text-light,#94A3B8);font-size:0.9rem;margin-bottom:16px;">@' + user.username + '</div>' +
+                '<img src="' + escapeHtml(avatar) + '" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-light,#E2E8F0);margin-bottom:16px;" onerror="this.src=\'/uploads/avatars/default.png\'">' +
+                '<div style="font-size:1.2rem;font-weight:600;margin-bottom:8px;">' + escapeHtml(user.nickname || '同学') + '</div>' +
                 titlesHtml +
                 '<div style="display:flex;justify-content:center;gap:24px;padding:16px 0;border-top:1px solid var(--border-light,#E2E8F0);border-bottom:1px solid var(--border-light,#E2E8F0);">' +
                 '<div style="text-align:center;"><div style="font-size:1.3rem;font-weight:700;">' + user.post_count + '</div><div style="font-size:0.8rem;color:var(--text-light,#94A3B8);margin-top:4px;">发布动态</div></div>' +
                 '<div style="text-align:center;"><div style="font-size:1.3rem;font-weight:700;">' + user.comment_count + '</div><div style="font-size:0.8rem;color:var(--text-light,#94A3B8);margin-top:4px;">收到评论</div></div>' +
                 '</div>' +
-                '<div style="text-align:center;font-size:0.85rem;color:var(--text-light,#94A3B8);margin-top:16px;">注册于 ' + joinDate + '</div>' +
                 '</div>';
             } else {
               body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--danger,#EF4444);">' + (data.message || '加载失败') + '</div>';
@@ -178,45 +175,14 @@
       const gaokaoCardText = gaokaoCard ? gaokaoCard.querySelector('.quick-card-text') : null;
       const gaokaoCardIcon = gaokaoCard ? gaokaoCard.querySelector('.quick-card-icon') : null;
 
-      const exams = {
-        chunkao: { name: '春季考试', shortName: '春考', month: 1, day: 6, hour: 9, icon: '🌸' },
-        dengkao: { name: '等级考', shortName: '等级考', month: 5, day: 5, hour: 9, icon: '📝' },
-        gaokao: { name: '高考', shortName: '高考', month: 6, day: 7, hour: 9, icon: '📚' }
-      };
-      const examOrder = ['chunkao', 'dengkao', 'gaokao'];
-
-      function getExamDate(exam) {
-        const now = new Date();
-        let year = now.getFullYear();
-        let examDate = new Date(year, exam.month - 1, exam.day, exam.hour, 0, 0);
-        if (now > examDate) {
-          examDate = new Date(year + 1, exam.month - 1, exam.day, exam.hour, 0, 0);
-        }
-        return examDate;
-      }
-
-      function getNearestMode() {
-        const now = new Date();
-        let minDiff = Infinity;
-        let nearest = 'chunkao';
-        examOrder.forEach(key => {
-          const diff = getExamDate(exams[key]) - now;
-          if (diff > 0 && diff < minDiff) {
-            minDiff = diff;
-            nearest = key;
-          }
-        });
-        return nearest;
-      }
-
-      let currentMode = getNearestMode();
+      const examOrder = ['spring', 'level', 'gaokao'];
+      const countdown = window.ExamCountdown;
+      let currentMode = countdown.getCountdown('auto').mode;
       let autoSwitchInterval = null;
 
       function update() {
-        const now = new Date();
-        const exam = exams[currentMode];
-        const examDate = getExamDate(exam);
-        const diff = examDate - now;
+        const exam = countdown.getCountdown(currentMode);
+        const diff = exam.milliseconds;
         const totalDays = 365;
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -228,10 +194,11 @@
         if (el) el.textContent = displayText;
         if (sideEl) sideEl.textContent = displayText;
 
-        if (sideGaokaoTitle) sideGaokaoTitle.textContent = exam.name + '倒计时';
+        if (sideGaokaoTitle) sideGaokaoTitle.textContent = exam.label + '倒计时';
+        sideGaokao.title = (exam.expected ? '预计 ' : '') + exam.dateLabel + ' · 点击切换考试';
         // 倒计时复用固定的日历 SVG。
 
-        if (gaokaoCardText) gaokaoCardText.textContent = exam.name + '倒计时';
+        if (gaokaoCardText) gaokaoCardText.textContent = exam.label + '倒计时';
 
 
         const elapsed = totalDays - days;
@@ -281,17 +248,6 @@
           setTimeout(() => { sideGaokao.style.transform = ''; }, 140);
         });
       }
-    })();
-
-    (function() {
-      const sideWrap = document.getElementById('sideCardsWrap');
-      if (!sideWrap) return;
-      function maybeRemove() {
-        if (window.innerWidth <= 768 && sideWrap.parentNode) {
-          sideWrap.parentNode.removeChild(sideWrap);
-        }
-      }
-      maybeRemove();
     })();
 
     (function() {
@@ -395,14 +351,13 @@
       const weatherCondition = document.getElementById('weatherCondition');
       const weatherHumidity = document.getElementById('weatherHumidity');
       const weatherWind = document.getElementById('weatherWind');
-      const aqiValue = document.getElementById('aqiValue');
       const sideWeather = document.getElementById('sideWeather');
       const weatherTitle = sideWeather ? sideWeather.querySelector('.side-card-title') : null;
 
       function getWeatherIcon(code) {
         var name = code === 0 ? 'sun' : code >= 95 ? 'storm' :
           ((code >= 71 && code <= 77) || code === 85 || code === 86) ? 'snow' :
-          code >= 51 ? 'rain' : code >= 45 ? 'fog' : 'cloud';
+          code >= 51 ? 'rain' : (code === 4 || code >= 45) ? 'fog' : 'cloud';
         return '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#' + name + '"></use></svg>';
       }
 
@@ -412,6 +367,7 @@
           1: '晴间多云',
           2: '多云',
           3: '阴天',
+          4: '霾',
           45: '雾',
           48: '霜雾',
           51: '毛毛雨',
@@ -424,6 +380,7 @@
           65: '大雨',
           66: '冻雨',
           67: '冻雨',
+          68: '雨夹雪',
           71: '小雪',
           73: '中雪',
           75: '大雪',
@@ -442,7 +399,7 @@
 
       function getCityName(city) {
         var cityMap = {
-          'Shanghai': '上海',
+          'Shanghai': '当地',
           'Beijing': '北京',
           'Guangzhou': '广州',
           'Shenzhen': '深圳',
@@ -465,8 +422,6 @@
         return cityMap[city] || city;
       }
 
-      var weatherMaxAttempts = 3;
-      var weatherRetryTimer = null;
       var weatherLoading = false;
 
       function isValidWeatherPayload(data) {
@@ -487,7 +442,7 @@
               settled = true;
               reject(new Error('天气请求超时'));
             }
-          }, 5000);
+          }, 7000);
           fetch('/api/weather', controller ? { signal: controller.signal } : undefined)
             .then(function(response) {
               return response.text().then(function(raw) { return { response: response, raw: raw }; });
@@ -508,14 +463,9 @@
         });
       }
 
-      function load(attempt) {
-        attempt = Number.isFinite(attempt) ? attempt : 0;
+      function load() {
         if (weatherLoading) return;
         weatherLoading = true;
-        if (weatherRetryTimer) {
-          clearTimeout(weatherRetryTimer);
-          weatherRetryTimer = null;
-        }
         if (weatherCondition) weatherCondition.textContent = '加载中...';
         fetchWeather()
           .then(function(payload) {
@@ -532,22 +482,15 @@
             const current = data.current;
             if (weatherTemp) weatherTemp.textContent = Math.round(Number(current.temperature_2m)) + '°';
             if (weatherIcon) weatherIcon.innerHTML = getWeatherIcon(Number(current.weather_code));
-            if (weatherCondition) weatherCondition.textContent = getWeatherText(Number(current.weather_code));
+            if (weatherCondition) {
+              const condition = getWeatherText(current.weather_code);
+              weatherCondition.textContent = data.stale ? condition + ' · 最近一次' : condition;
+            }
             if (weatherHumidity) weatherHumidity.textContent = Math.round(Number(current.relative_humidity_2m)) + '%';
-            if (weatherWind) weatherWind.textContent = Math.round(Number(current.wind_speed_10m)) + '级';
+            if (weatherWind) weatherWind.textContent = Math.round(current.wind_speed_10m) + ' km/h';
             if (weatherTitle) weatherTitle.textContent = city + '天气';
-            if (aqiValue) {
-              aqiValue.textContent = '良';
-              aqiValue.className = 'aqi-value moderate';
-            }
           })
-          .catch(function(err) {
-            if (attempt + 1 < weatherMaxAttempts) {
-              weatherRetryTimer = setTimeout(function() { load(attempt + 1); }, 250 * (attempt + 1));
-              return;
-            }
-            showDefaultWeather();
-          })
+          .catch(showDefaultWeather)
           .finally(function() {
             weatherLoading = false;
           });
@@ -559,11 +502,7 @@
         if (weatherIcon) weatherIcon.innerHTML = getWeatherIcon(2);
         if (weatherCondition) weatherCondition.textContent = '天气暂时不可用，点击重试';
         if (weatherHumidity) weatherHumidity.textContent = '--%';
-        if (weatherWind) weatherWind.textContent = '--级';
-        if (aqiValue) {
-          aqiValue.textContent = '--';
-          aqiValue.className = 'aqi-value';
-        }
+        if (weatherWind) weatherWind.textContent = '-- km/h';
       }
 
       setTimeout(load, 100);
@@ -580,113 +519,6 @@
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
           load();
-        });
-      }
-    })();
-
-    (function() {
-      const hotsearchList = document.getElementById('hotsearchList');
-      const refreshBtn = document.getElementById('refreshHotsearch');
-      const sideHotsearch = document.getElementById('sideHotsearch');
-      const cardTitle = sideHotsearch ? sideHotsearch.querySelector('.side-card-title') : null;
-
-      function updateTitleWithDate() {
-        const titleEl = document.getElementById('hotsearchTitle');
-        if (titleEl) {
-          const today = new Date();
-          const month = today.getMonth() + 1;
-          const day = today.getDate();
-          titleEl.innerHTML = '📜 <span>' + month + '月' + day + '日</span>';
-        }
-      }
-      updateTitleWithDate();
-
-      function load() {
-        if (refreshBtn) refreshBtn.classList.add('spinning');
-        if (hotsearchList) {
-          hotsearchList.innerHTML = '<div class="hotsearch-item loading">加载中...</div>';
-        }
-
-        fetch('/api/hotsearch')
-          .then(function(r) { return r.json(); })
-          .then(function(data) {
-            if (data.code === 200 && data.data && data.data.length > 0) {
-              let html = '';
-              data.data.forEach(function(item, i) {
-                const title = typeof item === 'string' ? item : (item.title || item.text || item.content || '');
-                const icon = ['🔥','📜','🌟','💡','🎯','⚡','💫','✨'][i % 8];
-                let datePart = '';
-                let eventPart = title;
-                const match = title.match(/^(\d{4}年\d{2}月\d{2}日)\s*/);
-                if (match) {
-                  datePart = match[1];
-                  eventPart = title.substring(match[0].length);
-                }
-                html += '<div class="hotsearch-item history-item">' +
-                  '<span class="hotsearch-rank">' + icon + '</span>' +
-                  '<span class="history-text">' +
-                    (datePart ? '<span class="history-date">' + escapeHtml(datePart) + '</span>' : '') +
-                    '<span class="history-event">' + escapeHtml(eventPart) + '</span>' +
-                  '</span>' +
-                '</div>';
-              });
-              if (hotsearchList) {
-                hotsearchList.innerHTML = html;
-              }
-            } else {
-              showDefaultHistory();
-            }
-            if (refreshBtn) {
-              setTimeout(function() { refreshBtn.classList.remove('spinning'); }, 300);
-            }
-          })
-          .catch(function(err) {
-            console.error('历史上的今天请求失败:', err);
-            if (typeof showToast === 'function') showToast('网络不稳定,请稍后重试', 'error');
-            showDefaultHistory();
-            if (refreshBtn) {
-              refreshBtn.classList.remove('spinning');
-            }
-          });
-      }
-
-      function showDefaultHistory() {
-        const today = new Date();
-        const month = today.getMonth() + 1;
-        const day = today.getDate();
-        const events = [
-          month + '月' + day + '日 · 历史上的今天发生了许多精彩事件',
-          '点击刷新按钮重新获取'
-        ];
-        if (hotsearchList) {
-          hotsearchList.innerHTML = events.map(function(e, i) {
-            const icon = ['📜','🔄'][i];
-            return '<div class="hotsearch-item history-item"><span>' + icon + '</span><span>' + e + '</span></div>';
-          }).join('');
-        }
-      }
-
-      function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-      }
-
-      setTimeout(load, 100);
-      setInterval(load, 300000);
-
-      if (refreshBtn) {
-        refreshBtn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          load();
-        });
-      }
-
-      if (sideHotsearch) {
-        sideHotsearch.addEventListener('click', function(e) {
-          if (e.target !== refreshBtn) {
-            load();
-          }
         });
       }
     })();
@@ -804,14 +636,7 @@
         }
       } catch(e) {}
 
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
-      }
-      siteInfoRequest
+      window.CampusWallSiteSettings.request()
         .then(function(data) {
           if (data.code === 200 && data.data) {
             const settings = data.data;

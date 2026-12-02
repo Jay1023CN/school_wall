@@ -62,7 +62,7 @@ function number(value) {
 }
 
 function createdMs(value) {
-  const result = new Date(value).getTime();
+  const result = value instanceof Date ? value.getTime() : new Date(value).getTime();
   return Number.isFinite(result) ? result : 0;
 }
 
@@ -82,8 +82,13 @@ function stateOf(row) {
     createdMs(row.created_at), Number(row.user_id == null ? row.ip_region_owner_id : row.user_id)];
 }
 
-function stateHash(rows) {
-  const state = rows.map(stateOf).sort((a, b) => a[0] - b[0]);
+function matchesState(index, state) {
+  const previous = index.get(state[0]);
+  return previous && state.every((value, i) => Object.is(value, previous[i]));
+}
+
+function stateHash(state) {
+  state.sort((a, b) => a[0] - b[0]);
   return crypto.createHash('sha256').update(JSON.stringify(state)).digest('hex');
 }
 
@@ -95,6 +100,7 @@ function createHotRanking(pool, options = {}) {
   const now = options.now || Date.now;
   const maxSnapshots = options.maxSnapshots || 64;
   const maxCachedIds = options.maxCachedIds || 1000000;
+  let visibility;
   let batch = null;
   let pendingBatch = null;
   const snapshots = new Map();
@@ -118,7 +124,11 @@ function createHotRanking(pool, options = {}) {
 
   async function readStates() {
     const [rows] = await pool.execute(STATE_SQL);
-    return rows;
+    const states = rows.map(stateOf);
+    if (visibility && visibility.states.size === states.length && states.every(state => matchesState(visibility.states, state))) return visibility;
+
+    visibility = { hash: stateHash(states), states: new Map(states.map(state => [state[0], state])) };
+    return visibility;
   }
 
   async function readFilter(whereClause, params) {
@@ -127,7 +137,7 @@ function createHotRanking(pool, options = {}) {
     return rows.map(row => Number(row.id));
   }
 
-  async function getBatch(states, hash, at) {
+  async function getBatch(hash, at) {
     if (batch && batch.hash === hash && batch.expiresAt > at) return batch;
     while (pendingBatch) {
       await pendingBatch;
@@ -135,7 +145,7 @@ function createHotRanking(pool, options = {}) {
     }
     const build = (async () => {
       const [rows] = await pool.execute(SCORE_SQL);
-      if (stateHash(rows) !== hash) throw new SnapshotExpiredError();
+      if (stateHash(rows.map(stateOf)) !== hash) throw new SnapshotExpiredError();
       const ranked = rows.map(row => ({ id: Number(row.id), pinned: Number(row.is_pinned) || 0,
         created: createdMs(row.created_at), score: scorePost(row, at) }));
       ranked.sort((a, b) => b.pinned - a.pinned || b.score - a.score || b.created - a.created || b.id - a.id);
@@ -150,45 +160,38 @@ function createHotRanking(pool, options = {}) {
   async function page({ whereClause, params, filterKey, snapshot, offset, limit }) {
     const at = now();
     const key = crypto.createHash('sha256').update(String(filterKey)).digest('hex');
-    const states = await readStates();
-    const hash = stateHash(states);
-    const allIds = states.map(row => Number(row.id));
+    const { states, hash } = await readStates();
     const isUnfiltered = whereClause === 'p.status = "approved" AND p.is_deleted = 0';
-    const filtered = isUnfiltered ? allIds : await readFilter(whereClause, params);
-    const allIdSet = new Set(allIds);
-    if (filtered.some(id => !allIdSet.has(id))) throw new SnapshotExpiredError();
-    const filteredKey = setKey(filtered);
+    const filtered = isUnfiltered ? null : await readFilter(whereClause, params);
+    if (filtered && filtered.some(id => !states.has(id))) throw new SnapshotExpiredError();
+    const filteredKey = filtered ? setKey(filtered) : null;
     let item = snapshot ? snapshots.get(snapshot) : null;
     if (snapshot) {
       if (!item || item.expiresAt <= at || item.filterKey !== key || item.hash !== hash || item.filteredKey !== filteredKey) {
         throw new SnapshotExpiredError();
       }
     } else {
-      const active = await getBatch(states, hash, at);
+      const active = await getBatch(hash, at);
       const previousId = latestByKey.get(key);
       const previous = previousId && snapshots.get(previousId);
       if (previous && previous.expiresAt > at && previous.batchId === active.id && previous.filteredKey === filteredKey) {
         item = previous;
       } else {
-        const selected = new Set(filtered);
+        const selected = filtered && new Set(filtered);
         item = { id: crypto.randomBytes(16).toString('hex'), batchId: active.id, hash, filterKey: key,
-          filteredKey, ids: active.ranked.filter(id => selected.has(id)), expiresAt: at + TTL_MS };
+          filteredKey, ids: selected ? active.ranked.filter(id => selected.has(id)) : active.ranked, expiresAt: at + TTL_MS };
         prune(at, item.ids.length);
         snapshots.set(item.id, item);
         cachedIds += item.ids.length;
         latestByKey.set(key, item.id);
       }
     }
-    return { ids: item.ids.slice(offset, offset + limit), total: item.ids.length, snapshot: item.id,
-      states: new Map(states.map(row => [Number(row.id), stateOf(row)])) };
+    return { ids: item.ids.slice(offset, offset + limit), total: item.ids.length, snapshot: item.id, states };
   }
 
   function isPageCurrent(page, posts) {
     if (posts.length !== page.ids.length) return false;
-    return posts.every(post => {
-      const expected = page.states.get(Number(post.id));
-      return expected && JSON.stringify(expected) === JSON.stringify(stateOf(post));
-    });
+    return posts.every(post => matchesState(page.states, stateOf(post)));
   }
 
   return { page, isPageCurrent };

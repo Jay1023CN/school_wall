@@ -64,7 +64,7 @@ router.post('/:userId', auth, async (req, res) => {
     const myName = follower.nickname || follower.username || '某用户';
     setImmediate(async () => {
       try {
-        await createNotification(followingId, 'follow', '新粉丝', myName + ' 关注了你', null, null);
+        await createNotification(followingId, 'follow', '新粉丝', myName + ' 关注了你', followerId, 'user');
         if (target.email) {
           await notifyNewFollower(
             target.email,
@@ -108,7 +108,7 @@ router.get('/:userId/followers', auth, async (req, res) => {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 50 });
 
     const [list] = await pool.execute(`
-      SELECT u.id, u.nickname, u.username, u.avatar, u.role, f.created_at as followed_at
+      SELECT u.id, u.nickname, u.avatar, f.created_at as followed_at
       FROM follows f
       JOIN users u ON f.follower_id = u.id
       WHERE f.following_id = ?
@@ -140,7 +140,7 @@ router.get('/:userId/following', auth, async (req, res) => {
     const { page, limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 50 });
 
     const [list] = await pool.execute(`
-      SELECT u.id, u.nickname, u.username, u.avatar, u.role, f.created_at as followed_at
+      SELECT u.id, u.nickname, u.avatar, f.created_at as followed_at
       FROM follows f
       JOIN users u ON f.following_id = u.id
       WHERE f.follower_id = ?

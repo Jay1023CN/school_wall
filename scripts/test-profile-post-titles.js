@@ -58,6 +58,8 @@ const pool = {
     const normalized = sql.replace(/\s+/g, ' ').trim();
     calls.push({ sql: normalized, params: [...params] });
 
+    if (normalized.includes('SELECT COUNT(*) as total FROM posts p WHERE')) return [[{ total: postsForUser.length }]];
+    if (normalized.includes('SELECT COUNT(*) as total FROM favorites f')) return [[{ total: favoritePosts.length }]];
     if (normalized.includes('FROM posts p') && normalized.includes('WHERE p.user_id = ?')) {
       return [[...postsForUser].map(row => ({ ...row }))];
     }
@@ -69,10 +71,8 @@ const pool = {
       const ids = params.map(Number);
       return [ids.flatMap(id => (titleRows[id] || []).map(row => ({ ...row })))];
     }
-    if (normalized.includes('SELECT COUNT(*) as total FROM posts WHERE')) return [[{ total: postsForUser.length }]];
-    if (normalized.includes('SELECT COUNT(*) as total FROM favorites f')) return [[{ total: favoritePosts.length }]];
-    if (normalized.includes('SELECT post_id, \'like\' AS relation_type')) return [[]];
-    if (normalized.includes('SELECT post_id FROM likes WHERE user_id = ?')) return [[]];
+    if (normalized.includes('SELECT post_id, \'like\' AS relation_type')) return [[{ post_id: 101, relation_type: 'like' }, { post_id: 102, relation_type: 'favorite' }]];
+    if (normalized.includes('SELECT post_id FROM likes WHERE user_id = ?')) return [[{ post_id: 202 }]];
     throw new Error('Unexpected SQL: ' + normalized);
   }
 };
@@ -107,6 +107,8 @@ async function main() {
     const mine = await (await fetch(base + '/api/posts/user/my?limit=10')).json();
     assert.equal(mine.code, 200);
     assert.equal(mine.data.posts.length, 2);
+    assert.equal(mine.data.total, 2);
+    assert.deepEqual(mine.data.posts.map(p => [p.is_liked, p.is_favorited]), [[true, false], [false, true]]);
     const ownPost = mine.data.posts.find(post => post.id === 101);
     assert.equal(ownPost.author_id, 1);
     assert.equal(ownPost.author_role, 'user');
@@ -123,8 +125,10 @@ async function main() {
     const favorites = await (await fetch(base + '/api/posts/user/favorites')).json();
     assert.equal(favorites.code, 200);
     assert.equal(favorites.data.posts.length, 3);
+    assert.equal(favorites.data.total, 3);
     assert.equal(favorites.data.posts.find(post => post.id === 201).author_titles[0].title_name, '审核称号');
     assert.equal(favorites.data.posts.find(post => post.id === 202).author_role, 'admin');
+    assert.deepEqual(favorites.data.posts.map(p => [p.is_liked, p.is_favorited]), [[false, true], [true, true], [false, true]]);
     const favoriteAnonymous = favorites.data.posts.find(post => post.id === 203);
     assert.equal(Object.hasOwn(favoriteAnonymous, 'author_id'), false, '收藏匿名帖不得返回作者 ID');
     assert.equal(Object.hasOwn(favoriteAnonymous, 'author_role'), false, '收藏匿名帖不得返回作者角色');

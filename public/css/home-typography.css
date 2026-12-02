@@ -1,109 +1,557 @@
-/* 首页排版：帖子流、分类筛选与首页各区块；共用字体、配色、顶栏见 site-typography.css。
-   活动主题（mode-*）自带配色，不受本文件影响。 */
+/* 首页两栏布局与轻量化手账视觉：
+   - 桌面居中两栏（max-width: 1120px, 主流 ~740px + 右侧粘性边栏 320px）
+   - 打破万物皆套卡片：搜索与筛选区融入背景，视觉重心留给帖子卡片与右侧小组件
+   - 极细暖灰边框 + 极轻阴影 + 樱花粉柔和主色，零粗黑描边与硬投影 */
 body.home-page:not([class*="mode-"]) :is(.quick-card-text, .post-card .post-user-name) {
   font-family: var(--ui-font) !important;
 }
 
-/* 首页各区块统一为同一种面板：白底、细描边、无投影。 */
-body.home-page:not([class*="mode-"]) :is(.home-notices, #homePlaylistSection, .filter-bar, .search-bar, .post-card, .quick-card) {
+/* ===== 桌面居中两栏容器 ===== */
+body.home-page .main-content.home-layout {
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+  padding: calc(var(--navbar-height, 64px) + 20px) 20px 64px !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 320px !important;
+  gap: 24px !important;
+  align-items: start !important;
+}
+
+body.home-page .home-feed-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 桌面端隐藏移动端专属微组件 */
+body.home-page .mobile-home-widgets {
+  display: none;
+}
+
+/* ===== 右侧固定粘性侧边栏（整合全部侧边小组件） ===== */
+body.home-page .home-side-col {
+  position: sticky !important;
+  top: 84px !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 320px !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  z-index: 2 !important;
+  pointer-events: auto !important;
+}
+
+/* 统一右侧小组件卡片规格（覆盖旧版浮层与毛玻璃重阴影） */
+body.home-page:not([class*="mode-"]) .home-side-col :is(.side-card, #sideCheckin, #homePlaylistSection) {
+  position: relative !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px 18px !important;
+  box-sizing: border-box !important;
+  text-align: left !important;
   border: 1px solid var(--ui-line) !important;
+  border-radius: 16px !important;
   background: var(--ui-surface) !important;
-  box-shadow: none !important;
+  box-shadow: var(--ui-shadow-card) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-body.home-page:not([class*="mode-"]) :is(.home-notices, #homePlaylistSection, .filter-bar, .post-card) {
-  border-radius: 16px !important;
-}
-
-body.home-page:not([class*="mode-"]) .search-bar:focus-within {
+body.home-page:not([class*="mode-"]) .home-side-col :is(.side-card, #sideCheckin, #homePlaylistSection):hover {
   border-color: var(--ui-line-strong) !important;
-  box-shadow: 0 0 0 3px var(--ui-accent-soft) !important;
+  box-shadow: var(--ui-shadow-card-hover) !important;
+  transform: none !important;
 }
 
-body.home-page:not([class*="mode-"]) .quick-card {
-  border-radius: 16px !important;
-  transition: border-color 0.2s ease, transform 0.2s ease !important;
+body.home-page .home-side-col .desktop-checkin-slot:empty {
+  display: none;
 }
 
-body.home-page:not([class*="mode-"]) .quick-card:hover {
-  border-color: var(--ui-line-strong) !important;
-  transform: translateY(-1px);
+/* 侧边小组件统一标题行 */
+body.home-page:not([class*="mode-"]) .side-widget-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
-body.home-page:not([class*="mode-"]) .quick-card-text {
+body.home-page:not([class*="mode-"]) .side-widget-head .side-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 !important;
+  border-radius: 9px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  flex-shrink: 0;
+}
+
+body.home-page:not([class*="mode-"]) .side-widget-countdown .side-card-icon {
+  background: rgba(244, 180, 74, 0.16);
+  color: #c9821e;
+}
+
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-icon {
+  background: rgba(108, 174, 232, 0.16) !important;
+  color: #4686c2 !important;
+}
+
+body.home-page:not([class*="mode-"]) .side-widget-weather .side-card-icon {
+  background: rgba(82, 188, 146, 0.16);
+  color: #2f936a;
+}
+
+body.home-page:not([class*="mode-"]) .side-widget-hitokoto .side-card-icon {
+  background: rgba(236, 132, 120, 0.16);
+  color: #c95f53;
+}
+
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .side-widget-countdown .side-card-icon { color: #f6c975; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-icon { color: #8cc4f5 !important; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .side-widget-weather .side-card-icon { color: #7ee2b4; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .side-widget-hitokoto .side-card-icon { color: #f3a49b; }
+
+body.home-page:not([class*="mode-"]) .side-widget-head .side-card-icon .home-icon {
+  width: 15px;
+  height: 15px;
+}
+
+body.home-page:not([class*="mode-"]) .side-widget-head .side-card-title {
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
   color: var(--ui-ink) !important;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
+  text-align: left !important;
 }
 
-body.home-page:not([class*="mode-"]) :is(.quick-card-countdown, .weather-temp, .side-card-countdown, .progress-text, .action-count) {
+body.home-page:not([class*="mode-"]) .side-widget-switch-hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ui-muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ui-sunken);
+}
+
+/* 1. 每日签到卡片 */
+body.home-page:not([class*="mode-"]) #sideCheckin {
+  display: block !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-heading {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-date {
+  font-size: 12px !important;
+  color: var(--ui-muted) !important;
   font-variant-numeric: tabular-nums;
 }
 
-body.home-page:not([class*="mode-"]) :is(.quick-card-hitokoto-text, .home-notice-preview) {
-  color: var(--ui-muted) !important;
-  line-height: 1.7 !important;
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-body {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
 }
 
-body.home-page:not([class*="mode-"]) :is(.home-notices-heading, #homePlaylistSection .playlist-title) {
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-summary {
+  margin: 0 !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-streak-text {
+  font-size: 17px !important;
+  font-weight: 750 !important;
   color: var(--ui-ink) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-goal {
+  font-size: 12.5px !important;
+  color: var(--ui-muted) !important;
+  margin-top: 2px !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-submit {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 34px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ui-accent) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  box-shadow: var(--ui-accent-shadow) !important;
+  text-decoration: none !important;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, transform 0.14s ease !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-submit:hover:not(:disabled) {
+  background: var(--ui-accent-deep) !important;
+  transform: translateY(-1px);
+  text-decoration: none !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideCheckin .checkin-done {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: rgba(52, 168, 114, 0.12) !important;
+  color: #26895c !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+}
+
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) #sideCheckin .checkin-done {
+  color: #7ee2b4 !important;
+}
+
+/* 2. 倒计时卡片 */
+body.home-page:not([class*="mode-"]) .side-widget-countdown {
+  cursor: pointer;
+}
+
+body.home-page:not([class*="mode-"]) .side-countdown-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body.home-page:not([class*="mode-"]) #sideGaokao .side-card-countdown {
+  font-size: 20px !important;
+  font-weight: 750 !important;
+  color: var(--ui-ink) !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: left !important;
+  line-height: 1.35 !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideGaokao .side-card-progress {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
+body.home-page:not([class*="mode-"]) #sideGaokao .progress-ring {
+  width: 52px !important;
+  height: 52px !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideGaokao .progress-text {
+  font-size: 11.5px !important;
   font-weight: 700 !important;
-  letter-spacing: 0 !important;
+  color: var(--ui-muted) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 3. 今日歌单小组件（右栏精巧展示） */
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px !important;
+}
+
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-icon .home-icon {
+  width: 15px;
+  height: 15px;
+}
+
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: var(--ui-ink) !important;
+}
+
+body.home-page:not([class*="mode-"]) #homePlaylistSection .playlist-content {
+  font-size: 13px !important;
+  color: var(--ui-muted) !important;
+}
+
+/* 4. 天气 & 一言小组件 */
+body.home-page:not([class*="mode-"]) #sideWeather .weather-main {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 2px 0 6px !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideWeather .weather-temp {
+  font-size: 28px !important;
+  font-weight: 750 !important;
+  color: var(--ui-ink) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideWeather .weather-icon {
+  color: var(--ui-accent) !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideWeather .weather-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px !important;
+  color: var(--ui-muted) !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideWeather .weather-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+body.home-page:not([class*="mode-"]) #sideWeather .weather-detail .home-icon {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+
+body.home-page:not([class*="mode-"]) #sideHitokoto .refresh-btn {
+  position: static !important;
+  margin-left: auto !important;
+  width: 28px !important;
+  height: 28px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-muted) !important;
+  cursor: pointer;
+}
+
+body.home-page:not([class*="mode-"]) #sideHitokoto .refresh-btn:hover {
+  background: var(--ui-sunken) !important;
+  color: var(--ui-accent) !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideHitokoto .side-card-content {
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+  color: var(--ui-body) !important;
+  text-align: left !important;
+  margin: 0 0 8px !important;
+}
+
+body.home-page:not([class*="mode-"]) #sideHitokoto .side-card-meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12px !important;
+  color: var(--ui-muted) !important;
+}
+
+/* ===== 左栏顶部：紧凑单行折叠校园公告条 ===== */
+body.home-page:not([class*="mode-"]) .home-notices {
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  gap: 4px !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--ui-surface) 78%, var(--ui-bg)) !important;
+  box-shadow: none !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notices::before {
+  display: none !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notices-heading {
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  color: var(--ui-muted) !important;
+  gap: 6px !important;
+  line-height: 1.4 !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notices-icon {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 6px !important;
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-accent) !important;
+  box-shadow: none !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notices-icon svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notice summary {
+  padding: 4px 6px !important;
+  align-items: center !important;
 }
 
 body.home-page:not([class*="mode-"]) .home-notice-title {
-  color: var(--ui-ink) !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
+  color: var(--ui-ink) !important;
+  line-height: 1.45 !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notice-preview {
+  display: none !important;
+}
+
+body.home-page:not([class*="mode-"]) .home-notice-action {
+  font-size: 12px !important;
+  color: var(--ui-muted) !important;
+}
+
+/* ===== 打破“万物皆套卡片”：搜索框与分类筛选栏融入背景 ===== */
+body.home-page:not([class*="mode-"]) .search-bar {
+  margin: 0 !important;
+  padding: 2px 14px !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--ui-surface) 72%, transparent) !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease !important;
+}
+
+body.home-page:not([class*="mode-"]) .search-bar:focus-within {
+  border-color: var(--ui-accent) !important;
+  background: var(--ui-surface) !important;
+  box-shadow: 0 0 0 3px var(--ui-accent-soft) !important;
 }
 
 body.home-page:not([class*="mode-"]) .search-input {
   color: var(--ui-ink) !important;
   font-size: 14px !important;
-  letter-spacing: 0 !important;
 }
 
 body.home-page:not([class*="mode-"]) .search-input::placeholder {
   color: var(--ui-faint);
 }
 
-/* 分类：未选中为描边胶囊，选中为墨色实底，去掉渐变与发光。 */
+/* 分类筛选栏：透明无外框，底部分割线收束 */
+body.home-page:not([class*="mode-"]) .filter-bar {
+  margin: 0 !important;
+  padding: 2px 0 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+body.home-page:not([class*="mode-"]) .filter-categories {
+  display: flex !important;
+  align-items: center;
+  gap: 6px !important;
+  flex-wrap: wrap;
+}
+
 body.home-page:not([class*="mode-"]) .filter-tag {
-  border: 1px solid var(--ui-line) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--ui-muted) !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  font-weight: 550 !important;
+  padding: 5px 12px !important;
   letter-spacing: 0 !important;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
 body.home-page:not([class*="mode-"]) .filter-tag:hover {
-  border-color: var(--ui-line-strong) !important;
+  background: var(--ui-sunken) !important;
   color: var(--ui-ink) !important;
 }
 
 body.home-page:not([class*="mode-"]) .filter-tag.active {
-  border-color: var(--ui-ink) !important;
-  background: var(--ui-ink) !important;
-  color: var(--ui-surface) !important;
-  font-weight: 600 !important;
+  border: 0 !important;
+  background: var(--ui-accent) !important;
+  color: #ffffff !important;
+  font-weight: 650 !important;
+  box-shadow: var(--ui-accent-shadow) !important;
 }
 
-/* 排序：文字切换加下划线，不再是第二排粉色胶囊。 */
+/* 排序栏：桌面和移动统一靠左对齐 */
+body.home-page:not([class*="mode-"]) .filter-sort {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 16px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  border-top: 0 !important;
+}
+
 body.home-page:not([class*="mode-"]) .sort-btn {
   position: relative;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--ui-faint) !important;
+  padding: 2px 2px 5px !important;
+  color: var(--ui-muted) !important;
   font-size: 13px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0 !important;
+  font-weight: 550 !important;
 }
 
-body.home-page:not([class*="mode-"]) .sort-btn.active {
+body.home-page:not([class*="mode-"]) .sort-btn.active,
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .sort-btn.active {
   background: transparent !important;
   box-shadow: none !important;
+  border-color: transparent !important;
   color: var(--ui-ink) !important;
   font-weight: 700 !important;
 }
@@ -111,219 +559,403 @@ body.home-page:not([class*="mode-"]) .sort-btn.active {
 body.home-page:not([class*="mode-"]) .sort-btn.active::after {
   content: "";
   position: absolute;
-  left: 50%;
-  bottom: 2px;
-  width: 14px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 2px;
   border-radius: 2px;
   background: var(--ui-accent);
-  transform: translateX(-50%);
 }
 
-/* 帖子卡片 */
+/* ===== 帖子卡片：真正的视觉主角 ===== */
+body.home-page:not([class*="mode-"]) .post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 body.home-page:not([class*="mode-"]) .post-card {
-  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+  margin: 0 !important;
+  padding: 20px 22px 16px !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: 16px !important;
+  background: var(--ui-surface) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-body.home-page:not([class*="mode-"]) .post-card:hover {
-  border-color: var(--ui-line-strong) !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* 桌面端有鼠标时：悬停轻轻上浮并带一圈淡粉描边，点击有按压反馈。手机与减少动态效果时保持静止。
-   上方 :is(#homePlaylistSection …) 规则含 ID，这里用 #postList 抬高优先级。 */
-@media (hover: hover) and (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (min-width: 769px) {
   body.home-page:not([class*="mode-"]) #postList .post-card:hover {
-    border-color: rgba(217, 70, 125, 0.2) !important;
-    box-shadow: 0 20px 40px -28px rgba(217, 70, 125, 0.4), 0 2px 6px rgba(28, 25, 23, 0.05) !important;
-    transform: translateY(-2px) !important;
-  }
-
-  body.home-page:not([class*="mode-"]) #postList .post-card:active {
-    transform: translateY(0) scale(0.997) !important;
-  }
-
-  html[data-theme="dark"] body.home-page:not([class*="mode-"]) #postList .post-card:hover {
-    border-color: rgba(240, 143, 181, 0.28) !important;
-    box-shadow: 0 20px 40px -26px rgba(0, 0, 0, 0.7) !important;
+    border-color: var(--ui-line-strong) !important;
+    box-shadow: var(--ui-shadow-card-hover) !important;
+    transform: none !important;
   }
 }
 
+/* 作者元信息 + 右上角低饱和分类微标 */
 body.home-page:not([class*="mode-"]) .post-card .post-user {
-  margin-bottom: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  margin-bottom: 12px !important;
 }
 
 body.home-page:not([class*="mode-"]) .post-card .user-avatar {
   width: 38px !important;
   height: 38px !important;
+  border-radius: 50% !important;
   border: 1px solid var(--ui-line) !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+
+body.home-page:not([class*="mode-"]) .post-card .user-info {
+  min-width: 0;
+  flex: 1;
 }
 
 body.home-page:not([class*="mode-"]) .post-card .user-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   color: var(--ui-ink) !important;
   font-size: 14.5px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
+  font-weight: 650 !important;
+  line-height: 1.35;
 }
 
 body.home-page:not([class*="mode-"]) .post-card .post-time {
-  margin-top: 1px;
-  color: var(--ui-faint) !important;
+  margin-top: 2px;
+  color: var(--ui-muted) !important;
   font-size: 12px !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0 !important;
 }
 
+/* 分类极淡柔和微标 */
+body.home-page:not([class*="mode-"]) .post-category-chip {
+  flex-shrink: 0;
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  background: var(--ui-sunken);
+  color: var(--ui-muted);
+}
+
+body.home-page:not([class*="mode-"]) .post-cat-daily { background: rgba(168, 140, 122, 0.12); color: #7c6456; }
+body.home-page:not([class*="mode-"]) .post-cat-confession { background: rgba(232, 105, 138, 0.11); color: #c74a6c; }
+body.home-page:not([class*="mode-"]) .post-cat-help { background: rgba(139, 114, 212, 0.11); color: #6e58b8; }
+body.home-page:not([class*="mode-"]) .post-cat-secondhand { background: rgba(66, 165, 126, 0.11); color: #2d7d5c; }
+body.home-page:not([class*="mode-"]) .post-cat-lost_found { background: rgba(74, 144, 217, 0.11); color: #366da8; }
+body.home-page:not([class*="mode-"]) .post-cat-poll { background: rgba(217, 155, 55, 0.13); color: #9c6c1e; }
+body.home-page:not([class*="mode-"]) .post-cat-club { background: rgba(224, 122, 95, 0.12); color: #b5543b; }
+
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-daily { color: #cbb8ac; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-confession { color: #f595ae; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-help { color: #bfb0f0; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-secondhand { color: #8ad6b6; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-lost_found { color: #93c2f2; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-poll { color: #e8c27d; }
+html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-cat-club { color: #f0a792; }
+
+/* 标题与正文（超过 5 行默认折叠 + 展开全文） */
 body.home-page:not([class*="mode-"]) .post-card .post-title {
-  margin-bottom: 8px !important;
+  margin-bottom: 6px !important;
   padding: 0 !important;
   color: var(--ui-ink) !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 700 !important;
-  line-height: 1.45 !important;
-  letter-spacing: 0 !important;
+  line-height: 1.48 !important;
 }
 
 body.home-page:not([class*="mode-"]) .post-card .post-content {
   padding: 0 !important;
   color: var(--ui-body) !important;
-  font-size: 15.5px !important;
-  line-height: 1.85 !important;
-  letter-spacing: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.78 !important;
 }
 
-/* 评论预览是安静的引用块。 */
-body.home-page .post-card .comment-preview-item {
-  display: block;
-  padding: 8px 0;
-  margin: 0;
-  min-width: 0;
-}
-body.home-page .post-card .comment-preview-item + .comment-preview-item { border-top: 1px solid var(--comment-preview-divider, var(--ui-line, rgba(128, 128, 128, .12))); }
-body.home-page .post-card .comment-preview-meta {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 3px;
-  line-height: 1.6;
-}
-body.home-page .post-card .comment-preview-author {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  font-weight: 600 !important;
-  color: var(--comment-preview-author, var(--secondary, #7c3aed)) !important;
-  white-space: normal;
-}
-body.home-page .post-card .comment-preview-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  gap: 4px 6px;
-}
-body.home-page .post-card .comment-preview-badges :is(.role-badge, .title-badge) {
-  max-width: 100%;
-  box-sizing: border-box;
-  margin: 0 !important;
-  padding: 2px 8px;
-  font-size: 11px !important;
-  line-height: 1.55;
-  white-space: normal !important;
-  overflow-wrap: anywhere;
-}
-body.home-page .post-card .comment-preview-text {
+body.home-page:not([class*="mode-"]) .post-card .post-content.is-clamped {
   display: -webkit-box;
+  -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
-  min-width: 0;
-  font-size: 14px !important;
-  font-weight: 400;
-  line-height: 1.75;
-  color: var(--comment-preview-text, var(--text-secondary, #59657d)) !important;
-  overflow-wrap: anywhere;
-}
-body.home-page:not([class*="mode-"]) .post-card .post-comments-preview {
-  --comment-preview-author: #7c3aed;
-  --comment-preview-text: #59657d;
-  --comment-preview-divider: rgba(124, 58, 237, .12);
-  border: 0 !important;
-  border-radius: 12px !important;
-  background: #f8f5fc !important;
-  font-size: 13px !important;
-  line-height: 1.75 !important;
-}
-html[data-theme="dark"] body.home-page:not([class*="mode-"]) .post-card .post-comments-preview {
-  --comment-preview-author: #d8b4fe;
-  --comment-preview-text: #c6cad9;
-  --comment-preview-divider: rgba(216, 180, 254, .14);
-  background: #231f30 !important;
 }
 
+body.home-page:not([class*="mode-"]) .post-expand-btn {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.home-page:not([class*="mode-"]) .post-expand-btn:hover {
+  text-decoration: underline;
+}
+
+/* 评论预览：轻量暖灰底 */
+body.home-page .post-card .comment-preview-item { display: block; padding: 6px 0; margin: 0; min-width: 0; }
+body.home-page .post-card .comment-preview-item + .comment-preview-item { border-top: 1px solid var(--ui-line); }
+body.home-page .post-card .comment-preview-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 2px; line-height: 1.5; }
+body.home-page .post-card .comment-preview-author { font-size: 13px; font-weight: 650 !important; color: var(--ui-ink) !important; }
+body.home-page .post-card .comment-preview-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+body.home-page .post-card .comment-preview-badges :is(.role-badge, .title-badge) { margin: 0 !important; padding: 1px 7px; font-size: 11px !important; }
+body.home-page .post-card .comment-preview-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px !important; line-height: 1.65; color: var(--ui-muted) !important; }
+
+body.home-page:not([class*="mode-"]) .post-card .post-comments-preview {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--ui-sunken) !important;
+  padding: 8px 12px !important;
+  margin-top: 12px !important;
+}
+
+/* ===== 轻量化帖子底部操作栏：无胶囊边框，纯图标+数字 ===== */
 body.home-page:not([class*="mode-"]) .post-card .post-actions {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 8px !important;
   margin-top: 14px !important;
-  padding-top: 4px !important;
+  padding-top: 10px !important;
   border-top: 1px solid var(--ui-line) !important;
 }
 
 body.home-page:not([class*="mode-"]) .post-actions .action-btn {
-  color: var(--ui-faint) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-muted) !important;
   font-size: 13px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
 }
 
 body.home-page:not([class*="mode-"]) .post-actions .action-btn:hover {
-  background: var(--ui-accent-soft) !important;
-  color: var(--ui-accent) !important;
-  transform: none;
+  background: var(--ui-sunken) !important;
+  color: var(--ui-ink) !important;
+  transform: none !important;
 }
 
 body.home-page:not([class*="mode-"]) .post-actions .action-btn.liked {
+  background: var(--ui-accent-soft) !important;
   color: var(--ui-accent) !important;
+  font-weight: 600 !important;
+}
+
+body.home-page:not([class*="mode-"]) .post-actions .action-btn.favorited {
+  color: #d98a2b !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.home-page:not([class*="mode-"]) .filter-tag:active {
+    transform: scale(0.95) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-actions .action-btn:active {
+    transform: scale(0.94) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-actions .action-btn.liked svg {
+    animation: kawaii-heart-bounce 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+}
+
+@keyframes kawaii-heart-bounce {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+body.home-page:not([class*="mode-"]) .post-actions .action-btn:last-child {
+  margin-left: auto;
 }
 
 body.home-page:not([class*="mode-"]) .btn-load-more {
   border: 1px solid var(--ui-line-strong) !important;
+  border-radius: 999px !important;
   background: var(--ui-surface) !important;
   box-shadow: none !important;
   color: var(--ui-ink) !important;
   font-weight: 600 !important;
-  letter-spacing: 0 !important;
 }
 
-body.home-page:not([class*="mode-"]) :is(.empty-text, .feed-state-title) {
-  color: var(--ui-muted);
-  letter-spacing: 0;
+body.home-page:not([class*="mode-"]) .btn-load-more:hover {
+  background: var(--ui-sunken) !important;
 }
 
+/* 右下角悬浮发帖按钮：纯樱花粉 + 柔和弥散阴影，无粗黑描边 */
 body.home-page:not([class*="mode-"]) .fab-post {
-  background: #c62f68 !important;
-  box-shadow: 0 8px 20px -6px rgba(198, 47, 104, 0.4) !important;
-  color: #fff !important;
+  background: var(--ui-accent) !important;
+  border: 0 !important;
+  box-shadow: 0 6px 18px rgba(232, 105, 138, 0.32) !important;
+  color: #ffffff !important;
+  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
+body.home-page:not([class*="mode-"]) .fab-post:hover {
+  background: var(--ui-accent-deep) !important;
+  transform: translateY(-2px) !important;
+}
+
+/* ===== 960px 以下平板过渡 ===== */
+@media (max-width: 960px) and (min-width: 769px) {
+  body.home-page .main-content.home-layout {
+    grid-template-columns: minmax(0, 1fr) 280px !important;
+    gap: 18px !important;
+  }
+  body.home-page .home-side-col {
+    width: 280px !important;
+  }
+}
+
+/* ===== 移动端（768px及以下） ===== */
 @media (max-width: 768px) {
-    body.home-page:not([class*="mode-"]) .post-card .user-avatar {
-    width: 34px !important;
-    height: 34px !important;
+  body.home-page .main-content.home-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: calc(var(--navbar-height, 64px) + 12px) 14px 88px !important;
+    gap: 12px !important;
+    box-sizing: border-box !important;
+    overflow-x: clip;
+  }
+
+  body.home-page .home-feed-col,
+  body.home-page .home-feed-col > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 移动端展示顶部紧凑微组件，隐藏桌面右侧栏 */
+  body.home-page .mobile-home-widgets {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  body.home-page .home-side-col {
+    display: none !important;
+  }
+
+  /* 移动端签到条与并排倒计时+一言微卡片 */
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets #sideCheckin {
+    padding: 12px 14px !important;
+    border: 1px solid var(--ui-line) !important;
+    border-radius: 14px !important;
+    background: var(--ui-surface) !important;
+    box-shadow: var(--ui-shadow-card) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets .quick-cards {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets .quick-card {
+    padding: 12px 14px !important;
+    border: 1px solid var(--ui-line) !important;
+    border-radius: 14px !important;
+    background: var(--ui-surface) !important;
+    box-shadow: var(--ui-shadow-card) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets .quick-card-text {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    color: var(--ui-ink) !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets .quick-card-countdown {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: var(--ui-accent) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .mobile-home-widgets .quick-card-hitokoto-text {
+    font-size: 12.5px !important;
+    color: var(--ui-muted) !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 移动端分类横向滚动 + 右侧淡出渐变遮罩 */
+  body.home-page:not([class*="mode-"]) .filter-categories {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+
+  body.home-page:not([class*="mode-"]) .filter-categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.home-page:not([class*="mode-"]) .filter-tag {
+    flex-shrink: 0;
+    padding: 5px 12px !important;
+    font-size: 13px !important;
+  }
+
+  /* 移动端排序栏靠左对齐 */
+  body.home-page:not([class*="mode-"]) .filter-sort {
+    justify-content: flex-start !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card {
+    padding: 16px !important;
+    border-radius: 14px !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card .user-avatar {
+    width: 36px !important;
+    height: 36px !important;
   }
 
   body.home-page:not([class*="mode-"]) .post-card .post-title {
-    font-size: 17px !important;
+    font-size: 16.5px !important;
   }
 
   body.home-page:not([class*="mode-"]) .post-card .post-content {
-    font-size: 15px !important;
-    line-height: 1.8 !important;
+    font-size: 14.5px !important;
+    line-height: 1.78 !important;
   }
 
+  /* 移动端操作栏同样保持轻量化 */
   body.home-page:not([class*="mode-"]) .post-card .post-actions {
-    margin-top: 10px !important;
-    padding-top: 0 !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  body.home-page:not([class*="mode-"]) .post-card .action-btn {
+    width: auto !important;
+    min-height: 34px !important;
+    padding: 4px 10px !important;
   }
 }

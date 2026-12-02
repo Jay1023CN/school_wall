@@ -151,6 +151,7 @@ router.get('/status', auth, async (req, res) => {
     res.json({
       code: 200,
       data: {
+        date: today,
         checked_in: checkedIn,
         streak: currentStreak,
         total_points: totalPoints,
@@ -171,7 +172,7 @@ router.get('/leaderboard', async (req, res) => {
   try {
     const limit = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 }).limit;
     const [rows] = await pool.execute(
-      'SELECT u.id, u.nickname, u.username, u.avatar, u.points FROM users u WHERE u.points > 0 ORDER BY u.points DESC, u.id ASC LIMIT ?', [limit]
+      'SELECT u.id, u.nickname, u.avatar, u.points FROM users u WHERE u.points > 0 ORDER BY u.points DESC, u.id ASC LIMIT ?', [limit]
     );
     res.json({ code: 200, data: rows });
   } catch (err) {

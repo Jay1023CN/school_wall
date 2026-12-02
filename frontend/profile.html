@@ -2,31 +2,26 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAFBFE" id="themeColorMeta">
   <title>校园墙 - 个人主页</title>
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
-  <link rel="stylesheet" href="/css/variables.css?v=caeb6c90e893">
-  <link rel="stylesheet" href="/css/campus-ui-polish.css">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
+  <link rel="stylesheet" href="/css/variables.css?v=7dde2f92c668">
+  <link rel="stylesheet" href="/css/campus-ui-polish.css?v=417801dbc355">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/animations.css">
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
-  <link rel="stylesheet" href="/css/user-card.css">
-  <link rel="stylesheet" href="/css/profile-polish.css">
-  <link rel="stylesheet" href="/css/profile-polish-enhanced.css?v=2026110501">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
+  <link rel="stylesheet" href="/css/user-card.css?v=89e3c1fd12d1">
+  <link rel="stylesheet" href="/css/profile-polish.css?v=b4b56b822d23">
+  <link rel="stylesheet" href="/css/profile-polish-enhanced.css?v=8b8424d17567">
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
   <style>
     .wechat-bind-card { margin-bottom: 20px; padding: 20px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border-light); box-shadow: var(--shadow-card); }
     .wechat-bind-header { font-size: 18px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
@@ -169,13 +164,14 @@
   </style>
 <meta name="robots" content="noindex, nofollow">
 
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
   <link rel="stylesheet" href="/css/post-resolution.css?v=5ef277f2839b">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="profile-page">
 
@@ -207,7 +203,7 @@
         </button>
         <button class="nav-logout" id="navLogout" title="退出登录" aria-label="退出登录"><span class="nav-control-content"><span class="nav-control-icon"><svg class="nav-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span><span class="nav-control-label">退出</span></span></button>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题">🌙</button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle">☰</button>
     </div>
   </nav>
@@ -250,44 +246,15 @@
 
 
       <div class="profile-action-stack profile-account-actions">
-        <button class="btn-edit-profile btn-admin profile-action-btn profile-action-admin" id="adminPanelBtn" hidden onclick="window.location.href='/admin/index.html?rev=3ce1f91'"><span class="profile-action-icon" aria-hidden="true"><svg class="profile-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>管理后台</span><span class="profile-action-arrow" aria-hidden="true">→</span></button>
+        <button class="btn-edit-profile btn-admin profile-action-btn profile-action-admin" id="adminPanelBtn" hidden onclick="window.location.href=ADMIN_PAGE_PATH"><span class="profile-action-icon" aria-hidden="true"><svg class="profile-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>管理后台</span><span class="profile-action-arrow" aria-hidden="true">→</span></button>
         <button class="btn-edit-profile profile-action-btn profile-action-primary" onclick="window.location.href='/edit-profile'"><span class="profile-action-icon" aria-hidden="true"><svg class="profile-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1 12-12-5-5L4 14v6Z"/></svg></span><span>编辑资料</span><span class="profile-action-arrow" aria-hidden="true">→</span></button>
         <button class="btn-edit-profile btn-secondary profile-action-btn profile-action-secondary" id="changePasswordBtn"><span class="profile-action-icon" aria-hidden="true"><svg class="profile-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><span>修改密码</span><span class="profile-action-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="profile-action-btn profile-action-feedback" onclick="toggleFeedbackForm()" id="feedbackToggleBtn">
+        <a class="profile-action-btn profile-action-feedback" href="/feedback">
           <span class="profile-action-icon" aria-hidden="true"><svg class="profile-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.6-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg></span>
           <span>意见反馈</span>
-          <span class="profile-action-arrow" id="feedbackArrow">→</span>
-        </button>
+          <span class="profile-action-arrow" aria-hidden="true">→</span>
+        </a>
       </div>
-      <div id="feedbackInlineForm" style="display:none;margin-top:12px;padding:16px 18px;background:var(--card-bg);border-radius:12px;border:1px solid var(--border-color);">
-        <div style="margin-bottom:12px;">
-          <select id="fbType" style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-input);font-size:0.9rem;color:var(--text-primary);">
-            <option value="suggest">功能建议</option>
-            <option value="bug">Bug反馈</option>
-            <option value="complaint">投诉举报</option>
-            <option value="other">其他</option>
-          </select>
-        </div>
-        <div style="margin-bottom:12px;">
-          <input type="text" id="fbTitle" placeholder="简要描述..." style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-input);font-size:0.9rem;color:var(--text-primary);box-sizing:border-box;" maxlength="200">
-        </div>
-        <div style="margin-bottom:12px;">
-          <textarea id="fbContent" placeholder="详细描述..." style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-input);font-size:0.9rem;color:var(--text-primary);min-height:100px;resize:vertical;box-sizing:border-box;" maxlength="2000"></textarea>
-        </div>
-        <div style="margin-bottom:12px;">
-          <input type="text" id="fbContact" placeholder="联系方式（选填）" style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-input);font-size:0.9rem;color:var(--text-primary);box-sizing:border-box;">
-        </div>
-        <button onclick="submitInlineFeedback()" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#FF6B9D,#C084FC);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;transition:all 0.2s;" id="fbSubmitBtn">💬 提交反馈</button>
-        <div id="fbHistory" style="margin-top:12px;font-size:0.85rem;"></div>
-      </div>
-
-      <style>
-        #feedbackInlineForm select:focus, #feedbackInlineForm input:focus, #feedbackInlineForm textarea:focus {
-          outline: none;
-          border-color: #C084FC !important;
-          box-shadow: 0 0 0 3px rgba(192,132,252,0.15);
-        }
-      </style>
 
 
     </div>
@@ -334,90 +301,6 @@
   </div>
 
 
-  <div class="modal-overlay" id="editModal" style="display:none">
-    <div class="modal-card" style="max-width:500px;max-height:90vh;overflow-y:auto;">
-      <div class="modal-header">
-        <h3>✏️ 编辑资料</h3>
-        <button class="modal-close" id="editModalClose">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>头像</label>
-          <div class="avatar-upload-area" id="avatarUploadArea">
-            <img id="editAvatarPreview" src="" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;cursor:pointer;border:2px dashed #ccc;">
-            <input type="file" id="editAvatarInput" accept="image/*" style="display:none">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>昵称 <span style="color:red">*</span></label>
-          <input type="text" class="form-input" id="editNickname" placeholder="请输入昵称" maxlength="20">
-        </div>
-        <div class="form-group">
-          <label>📧 邮箱</label>
-          <input type="email" class="form-input" id="editEmail" placeholder="用于接收帖子评论、点歌审核等通知">
-        </div>
-        <div class="form-group">
-          <label>🎂 生日</label>
-          <input type="date" class="form-input" id="editBirthday" placeholder="选择你的生日" style="color:var(--text-primary);">
-        </div>
-        <div class="form-group">
-          <label>🛍️ 性别</label>
-          <div class="gender-tabs" id="genderTabs" style="display:flex;gap:10px;">
-            <div class="edit-gender-tab" data-value="男" style="flex:1;padding:10px;text-align:center;border:1px solid #ddd;border-radius:8px;cursor:pointer;">
-              <span>👦</span> <span>男</span>
-            </div>
-            <div class="edit-gender-tab" data-value="女" style="flex:1;padding:10px;text-align:center;border:1px solid #ddd;border-radius:8px;cursor:pointer;">
-              <span>👧</span> <span>女</span>
-            </div>
-            <div class="edit-gender-tab" data-value="保密" style="flex:1;padding:10px;text-align:center;border:1px solid #ddd;border-radius:8px;cursor:pointer;">
-              <span>🤫</span> <span>保密</span>
-            </div>
-          </div>
-          <input type="hidden" id="editGender" value="">
-        </div>
-        <div class="form-group">
-          <label>🧠 MBTI</label>
-          <select class="form-input" id="editMbti">
-            <option value="">不设置</option>
-            <optgroup label="分析家">
-              <option value="INTJ">INTJ - 建筑师</option>
-              <option value="INTP">INTP - 逻辑学家</option>
-              <option value="ENTJ">ENTJ - 指挥官</option>
-              <option value="ENTP">ENTP - 辩论家</option>
-            </optgroup>
-            <optgroup label="外交家">
-              <option value="INFJ">INFJ - 提倡者</option>
-              <option value="INFP">INFP - 调停者</option>
-              <option value="ENFJ">ENFJ - 主人公</option>
-              <option value="ENFP">ENFP - 竞选者</option>
-            </optgroup>
-            <optgroup label="哨兵">
-              <option value="ISTJ">ISTJ - 物流师</option>
-              <option value="ISFJ">ISFJ - 守卫者</option>
-              <option value="ESTJ">ESTJ - 总经理</option>
-              <option value="ESFJ">ESFJ - 执政官</option>
-            </optgroup>
-            <optgroup label="探险家">
-              <option value="ISTP">ISTP - 鉴赏家</option>
-              <option value="ISFP">ISFP - 探险家</option>
-              <option value="ESTP">ESTP - 企业家</option>
-              <option value="ESFP">ESFP - 表演者</option>
-            </optgroup>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>❤️ 喜好</label>
-          <textarea class="form-input" id="editHobbies" placeholder="用逗号分隔你的喜好" rows="2" style="resize:vertical;"></textarea>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-ghost" id="editModalCancel">取消</button>
-        <button class="btn btn-primary" id="editSaveBtn">💾 保存</button>
-      </div>
-    </div>
-  </div>
-
-
   <div class="password-panel" id="passwordPanel" style="display:none">
     <div class="password-panel-inner">
       <div class="password-panel-header">
@@ -447,7 +330,7 @@
             <span>新密码</span>
           </label>
           <div class="password-field-input-wrap">
-            <input type="password" class="password-field-input" id="newPassword" placeholder="请输入新密码（至少6位）" autocomplete="new-password" oninput="updatePasswordStrength(this.value)">
+            <input type="password" class="password-field-input" id="newPassword" placeholder="请输入新密码（至少15个字符）" autocomplete="new-password" oninput="updatePasswordStrength(this.value)">
             <button type="button" class="password-visibility-btn" data-target="newPassword">
               <span class="visibility-icon">👁️</span>
             </button>
@@ -511,6 +394,22 @@
           <span class="float-element float-3">💫</span>
         </div>
       </div>
+    </div>
+    <div class="side-cards-group side-cards-right">
+      <div class="side-card glass-effect" id="sideHitokoto">
+        <div class="side-card-icon">💬</div>
+        <div class="side-card-title">一言</div>
+        <div class="side-card-content" id="sideHitokotoText">加载中...</div>
+        <div class="side-card-meta">
+          <span class="hitokoto-author" id="hitokotoAuthor"></span>
+          <span class="hitokoto-from" id="hitokotoFrom"></span>
+        </div>
+        <button class="refresh-btn" id="refreshHitokoto">🔄</button>
+        <div class="side-card-decoration">
+          <span class="float-element float-1">💭</span>
+          <span class="float-element float-2">✨</span>
+        </div>
+      </div>
       <div class="side-card glass-effect" id="sideWeather">
         <div class="side-card-icon">⛅</div>
         <div class="side-card-title">当地天气</div>
@@ -535,90 +434,34 @@
         </div>
       </div>
     </div>
-    <div class="side-cards-group side-cards-right">
-      <div class="side-card glass-effect" id="sideHitokoto">
-        <div class="side-card-icon">💬</div>
-        <div class="side-card-title">一言</div>
-        <div class="side-card-content" id="sideHitokotoText">加载中...</div>
-        <div class="side-card-meta">
-          <span class="hitokoto-author" id="hitokotoAuthor"></span>
-          <span class="hitokoto-from" id="hitokotoFrom"></span>
-        </div>
-        <button class="refresh-btn" id="refreshHitokoto">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">💭</span>
-          <span class="float-element float-2">✨</span>
-        </div>
-      </div>
-      <div class="side-card glass-effect" id="sideHotsearch">
-        <div class="side-card-icon">📜</div>
-        <div class="side-card-title"><span id="hotsearchTitle">历史上的今天</span></div>
-        <div class="hotsearch-list" id="hotsearchList">
-          <div class="hotsearch-item loading">加载中...</div>
-        </div>
-        <button class="refresh-btn" id="refreshHotsearch">🔄</button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">📈</span>
-          <span class="float-element float-2">🔥</span>
-        </div>
-      </div>
-    </div>
   </div>
 
-  <script src="/js/app.js?v=48b320807109"></script>
+  <script src="/js/toast.js?v=f617a8b02e01"></script>
+  <script src="/js/app.js?v=00bbac4d4dd8"></script>
   <script src="/js/content-links.js?v=0615ab0d23a0"></script>
-  <script src="/js/side-cards.js"></script>
-  <script src="/js/user-card.js"></script>
+  <script src="/js/side-cards.js?v=b97bbb835ed7"></script>
+  <script src="/js/user-card.js?v=06a9766268cc"></script>
   <script src="/js/post-resolution.js?v=3102dc0ee9b1"></script>
-  <script src="/js/profile.js?v=8b9d35f7fe28"></script>
+  <script src="/js/profile.js?v=66e9f8cadcbd"></script>
   <script>var currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null');</script>
+  <script src="/js/site-settings.js?v=d234b53d7877"></script>
   <script>
-    (function() {
-      var defaultSiteName = '校园墙';
-      var cachedSettings = localStorage.getItem('siteSettings');
-      if (cachedSettings) {
-        try {
-          var settings = JSON.parse(cachedSettings);
-          applySiteSettings(settings);
-        } catch(e) {}
+    CampusWallSiteSettings.apply('个人主页', function (settings) {
+      if (settings.special_mode_520) {
+        document.body.classList.add('mode-520', 'profile-page');
+        var themeCss = document.getElementById('theme-festival-520-css');
+        if (themeCss) themeCss.disabled = false;
+      } else {
+        document.body.classList.remove('mode-520');
+        var themeCss = document.getElementById('theme-festival-520-css');
+        if (themeCss) themeCss.disabled = true;
       }
-      var siteInfoRequest = window.CampusWallSiteInfoPromise;
-      if (!siteInfoRequest) {
-        siteInfoRequest = fetch('/api/site-info', { credentials: 'same-origin', cache: 'no-store' })
-          .then(function(res) { return res.ok ? res.json() : null; })
-          .catch(function() { return null; });
-        window.CampusWallSiteInfoPromise = siteInfoRequest;
+      var themeColorMeta = document.getElementById('themeColorMeta');
+      if (themeColorMeta) {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        themeColorMeta.setAttribute('content', settings.special_mode_520 ? (isDark ? '#2D2438' : '#FF7A9A') : (isDark ? '#0F1218' : '#FAFBFE'));
       }
-      siteInfoRequest
-        .then(function(data) {
-          if (data.code === 200 && data.data) {
-            var settings = data.data;
-            localStorage.setItem('siteSettings', JSON.stringify(settings));
-            applySiteSettings(settings);
-          }
-        })
-        .catch(function() {});
-      function applySiteSettings(settings) {
-        var siteName = settings.site_name || defaultSiteName;
-        document.title = siteName + ' - 个人主页';
-        var navLogo = document.querySelector('.nav-logo');
-        if (navLogo) navLogo.textContent = '🏠 ' + siteName;
-        if (settings.special_mode_520) {
-          document.body.classList.add('mode-520', 'profile-page');
-          var themeCss = document.getElementById('theme-festival-520-css');
-          if (themeCss) themeCss.disabled = false;
-        } else {
-          document.body.classList.remove('mode-520');
-          var themeCss = document.getElementById('theme-festival-520-css');
-          if (themeCss) themeCss.disabled = true;
-        }
-        var themeColorMeta = document.getElementById('themeColorMeta');
-        if (themeColorMeta) {
-          var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-          themeColorMeta.setAttribute('content', settings.special_mode_520 ? (isDark ? '#2D2438' : '#FF7A9A') : (isDark ? '#0F1218' : '#FAFBFE'));
-        }
-      }
-    })();
+    });
   </script>
 
 
@@ -687,7 +530,7 @@
 
           '<div style="text-align:center;margin:16px 0;">' +
             '<div style="font-size:14px;color:#666;margin-bottom:6px;">在公众号对话框发送验证码</div>' +
-            '<div style="font-size:32px;font-weight:bold;letter-spacing:4px;color:#07c160;background:#f0faf0;padding:12px 24px;border-radius:12px;display:inline-block;font-family:monospace;">' + bindCode + '</div>' +
+            '<div style="font-size:32px;font-weight:bold;letter-spacing:4px;color:#07c160;background:#f0faf0;padding:12px 24px;border-radius:12px;display:inline-block;font-family:var(--wall-latin), monospace;">' + bindCode + '</div>' +
             '<button onclick="copyBindCode(\'' + bindCode + '\')" style="display:block;margin:10px auto 0;border:none;background:none;color:#07c160;cursor:pointer;font-size:13px;">📋 复制验证码</button>' +
           '</div>' +
 
@@ -824,9 +667,7 @@
 
   <footer class="footer">
     <p>&copy; 2026 校园墙 All Rights Reserved</p>
-    <p></p>
   </footer>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

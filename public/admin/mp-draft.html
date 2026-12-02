@@ -7,14 +7,14 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>公众号推送 - 管理后台</title>
-    <link rel="stylesheet" href="/admin/css/mp-draft-inline.css?v=2026102507">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pacifico&family=Sacramento&family=Italianno&display=swap">
+    <script src="/js/theme-preference.js?v=2026112804"></script>
+    <link rel="stylesheet" href="/admin/css/mp-draft-inline.css?v=2026120202">
 <meta name="robots" content="noindex, nofollow">
 
-    <link rel="stylesheet" href="/admin/css/mp-draft.css?v=2026111408">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+    <link rel="stylesheet" href="/admin/css/mp-draft.css?v=2026120202">
+    <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="admin-page admin-mp-page">
 
@@ -24,7 +24,10 @@
                 <p class="mp-publication-name">校园墙</p>
                 <h1>公众号推送</h1>
             </div>
-            <a href="/admin" class="back-link">← 管理后台</a>
+            <div class="mp-masthead-actions">
+                <button type="button" class="mp-theme-toggle" id="mpThemeToggleBtn" data-action="toggle-mp-theme" aria-pressed="false" title="切换浅色/深色模式">🌙 深色</button>
+                <a href="/admin" class="back-link">← 管理后台</a>
+            </div>
         </div>
     </header>
 
@@ -66,7 +69,7 @@
                         <option value="24" selected>最近 24 小时</option>
                         <option value="48">最近 48 小时</option>
                         <option value="72">最近 72 小时</option>
-                        <option value="0">🌟 全站精华（不限时间）</option>
+                        <option value="0">全站精华（不限时间）</option>
                     </select>
                     <button class="btn btn-primary" data-action="load-hot-posts">刷新帖子</button>
                     <button class="btn btn-outline btn-sm" id="selectTop5" data-action="select-top" data-count="5" disabled>选前5</button>
@@ -97,11 +100,11 @@
                     <div class="weekly-star-toolbar">
                     <button class="btn btn-outline btn-sm weekly-period-btn" data-action="load-weekly-star" data-period="week">本周</button>
                     <button class="btn btn-outline btn-sm weekly-period-btn" data-action="load-weekly-star" data-period="month">本月</button>
-                    <span style="font-size:12px;color:#999;margin-left:12px;" id="weeklyStarStatus"></span>
-                    <span id="weeklyStarSelectedCount" style="font-size:12px;color:#667eea;margin-left:8px;display:none;"></span>
+                    <span class="mp-support-status" id="weeklyStarStatus"></span>
+                    <span id="weeklyStarSelectedCount" class="mp-support-selected" style="display:none;"></span>
                     </div>
                     <div id="weeklyStarList">
-                        <div style="text-align:center;padding:20px;color:#999;">点击“本周”或“本月”加载</div>
+                        <div class="mp-support-empty">点击“本周”或“本月”加载</div>
                     </div>
                 </section>
 
@@ -111,10 +114,10 @@
                     <div class="card-desc">过去同月同日的热门帖子，打上 #那年今日 标签重现。</div>
                     <div class="support-card-actions">
                         <button class="btn btn-outline btn-sm" data-action="load-today-history">加载那年今日</button>
-                        <span style="font-size:12px;color:#999;margin-left:12px;" id="todayHistoryStatus"></span>
+                        <span class="mp-support-status" id="todayHistoryStatus"></span>
                     </div>
                     <div id="todayHistoryList">
-                        <div style="text-align:center;padding:20px;color:#999;">点击加载查看历史同日帖子</div>
+                        <div class="mp-support-empty">点击加载查看历史同日帖子</div>
                     </div>
                 </section>
               </aside>
@@ -133,89 +136,89 @@
                     </div>
                 </div>
                 <div id="dailySongMount" class="daily-song-mount">
-                <div id="dailySongSelector" class="daily-song-selector" data-super-admin-only="true" style="display:none;margin-bottom:20px;padding:24px;background:linear-gradient(135deg,#FFF5F8,#F8F0FF);border-radius:16px;border:1px solid rgba(255,107,157,0.15);">
-                    <div class="daily-song-selector-head" style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                        <div class="daily-song-selector-icon" style="width:48px;height:48px;background:linear-gradient(135deg,#FF6B9D,#FF8FB1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
-                            <span style="font-size:24px;">🎵</span>
+                <div id="dailySongSelector" class="daily-song-selector" data-super-admin-only="true" style="display:none;">
+                    <div class="daily-song-selector-head">
+                        <div class="daily-song-selector-icon">
+                            <span>🎵</span>
                         </div>
-                        <div class="daily-song-selector-copy" style="flex:1;">
-                            <div style="font-weight:700;font-size:18px;color:#FF6B9D;">今日推歌选择</div>
-                            <div style="font-size:13px;color:#999;margin-top:4px;">未发布歌曲始终可见；已发布歌曲保留三天供调整后复用</div>
+                        <div class="daily-song-selector-copy">
+                            <div class="daily-song-selector-title">今日推歌选择</div>
+                            <div class="daily-song-selector-sub">未发布歌曲始终可见；已发布歌曲保留三天供调整后复用</div>
                         </div>
-                        <div class="daily-song-selector-tools" style="display:flex;gap:8px;align-items:center;">
-                            <label style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;cursor:pointer;background:#fff;padding:6px 12px;border-radius:20px;border:1px solid #eee;">
-                                <input type="checkbox" id="selectAllDailySongs" data-action="toggle-select-all-daily" style="accent-color:#FF6B9D;"> 全选
+                        <div class="daily-song-selector-tools">
+                            <label class="ds-select-all-pill">
+                                <input type="checkbox" id="selectAllDailySongs" data-action="toggle-select-all-daily"> 全选
                             </label>
-                            <button data-action="toggle-daily-section" id="toggleSongBtn" style="padding:6px 12px;background:#fff;border:1px solid #FF6B9D;color:#FF6B9D;border-radius:20px;font-size:12px;cursor:pointer;">收起</button>
+                            <button type="button" data-action="toggle-daily-section" id="toggleSongBtn">收起</button>
                         </div>
                     </div>
                     <div id="dailySongContent">
 
-                    <div id="batchTplBar" style="display:none;margin-bottom:10px;padding:10px 12px;background:linear-gradient(135deg,#FFF5F8,#FFF0F8);border-radius:12px;">
-                        <div style="font-size:12px;color:#FF6B9D;font-weight:600;margin-bottom:8px;">⚡ 批量模板（应用到全部歌曲）</div>
-                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <button data-action="apply-template" data-template="random" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🎲 全部随机</button>
-                            <button data-action="apply-template" data-template="magazine" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">📰 杂志长文</button>
-                            <button data-action="apply-template" data-template="quote" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">💬 金句卡</button>
-                            <button data-action="apply-template" data-template="split" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">📊 分栏对比</button>
-                            <button data-action="apply-template" data-template="letter" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">✉️ 信件</button>
-                            <button data-action="apply-template" data-template="minimal" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🩶 极简列表</button>
-                            <button data-action="apply-template" data-template="vinyl" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">💿 黑胶唱片</button>
-                            <button data-action="apply-template" data-template="player" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🎧 播放器</button>
-                            <button data-action="apply-template" data-template="postcard" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🏖️ 明信片</button>
-                            <button data-action="apply-template" data-template="cinema" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🎬 电影海报</button>
-                            <button data-action="apply-template" data-template="timeline" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">⏳ 时间线</button>
-                            <button data-action="apply-template" data-template="record" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">🏪 唱片店</button>
-                            <button data-action="apply-template" data-template="sticky" style="padding:5px 11px;font-size:11px;background:#fff;border:1px solid #FFD1E0;color:#C44569;border-radius:14px;cursor:pointer;white-space:nowrap;">📝 便签</button>
+                    <div id="batchTplBar" style="display:none;">
+                        <div class="batch-tpl-title">批量模板（应用到全部歌曲）</div>
+                        <div class="batch-tpl-chips">
+                            <button type="button" data-action="apply-template" data-template="random">全部按期搭配</button>
+                            <button type="button" data-action="apply-template" data-template="magazine">杂志长文</button>
+                            <button type="button" data-action="apply-template" data-template="quote">金句卡</button>
+                            <button type="button" data-action="apply-template" data-template="split">分栏对比</button>
+                            <button type="button" data-action="apply-template" data-template="letter">信件</button>
+                            <button type="button" data-action="apply-template" data-template="minimal">极简列表</button>
+                            <button type="button" data-action="apply-template" data-template="vinyl">黑胶唱片</button>
+                            <button type="button" data-action="apply-template" data-template="player">播放器</button>
+                            <button type="button" data-action="apply-template" data-template="postcard">明信片</button>
+                            <button type="button" data-action="apply-template" data-template="cinema">电影海报</button>
+                            <button type="button" data-action="apply-template" data-template="timeline">时间线</button>
+                            <button type="button" data-action="apply-template" data-template="record">唱片店</button>
+                            <button type="button" data-action="apply-template" data-template="sticky">便签</button>
                         </div>
                     </div>
-                    <div id="dailySongList" class="daily-song-list" style="max-height:300px;overflow-y:auto;">
-                        <div style="text-align:center;padding:40px;color:#ccc;">
-                            <div style="font-size:40px;margin-bottom:12px;">🎶</div>
-                            <div style="font-size:14px;">点击下方按钮加载推歌</div>
+                    <div id="dailySongList" class="daily-song-list">
+                        <div class="ds-empty-placeholder">
+                            <div class="ds-empty-icon">🎶</div>
+                            <div>点击下方按钮加载推歌</div>
                         </div>
                     </div>
                     <div class="daily-song-selector-actions">
-                        <button class="btn btn-outline btn-sm" data-action="load-daily-song-selector" style="margin-top:14px;background:linear-gradient(135deg,#FF6B9D,#FF8FB1);color:#fff;border:none;padding:10px 24px;border-radius:20px;font-weight:600;box-shadow:0 4px 15px rgba(255,107,157,0.3);">🔄 加载推歌</button>
-                        <button class="btn btn-outline btn-sm" data-action="toggle-manual-song-form" style="margin-top:14px;background:linear-gradient(135deg,#5B9BD5,#7EB8F0);color:#fff;border:none;padding:10px 24px;border-radius:20px;font-weight:600;box-shadow:0 4px 15px rgba(91,155,213,0.3);">✏️ 手动添加歌曲</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="load-daily-song-selector">🔄 加载推歌</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-action="toggle-manual-song-form">✏️ 手动添加歌曲</button>
                     </div>
 
 
-                    <div id="manualSongForm" style="display:none;margin-top:16px;padding:20px;background:#fff;border-radius:14px;border:1px dashed #ddd;">
-                        <div style="font-size:15px;font-weight:700;color:#5B9BD5;margin-bottom:14px;">✏️ 手动添加歌曲</div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                            <div>
-                                <div style="font-size:12px;color:#666;margin-bottom:4px;">歌名 *</div>
-                                <input id="manual_song_name" placeholder="歌曲名称" style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                    <div id="manualSongForm" style="display:none;">
+                        <div class="manual-song-form-title">✏️ 手动添加歌曲</div>
+                        <div class="manual-song-grid">
+                            <div class="ds-field">
+                                <label for="manual_song_name">歌名 *</label>
+                                <input id="manual_song_name" placeholder="歌曲名称">
                             </div>
-                            <div>
-                                <div style="font-size:12px;color:#666;margin-bottom:4px;">歌手 *</div>
-                                <input id="manual_artist" placeholder="歌手名" style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                            <div class="ds-field">
+                                <label for="manual_artist">歌手 *</label>
+                                <input id="manual_artist" placeholder="歌手名">
                             </div>
-                            <div>
-                                <div style="font-size:12px;color:#666;margin-bottom:4px;">推荐人</div>
-                                <input id="manual_submitter" placeholder="推荐人昵称" style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                            <div class="ds-field">
+                                <label for="manual_submitter">推荐人</label>
+                                <input id="manual_submitter" placeholder="推荐人昵称">
                             </div>
-                            <div>
-                                <div style="font-size:12px;color:#666;margin-bottom:4px;">送给谁</div>
-                                <input id="manual_to_whom" placeholder="可选" style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                            <div class="ds-field">
+                                <label for="manual_to_whom">送给谁</label>
+                                <input id="manual_to_whom" placeholder="可选">
                             </div>
                         </div>
-                        <div style="margin-top:10px;">
-                            <div style="font-size:12px;color:#666;margin-bottom:4px;">介绍词</div>
-                            <textarea id="manual_intro" rows="2" placeholder="推荐理由或歌曲介绍..." style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;resize:vertical;box-sizing:border-box;"></textarea>
+                        <div class="ds-field">
+                            <label for="manual_intro">介绍词</label>
+                            <textarea id="manual_intro" rows="2" placeholder="推荐理由或歌曲介绍..."></textarea>
                         </div>
-                        <div style="margin-top:10px;">
-                            <div style="font-size:12px;color:#666;margin-bottom:4px;">歌词</div>
-                            <textarea id="manual_lyrics" rows="2" placeholder="可选，粘贴歌词..." style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;resize:vertical;box-sizing:border-box;"></textarea>
+                        <div class="ds-field">
+                            <label for="manual_lyrics">歌词</label>
+                            <textarea id="manual_lyrics" rows="2" placeholder="可选，粘贴歌词..."></textarea>
                         </div>
-                        <div style="margin-top:10px;">
-                            <div style="font-size:12px;color:#666;margin-bottom:4px;">留言</div>
-                            <input id="manual_message" placeholder="可选，给读者的一句话" style="width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                        <div class="ds-field">
+                            <label for="manual_message">留言</label>
+                            <input id="manual_message" placeholder="可选，给读者的一句话">
                         </div>
-                        <div class="manual-song-form-actions" style="margin-top:14px;display:flex;gap:10px;">
-                            <button data-action="add-manual-song" style="padding:8px 20px;background:#5B9BD5;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">✓ 添加到列表</button>
-                            <button data-action="toggle-manual-song-form" style="padding:8px 16px;background:#f5f5f5;color:#666;border:1px solid #eee;border-radius:10px;font-size:13px;cursor:pointer;">取消</button>
+                        <div class="manual-song-form-actions">
+                            <button type="button" class="btn btn-primary btn-sm" data-action="add-manual-song">✓ 添加到列表</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-action="toggle-manual-song-form">取消</button>
                         </div>
                     </div>
                     </div>
@@ -276,15 +279,25 @@
                             <div class="preview-article-meta-label" id="previewArticleMetaLabel">公众号标题</div>
                             <strong class="preview-article-meta-title" id="previewArticleTitle"></strong>
                             <p class="preview-article-meta-desc" id="previewArticleDigest"></p>
-                            <div class="preview-article-meta-helper">下方是同步到公众号的正文。</div>
                         </div>
 
-                        <div class="preview-area" id="previewArea" role="region" aria-label="公众号图文内容预览" aria-live="polite">
-                            <div class="placeholder">
-                                <div class="mp-paper-icon" aria-hidden="true"></div>
-                                <strong>还没有生成图文</strong>
-                                <p>勾选本期帖子，生成后可在这里核对正文。</p>
-                                <button class="btn btn-outline" type="button" data-action="switch-tab" data-tab="posts">去选帖子</button>
+                        <div class="mp-phone-frame" id="mpPhoneFrame" data-viewport="mobile">
+                            <div class="mp-phone-bar">
+                                <span class="mp-phone-badge">微信图文阅读视角</span>
+                                <div class="mp-phone-switches" role="group" aria-label="预览宽度">
+                                    <button type="button" class="mp-viewport-btn is-active" data-action="set-preview-viewport" data-viewport="mobile" aria-pressed="true">手机端</button>
+                                    <button type="button" class="mp-viewport-btn" data-action="set-preview-viewport" data-viewport="wide" aria-pressed="false">宽幅</button>
+                                </div>
+                            </div>
+                            <div class="mp-phone-viewport">
+                                <div class="preview-area" id="previewArea" role="region" aria-label="公众号图文内容预览" aria-live="polite">
+                                    <div class="placeholder">
+                                        <div class="mp-paper-icon" aria-hidden="true"></div>
+                                        <strong>还没有生成图文</strong>
+                                        <p>勾选本期帖子，生成后可在这里核对正文。</p>
+                                        <button class="btn btn-outline" type="button" data-action="switch-tab" data-tab="posts">去选帖子</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="cover-prompt-panel" id="articleCoverPromptPanel" hidden>
@@ -308,12 +321,23 @@
                                 <label><input type="checkbox" id="cbWeather" checked> 天气</label>
                                 <label><input type="checkbox" id="cbHitokoto" checked> 一言</label>
                                 <label><input type="checkbox" id="cbWeeklyStar" checked> 每周之星</label>
-                                <label><input type="checkbox" id="cbGaokao" checked> 高考倒计时</label>
                                 <label data-super-admin-only="true" style="display:none"><input type="checkbox" id="cbDailySong" checked> 合并已选推歌</label>
                             </div>
+                            <fieldset id="examCountdownMode" class="exam-mode" aria-describedby="examModeHint">
+                                <legend>考试倒计时</legend>
+                                <div class="exam-mode-options">
+                                    <label><input type="radio" name="examCountdown" value="auto" checked><span>自动</span></label>
+                                    <label><input type="radio" name="examCountdown" value="spring"><span>春考</span></label>
+                                    <label><input type="radio" name="examCountdown" value="level"><span>等级考</span></label>
+                                    <label><input type="radio" name="examCountdown" value="gaokao"><span>高考</span></label>
+                                    <label><input type="radio" name="examCountdown" value=""><span>关闭</span></label>
+                                </div>
+                                <p id="examModeHint">自动选用最近一场考试。</p>
+                            </fieldset>
                             <div class="preview-actions">
                                 <button class="btn btn-outline btn-sm" type="button" data-action="cycle-preview-theme" title="不重新请求内容，只更换本期版式">换一版</button>
-                                <button class="btn btn-outline btn-sm" type="button" id="btnRefreshPreview" data-action="generate-preview" title="重新获取素材并切换本期预览主题">刷新预览</button>
+                                <button class="btn btn-outline btn-sm" type="button" id="btnRestorePreviewThemeAuto" data-action="restore-preview-theme-auto" title="清除本期手选版式，恢复按日期或周次自动轮替">恢复自动</button>
+                                <button class="btn btn-outline btn-sm" type="button" id="btnRefreshPreview" data-action="generate-preview" title="重新获取本期素材">刷新预览</button>
                                 <button class="btn btn-warning btn-sm" type="button" data-action="generate-song" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只生成每日推歌稿件">生成推歌</button>
                                 <button class="btn btn-outline btn-sm" type="button" data-action="generate-weekly" data-week="0" data-open-preview="true" data-super-admin-only="true" style="display:none" title="只汇总本周审核通过的点歌，不影响每日推歌发布状态">本周点歌单</button>
                             </div>
@@ -352,7 +376,7 @@
             <div class="selection-action-copy">
                 <span class="selection-action-label">已选帖子</span>
                 <strong id="selectionBarCount">0</strong>
-                <span class="selection-action-suffix">篇，准备生成公众号内容</span>
+                <span class="selection-action-suffix">篇</span>
             </div>
             <button class="btn btn-primary" data-action="generate-preview-from-posts" id="btnGenerate" disabled>
                 生成图文预览
@@ -364,9 +388,11 @@
     </main>
 
     <script src="/js/content-links.js?v=0615ab0d23a0"></script>
-    <script src="/admin/js/mp-draft-utils.js?v=2026102507"></script>
-    <script src="/admin/js/mp-draft-ui.js?v=2026111401"></script>
-    <script src="/admin/js/mp-draft-preview-themes.js?v=2026102501"></script>
-    <script src="/admin/js/mp-draft.js?v=2026111491"></script>
+    <script src="/admin/js/mp-draft-utils.js?v=2026112804"></script>
+    <script src="/js/toast.js?v=f617a8b02e01"></script>
+    <script src="/admin/js/mp-draft-ui.js?v=2026120102"></script>
+    <script src="/admin/js/mp-draft-preview-themes.js?v=2026112804"></script>
+    <script src="/admin/js/mp-draft-theme-visuals.js?v=2026112804"></script>
+    <script src="/admin/js/mp-draft.js?v=2026112804"></script>
 </body>
 </html>

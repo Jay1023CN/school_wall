@@ -8,11 +8,11 @@ body.admin-overview-design {
   --admin-sidebar-bg: #fffafb;
   --admin-sidebar-header-bg: #fff8fb;
   --admin-action-primary-gradient: linear-gradient(135deg,#ff75ae,#ff5398);
-  font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-family: var(--wall-latin), -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
 }
 body.admin-overview-design .admin-main { padding:20px 24px 32px; }
 body.admin-overview-design .admin-main .admin-topbar {
-  position:relative; top:auto; min-height:86px; height:auto; margin:0 0 20px;
+  position:relative; top:auto; height:auto; margin:0 0 20px;
   padding:16px 26px; border:1px solid #fff; border-radius:24px;
   background:rgba(255,255,255,.94); box-shadow:0 10px 30px #b2a4d210;
   gap:20px; flex-wrap:wrap;
@@ -53,13 +53,13 @@ body.admin-overview-design #panel-overview .stat-yellow { --card-tint:#fff9e9; -
 body.admin-overview-design #panel-overview .stat-green { --card-tint:#eafff8; --chart-color:#22c4a0; }
 body.admin-overview-design #panel-overview .stat-heading { display:flex; align-items:flex-start; gap:16px; }
 body.admin-overview-design #panel-overview .stat-icon { display:block; background:transparent; width:36px; height:auto; margin:0; font-size:30px; color:var(--chart-color); line-height:1.25; }
-body.admin-overview-design #panel-overview .stat-label { font-size:14px; color:#40577a; font-weight:600; margin:0 0 6px; }
+body.admin-overview-design #panel-overview .stat-label { color:#40577a; font-weight:600; margin:0 0 6px; }
 body.admin-overview-design #panel-overview .stat-value { color:#142d52; font-size:32px; font-weight:700; line-height:1.2; margin:0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 body.admin-overview-design #panel-overview .stat-insight { align-self:flex-start; margin:10px 0 0 50px; border-radius:20px; background:#ffffffad; color:#62748f; padding:5px 10px; font-size:11px; line-height:1.5; }
 body.admin-overview-design #panel-overview .stat-chart { color:var(--chart-color); height:88px; margin:10px -4px 4px; display:flex; align-items:center; justify-content:center; }
 body.admin-overview-design #panel-overview .stat-chart svg { display:block; width:100%; height:100%; overflow:visible; }
 body.admin-overview-design #panel-overview .chart-status { color:#8b98ac; font-size:12px; }
-body.admin-overview-design #panel-overview .stat-bottom { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:auto; color:#7e91ac; font-size:11px; }
+body.admin-overview-design #panel-overview .stat-bottom { display:flex; align-items:center; justify-content:space-between; gap:6px; color:#7e91ac; }
 body.admin-overview-design #panel-overview .stat-more { flex:0 0 30px; width:30px; height:30px; padding:0; border:2px solid white; border-radius:50%; background:#ffffff60; color:var(--chart-color); font-size:25px; line-height:22px; cursor:pointer; }
 body.admin-overview-design #panel-overview .overview-grid { display:grid; grid-template-columns:1fr 1.04fr; gap:16px; align-items:start; }
 body.admin-overview-design #panel-overview .overview-section { min-width:0; padding:18px; border:1px solid #eef0f7; border-radius:22px; background:var(--admin-surface); box-shadow:0 8px 28px #b5a7cf0e; }
@@ -113,9 +113,8 @@ body.admin-overview-design #panel-overview button:focus-visible { outline:3px so
   body.admin-overview-design #panel-overview .stat-card:last-child { grid-column:1 / -1; min-height:200px; }
   body.admin-overview-design #panel-overview .stat-heading { gap:9px; }
   body.admin-overview-design #panel-overview .stat-icon { width:26px; font-size:25px; }
-  body.admin-overview-design #panel-overview .stat-value { font-size:28px; }
   body.admin-overview-design #panel-overview .stat-label { font-size:12px; }
-  body.admin-overview-design #panel-overview .stat-insight { margin-left:0; font-size:10px; }
+  body.admin-overview-design #panel-overview .stat-insight { font-size:10px; }
   body.admin-overview-design #panel-overview .stat-chart { height:65px; }
   body.admin-overview-design #panel-overview .overview-grid { grid-template-columns:1fr; }
   body.admin-overview-design #panel-overview .overview-section { padding:14px 10px; }

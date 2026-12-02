@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <style id="app-shell-style">
-    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #FAFBFE; color: #1E293B; font-family: var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
     html[data-theme="dark"] body { background: #0F1218; color: #F1F5F9; }
-    .pull-refresh-indicator { position: fixed; top: calc(var(--navbar-height, 64px) + 6px); left: 50%; z-index: 2147483645; display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 8px 20px 8px 16px; transform: translateX(-50%) translateY(-120px); border: 1px solid rgba(255, 107, 157, .2); border-radius: 9999px; background: rgba(255, 255, 255, .94); box-shadow: 0 8px 30px rgba(30, 41, 59, .14); color: #1e293b; font: 500 .82rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s ease, opacity .25s ease, visibility .25s ease; }
+    .pull-refresh-indicator { position: fixed; top: calc(var(--navbar-height, 64px) + 6px); left: 50%; z-index: 2147483645; display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 8px 20px 8px 16px; transform: translateX(-50%) translateY(-120px); border: 1px solid rgba(255, 107, 157, .2); border-radius: 9999px; background: rgba(255, 255, 255, .94); box-shadow: 0 8px 30px rgba(30, 41, 59, .14); color: #1e293b; font: 500 .82rem/1.4 var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s ease, opacity .25s ease, visibility .25s ease; }
     .pull-refresh-indicator.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
     .pull-refresh-indicator .refresh-icon { display: block; width: 20px; height: 20px; flex: 0 0 auto; color: #ff6b9d; }
     .pull-refresh-indicator .refresh-text { white-space: nowrap; }
@@ -14,21 +14,15 @@
     .feed-state { display: flex; min-height: 132px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; padding: 28px 16px; color: #64748b; text-align: center; }
     .feed-state-icon { font-size: 1.7rem; line-height: 1; }
     .feed-state-title { max-width: 100%; margin: 0; overflow-wrap: anywhere; line-height: 1.55; }
-    .feed-state-retry { min-height: 44px; margin-top: 4px; padding: 9px 16px; border: 1px solid rgba(255, 107, 157, .22); border-radius: 12px; background: #fff; color: #ff6b9d; font: 600 .84rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; touch-action: manipulation; }
+    .feed-state-retry { min-height: 44px; margin-top: 4px; padding: 9px 16px; border: 1px solid rgba(255, 107, 157, .22); border-radius: 12px; background: #fff; color: #ff6b9d; font: 600 .84rem/1.4 var(--wall-latin), -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; touch-action: manipulation; }
     .home-page { overscroll-behavior-y: auto; }
   </style>
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/js/theme-preference.js?v=2026112201"></script>
   <meta name="msvalidate.01" content="8DA0B640EFE57429657B25E97269E4DA" />
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>校园墙 - 校园信息交流平台</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/x-icon">
   <link rel="apple-touch-icon" href="/favicon.png" sizes="180x180">
   <link rel="logo" href="/logo-search.png" type="image/png">
   <meta name="application-name" content="校园墙">
@@ -78,8 +72,8 @@
       --shadow-primary: 0 4px 14px rgba(255,107,157,.25); --shadow-secondary: 0 4px 14px rgba(167,139,250,.25);
       --transition-fast: .15s ease; --transition-normal: .25s ease; --transition-slow: .4s cubic-bezier(.4,0,.2,1);
       --navbar-height: 64px; --container-max: 680px;
-      --font-sans: 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Hiragino Sans GB', 'Segoe UI', 'Microsoft YaHei', sans-serif;
-      --font-rounded: 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', sans-serif;
+      --font-sans: var(--wall-latin), 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Hiragino Sans GB', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      --font-rounded: var(--wall-latin), 'SF Pro Rounded', system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', sans-serif;
     }
     [data-theme="dark"] {
       --bg-primary: #0F1218; --bg-secondary: #161B24; --bg-card: #1B212D; --bg-glass: rgba(27,33,45,.82); --bg-elevated: #242C3C;
@@ -124,27 +118,30 @@
     }
   </style>
 
-  <link rel="preload" href="/js/app.js?v=48b320807109" as="script" fetchpriority="high">
-  <link rel="preload" href="/js/home.js?v=b22de69aa29e" as="script" fetchpriority="high">
-  <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471" fetchpriority="high">
-<link rel="stylesheet" href="/css/campus-ui-polish.css?v=2026102505">
+  <link rel="preload" href="/js/app.js?v=00bbac4d4dd8" as="script" fetchpriority="high">
+  <link rel="preload" href="/js/home.js?v=4f58e81901cc" as="script" fetchpriority="high">
+  <link rel="stylesheet" href="/css/style.css?v=b145732829cf" fetchpriority="high">
+  <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
+<link rel="stylesheet" href="/css/campus-ui-polish.css?v=417801dbc355">
   <link rel="stylesheet" href="/css/home-notices.css?v=47c1a5fccf98">
   <link rel="stylesheet" href="/css/animations.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/css/animations.css"></noscript>
-  <link rel="stylesheet" href="/css/responsive.css">
-  <link rel="stylesheet" href="/css/mobile-fix.css?v=942515dfe718">
+  <link rel="stylesheet" href="/css/responsive.css?v=ed3a1beb71ae">
+  <link rel="stylesheet" href="/css/mobile-fix.css?v=3239d8236aaa">
   <link rel="stylesheet" href="/css/performance.css">
-  <link rel="stylesheet" href="/css/user-card.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/css/user-card.css"></noscript>
+  <link rel="stylesheet" href="/css/user-card.css?v=89e3c1fd12d1" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/css/user-card.css?v=89e3c1fd12d1"></noscript>
   <link rel="stylesheet" href="/css/home-icons.css?v=58c1117ff011">
-  <script src="/js/theme-mode.js?v=2026101101" async fetchpriority="low"></script>
+  <script src="/js/theme-mode.js?v=fa5779440609" async fetchpriority="low"></script>
 <script src="/js/baidu-push.js?v=2026102801" defer></script>
-  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026102501">
-  <link rel="stylesheet" href="/css/public-navigation.css?v=3f2c72a01990">
+  <link rel="stylesheet" href="/css/bottom-navigation.css?v=2026112801">
+  <link rel="stylesheet" href="/css/public-navigation.css?v=ce2425225385">
   <link rel="stylesheet" href="/css/post-resolution.css?v=5ef277f2839b">
-  <link rel="stylesheet" href="/css/site-typography.css?v=b53b57ce03f2">
-  <link rel="stylesheet" href="/css/home-typography.css?v=311ff991e0fe">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/site-typography.css?v=5cf670e95055">
+  <link rel="stylesheet" href="/css/home-typography.css?v=2026112801">
+  <link rel="stylesheet" href="/css/contributor-wall.css?v=2026112802">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="home-page">
 
@@ -184,17 +181,17 @@
         </button>
         <button class="nav-logout" id="navLogout" title="退出登录" aria-label="退出登录"><span class="nav-control-content"><span class="nav-control-icon"><svg class="nav-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5 11.5 6v14L5 18.5Z" fill="currentColor" fill-opacity=".09" stroke="none"></path><path d="M11.5 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5.5M8 12h12M16.5 8.5 20 12l-3.5 3.5"></path></svg></span><span class="nav-control-label">退出</span></span></button>
       </div>
-      <button class="theme-switch" id="themeSwitch" title="切换主题" aria-label="切换主题"><svg class="home-icon theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a8 8 0 0 1-11-11A8.5 8.5 0 1 0 20 15Z"/></svg><svg class="home-icon theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#sun"></use></svg></button>
+      <div class="theme-modes" id="themeSwitch" role="group" aria-label="外观主题"></div>
       <button class="nav-mobile-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
     </div>
   </nav>
 
 
-  <div class="main-content">
+  <div class="main-content home-layout">
 
     <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">校园墙 - 校园信息交流平台，匿名发帖、校园点歌、表白求助</h1>
 
-
+    <div class="home-feed-col">
     <section class="teacher-theme-hero" aria-label="教师节主题寄语" hidden>
       <div class="teacher-hero-ornament" aria-hidden="true">✦</div>
       <div class="teacher-hero-copy">
@@ -215,40 +212,21 @@
       <button class="home-notice-retry" id="homeNoticeRetry" type="button" hidden>重试</button>
     </section>
 
-
-    <div class="home-playlist-section" id="homePlaylistSection">
-      <div class="playlist-header">
-        <span class="playlist-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#music"></use></svg></span>
-        <span class="playlist-title">今日歌单</span>
-      </div>
-      <div class="playlist-content" id="homePlaylist"></div>
-    </div>
-
-    <div class="desktop-checkin-slot" id="desktopCheckinSlot" aria-live="polite"></div>
-    <div class="mobile-checkin-slot" id="mobileCheckinSlot" aria-live="polite"></div>
-
-
-    <div class="quick-cards">
-      <a href="/radio" class="quick-card quick-card-song">
-        <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#music"></use></svg></div>
-        <div class="quick-card-text">校园点歌</div>
-      </a>
-      <a href="/new-post" class="quick-card quick-card-post">
-        <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#write"></use></svg></div>
-        <div class="quick-card-text">发布动态</div>
-      </a>
-      <div class="quick-card quick-card-gaokao" id="gaokaoCard" title="点击切换春考/等级考/高考倒计时">
-        <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#calendar"></use></svg></div>
-        <div class="quick-card-text">春季考试倒计时</div>
-        <div class="quick-card-countdown" id="gaokaoCountdown"></div>
-      </div>
-      <div class="quick-card quick-card-hitokoto" id="hitokotoCard">
-        <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#chat"></use></svg></div>
-        <div class="quick-card-text">一言</div>
-        <div class="quick-card-hitokoto-text" id="hitokotoText">加载中...</div>
+    <div class="mobile-home-widgets">
+      <div class="mobile-checkin-slot" id="mobileCheckinSlot" aria-live="polite"></div>
+      <div class="quick-cards">
+        <div class="quick-card quick-card-gaokao" id="gaokaoCard" title="点击切换春考/等级考/高考倒计时">
+          <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#calendar"></use></svg></div>
+          <div class="quick-card-text">春季考试倒计时</div>
+          <div class="quick-card-countdown" id="gaokaoCountdown"></div>
+        </div>
+        <div class="quick-card quick-card-hitokoto" id="hitokotoCard">
+          <div class="quick-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#chat"></use></svg></div>
+          <div class="quick-card-text">一言</div>
+          <div class="quick-card-hitokoto-text" id="hitokotoText">加载中...</div>
+        </div>
       </div>
     </div>
-
 
     <div class="search-bar">
       <label for="searchInput" class="visually-hidden">搜索帖子</label>
@@ -341,105 +319,87 @@
       </div>
       <button class="btn-load-more" id="loadMoreBtn">加载更多</button>
     </div>
-  </div>
+    </div>
 
+    <aside class="home-side-col" id="sideCardsWrap" aria-label="校园侧边小组件">
+      <div class="desktop-checkin-slot" id="desktopCheckinSlot" aria-live="polite"></div>
 
-  <a href="/new-post" class="fab-post" aria-label="发布动态"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#write"></use></svg></a>
-
-
-  <div class="side-cards-wrap" id="sideCardsWrap">
-  <div class="side-cards-container">
-
-    <div class="side-cards-group side-cards-left">
-
-      <div class="side-card glass-effect" id="sideGaokao" title="点击切换春考/等级考/高考倒计时">
-        <div class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#calendar"></use></svg></div>
-        <div class="side-card-title">春季考试倒计时</div>
-        <div class="side-card-countdown" id="sideGaokaoCountdown"></div>
-        <div class="side-card-progress">
-          <div class="progress-ring">
-            <svg class="progress-svg" viewBox="0 0 100 100">
-              <defs>
-                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" style="stop-color:#F59E0B"/>
-                  <stop offset="50%" style="stop-color:#D97706"/>
-                  <stop offset="100%" style="stop-color:#B45309"/>
-                </linearGradient>
-              </defs>
-              <circle class="progress-bg" cx="50" cy="50" r="45"/>
-              <circle class="progress-bar" cx="50" cy="50" r="45" id="progressBar"/>
-            </svg>
-            <div class="progress-text" id="progressText">0%</div>
-          </div>
+      <div class="side-card side-widget-countdown" id="sideGaokao" title="点击切换春考/等级考/高考倒计时">
+        <div class="side-widget-head">
+          <span class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#calendar"></use></svg></span>
+          <div class="side-card-title">春季考试倒计时</div>
+          <span class="side-widget-switch-hint">切换</span>
         </div>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">✨</span>
-          <span class="float-element float-2">🌟</span>
-          <span class="float-element float-3">💫</span>
+        <div class="side-countdown-body">
+          <div class="side-card-countdown" id="sideGaokaoCountdown"></div>
+          <div class="side-card-progress">
+            <div class="progress-ring">
+              <svg class="progress-svg" viewBox="0 0 100 100">
+                <defs>
+                  <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#e8698a"/>
+                    <stop offset="100%" style="stop-color:#f4a261"/>
+                  </linearGradient>
+                </defs>
+                <circle class="progress-bg" cx="50" cy="50" r="45"/>
+                <circle class="progress-bar" cx="50" cy="50" r="45" id="progressBar"/>
+              </svg>
+              <div class="progress-text" id="progressText">0%</div>
+            </div>
+          </div>
         </div>
       </div>
 
+      <div class="home-playlist-section side-card" id="homePlaylistSection">
+        <div class="playlist-header">
+          <span class="playlist-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#music"></use></svg></span>
+          <span class="playlist-title">今日歌单</span>
+        </div>
+        <div class="playlist-content" id="homePlaylist"></div>
+      </div>
 
-      <div class="side-card glass-effect" id="sideWeather">
-        <div class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#cloud"></use></svg></div>
-        <div class="side-card-title">当地天气</div>
+      <div class="side-card side-widget-weather" id="sideWeather">
+        <div class="side-widget-head">
+          <span class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#cloud"></use></svg></span>
+          <div class="side-card-title">当地天气</div>
+        </div>
         <div class="weather-main">
           <span class="weather-temp" id="weatherTemp">--°</span>
           <span class="weather-icon" id="weatherIcon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#cloud"></use></svg></span>
         </div>
         <div class="weather-info">
-          <div class="weather-item" id="weatherCondition">加载中...</div>
+          <div class="weather-item" id="weatherCondition" role="status">加载中...</div>
           <div class="weather-detail">
             <span><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#drop"></use></svg> <span id="weatherHumidity">--%</span></span>
-            <span><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#wind"></use></svg> <span id="weatherWind">--级</span></span>
+            <span><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#wind"></use></svg> <span id="weatherWind">-- km/h</span></span>
           </div>
         </div>
-        <div class="weather-aqi" id="weatherAqi">
-          <span class="aqi-label">空气</span>
-          <span class="aqi-value" id="aqiValue">--</span>
-        </div>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">☁️</span>
-          <span class="float-element float-2">🌤️</span>
-        </div>
       </div>
-    </div>
 
-
-    <div class="side-cards-group side-cards-right">
-
-
-      <div class="side-card glass-effect" id="sideHitokoto">
-        <div class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#chat"></use></svg></div>
-        <div class="side-card-title">一言</div>
+      <div class="side-card side-widget-hitokoto" id="sideHitokoto">
+        <div class="side-widget-head">
+          <span class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#chat"></use></svg></span>
+          <div class="side-card-title">一言</div>
+          <button class="refresh-btn" id="refreshHitokoto" aria-label="换一句"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#refresh"></use></svg></button>
+        </div>
         <div class="side-card-content" id="sideHitokotoText">加载中...</div>
         <div class="side-card-meta">
           <span class="hitokoto-author" id="hitokotoAuthor"></span>
           <span class="hitokoto-from" id="hitokotoFrom"></span>
         </div>
-        <button class="refresh-btn" id="refreshHitokoto" aria-label="换一句"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#refresh"></use></svg></button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">💭</span>
-          <span class="float-element float-2">✨</span>
-        </div>
       </div>
+      <section class="side-card contributor-wall contributor-wall-preview" data-contributor-wall="preview" aria-labelledby="homeContributorsHeading">
+        <header class="contributor-wall-header">
+          <h2 id="homeContributorsHeading">校园共建</h2>
+          <a href="/feedback#contributorsWall">全部记录</a>
+        </header>
+        <div class="contributor-wall-list" data-contributor-list aria-live="polite">正在加载共建记录…</div>
+      </section>
+    </aside>
+  </div>
 
 
-      <div class="side-card glass-effect" id="sideHotsearch">
-        <div class="side-card-icon"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#calendar"></use></svg></div>
-        <div class="side-card-title"><span id="hotsearchTitle">历史上的今天</span></div>
-        <div class="hotsearch-list" id="hotsearchList">
-          <div class="hotsearch-item loading">加载中...</div>
-        </div>
-        <button class="refresh-btn" id="refreshHotsearch" aria-label="刷新历史上的今天"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#refresh"></use></svg></button>
-        <div class="side-card-decoration">
-          <span class="float-element float-1">📈</span>
-          <span class="float-element float-2">🔥</span>
-        </div>
-      </div>
-    </div>
-  </div>
-  </div>
+  <a href="/new-post" class="fab-post" aria-label="发布动态"><svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/images/home-icons.svg?v=42b9996fd8e0#write"></use></svg></a>
 
 
   <div class="image-preview-modal" id="imagePreviewModal" style="display:none">
@@ -477,9 +437,9 @@
   <footer class="footer">
     <p>&copy; 2026 校园墙 All Rights Reserved</p>
     <p>
+      <a href="/feedback">意见反馈 · 贡献墙</a> |
       <a href="/agreement" target="_blank">用户协议</a> |
       <a href="/privacy" target="_blank">隐私政策</a> |
-
     </p>
   </footer>
 
@@ -538,15 +498,17 @@
     </div>
   </div>
 
-  <script defer src="/js/app.js?v=48b320807109"></script>
+  <script defer src="/js/toast.js?v=f617a8b02e01"></script>
+  <script defer src="/js/app.js?v=00bbac4d4dd8"></script>
   <script defer src="/js/content-links.js?v=0615ab0d23a0"></script>
-  <script async src="/js/user-card.js" fetchpriority="low"></script>
-  <script async src="/js/index-theme.js?v=520a60b9a0f7"></script>
+  <script async src="/js/user-card.js?v=06a9766268cc" fetchpriority="low"></script>
   <script defer src="/js/post-resolution.js?v=3102dc0ee9b1"></script>
-  <script defer src="/js/home.js?v=b22de69aa29e" fetchpriority="high"></script>
+  <script defer src="/js/home.js?v=4f58e81901cc" fetchpriority="high"></script>
   <script defer src="/js/home-notices.js?v=2026102003"></script>
-  <script src="/js/home-inline.js?v=02dc0e6cde92"></script>
-  <script defer src="/js/glass-theme-toggle.js?v=67596bf6536c"></script>
-  <script defer src="/js/public-navigation.js?v=b698dcd0ed8d"></script>
+  <script defer src="/js/contributor-wall.js?v=2026112802"></script>
+  <script src="/js/exam-countdown.js?v=2026112201"></script>
+  <script src="/js/site-settings.js?v=d234b53d7877"></script>
+  <script src="/js/home-inline.js?v=c54d71850539"></script>
+  <script defer src="/js/public-navigation.js?v=b034fa8d349c"></script>
 </body>
 </html>

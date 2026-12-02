@@ -203,37 +203,6 @@
             }
         }
 
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const icons = {
-                success: '✅',
-                error: '❌',
-                warning: '⚠️',
-                info: 'ℹ️'
-            };
-            const toastIcon = icons[type] || icons.info;
-            let displayMessage = message == null ? '' : String(message);
-            const trimmedMessage = displayMessage.trimStart();
-            if (trimmedMessage.startsWith(toastIcon)) {
-                displayMessage = trimmedMessage.slice(toastIcon.length).trimStart();
-            }
-            const toast = document.createElement('div');
-            toast.className = 'toast toast-' + type;
-            toast.innerHTML = `
-                <span class="toast-icon">${toastIcon}</span>
-                <span class="toast-message">${escapeHtml(displayMessage)}</span>
-            `;
-            container.appendChild(toast);
-            requestAnimationFrame(() => toast.classList.add('show'));
-            const duration = type === 'success' ? 5000 : 3000;
-            setTimeout(() => {
-                toast.classList.remove('show');
-                toast.classList.add('removing');
-                setTimeout(() => toast.remove(), 300);
-            }, duration);
-        }
-
-        window.showToast = showToast;
 
         const adminOperationsPanel = window.createAdminOperationsPanel({
             authFetch,
@@ -823,6 +792,7 @@
         let songsPage = 1;
         let songsStatus = 'all';
         let songsKeyword = '';
+        let songsSort = 'default';
         const DEFAULT_SONG_REJECT_REASONS = [
             '当前播放时段名额已满，请选择其他时段再点歌。',
             '本周暂未开放点歌，请下周再来。',
@@ -1223,6 +1193,8 @@
                     `;
 
                     document.body.insertAdjacentHTML('beforeend', modalHtml);
+                } else {
+                    showToast(json.message || '加载帖子详情失败', 'error');
                 }
             } catch (err) {
                 showToast('加载帖子详情失败', 'error');
@@ -1247,6 +1219,7 @@
                     <div style="margin-bottom: 16px;"><strong>预约播放：</strong><span class="tag tag-purple">${escapeHtml(formatSongSchedule(s))}</span></div>
                     <div style="margin-bottom: 16px;"><strong>播放时段：</strong>${escapeHtml(s.slot_name || '-')}</div>
                     <div style="margin-bottom: 16px;"><strong>点歌时间：</strong>${formatTime(s.created_at)}</div>
+                    <div style="margin-bottom: 16px;"><strong>当前排队（待审／待播）：</strong>${renderSongQueueBadge(s) || '—'}</div>
                     ${s.message ? `<div style="margin-bottom: 16px;"><strong>留言：</strong><div style="margin-top: 8px; padding: 12px; background: var(--bg-section); border-radius: 8px;">${escapeHtml(s.message)}</div></div>` : ''}
                     ${s.status === 'rejected' && s.reject_reason ? `<div style="margin-bottom: 16px;"><strong>拒绝理由：</strong><div style="margin-top: 8px; padding: 12px; background: #FEF3C7; color: #92400E; border-radius: 8px;">${escapeHtml(s.reject_reason)}</div></div>` : ''}
                     ${s.status === 'pending' ? `<div style="margin-top: 20px; display: flex; gap: 12px;"><button class="btn btn-primary" data-admin-action="open-song-approval" data-id="${s.id}">✓ 选择时段并通过</button><button class="btn btn-ghost" style="color: #DC2626;" data-admin-action="admin-action-close-modal" data-action-name="rejectSong" data-id="${s.id}" data-modal-id="song-detail-modal">✕ 拒绝</button></div>` : ''}
@@ -1385,13 +1358,6 @@
                     if (!t) return '<span style="color:var(--text-light);font-size:0.78rem;">—</span>';
                     return '<span style="font-size:0.78rem;white-space:nowrap;">' + formatTime(t) + '</span>';
                 }
-                function fmtIp(ip, region) {
-                    if (!ip) return '<span style="color:var(--text-light);font-size:0.78rem;">—</span>';
-                    var display = region && region !== ip ? region : ip;
-                    var hasRegion = region && region !== ip;
-                    return '<span title="' + escapeHtml(ip) + '" style="font-size:0.78rem;white-space:nowrap;">' + escapeHtml(display) + '</span>' +
-                           (!hasRegion ? ' <button class="action-btn action-btn-text" style="padding:0 4px;font-size:0.7rem;vertical-align:middle;" title="查询IP归属地" data-admin-action="lookup-ip" data-ip="' + escapeHtml(ip) + '">📍</button>' : '');
-                }
                 let roleSelectHtml = '';
                 if (isSuperAdmin && u.id !== currentUser.id) {
                     const roleOptions = ['user', 'reviewer', 'radio_admin', 'admin', 'super_admin'].map(r =>
@@ -1408,12 +1374,12 @@
                     <td>${u.id}</td>
                     <td>${escapeHtml(u.username)}</td>
                     <td>${escapeHtml(u.nickname || '-')}</td>
-                    <td style="font-size:0.8rem;color:var(--text-light);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(u.email || '')}">${escapeHtml(u.email || '-')}</td>
+                    <td style="font-size:0.8rem;color:var(--text-light);">${u.has_email ? '已绑定' : '未绑定'}</td>
                     <td><span class="tag ${roleTag}">${roleText}</span></td>
                     <td>${isActive ? statusBadge('active') : statusBadge('disabled')}</td>
                     <td style="white-space: nowrap; font-size: 0.8rem; color: var(--text-light);">
                       <div>${formatTime(u.created_at)}</div>
-                      ${fmtIp(u.last_login_ip, u.last_login_region)}
+                      <span>${escapeHtml(u.last_login_region || '')}</span>
                     </td>
                     <td style="white-space: nowrap;">${fmtLogin(u.last_login_at)}</td>
                     <td>
@@ -1428,6 +1394,7 @@
                                 <button class="action-btn action-btn-text btn-delete" title="删除用户" data-admin-action="delete-user" data-id="${u.id}" data-name="${escapeHtml(u.username)}">🗑 删除</button>
                             ` : ''}
                             ${isSuperAdmin ? `
+                                <button class="action-btn action-btn-text" data-admin-action="viewer-profile" data-id="${u.id}">详情</button>
                                 <button class="action-btn action-btn-text btn-primary" title="设置头衔" data-admin-action="user-title" data-id="${u.id}" data-name="${escapeHtml(u.nickname || u.username)}">🏷 头衔</button>
                             ` : ''}
                             ${roleSelectHtml}
@@ -1472,10 +1439,10 @@
         };
 
         window.resetUserPassword = function(userId, username) {
-            const newPwd = prompt('请为用户「' + username + '」设置新密码（至少6位）：');
+            const newPwd = prompt('请为用户「' + username + '」设置新密码（至少15个字符）：');
             if (!newPwd) return;
-            if (newPwd.length < 6) {
-                showToast('密码至少6位', 'warning');
+            if ([...newPwd].length < 15) {
+                showToast('密码至少需要15个字符', 'warning');
                 return;
             }
             authFetch('/api/admin/users/' + userId + '/password', {
@@ -1501,6 +1468,7 @@
             const params = new URLSearchParams({ page, limit: pageSize });
             if (songsStatus !== 'all') params.set('status', songsStatus);
             if (songsKeyword) params.set('keyword', songsKeyword);
+            if (songsSort && songsSort !== 'default') params.set('sort', songsSort);
             return loadAdminList('songs', '/api/admin/songs?' + params, 7, function(data) {
                 document.getElementById('songs-count').textContent = '共 ' + data.total + ' 条';
                 renderSongsTable(data.songs);
@@ -1567,6 +1535,16 @@
             const range = start && end ? start + '–' + end : (start || end);
             if (date && range) return date + ' ' + range;
             return date || range || '未选择播放时间';
+        }
+
+        function formatSongRequestTime(value) {
+            const time = formatTime(value);
+            return time === '-' ? time : time.slice(5);
+        }
+
+        function renderSongQueueBadge(song) {
+            if (!song.queue_position) return '';
+            return `<span class="song-queue-badge" title="待审和待播点歌按提交先后排序">第 ${song.queue_position} 首 / 共 ${song.queue_total} 首</span>`;
         }
 
         function renderSongRejectReasonEditor() {
@@ -2637,6 +2615,9 @@
                         <div class="song-meta">
                             <span>${escapeHtml(s.nickname || s.username || '匿名')}</span>
                             <span class="song-meta-dot">·</span>
+                            <span>点歌 ${escapeHtml(formatSongRequestTime(s.created_at))}</span>
+                            ${s.queue_position ? '<span class="song-meta-dot">·</span>' + renderSongQueueBadge(s) : ''}
+                            <span class="song-meta-dot">·</span>
                             <span>预约 ${escapeHtml(formatSongSchedule(s))}</span>
                             <span class="song-meta-dot">·</span>
                             <span>${escapeHtml(s.slot_name || '未命名时段')}</span>
@@ -2842,30 +2823,6 @@
             const overlay = document.getElementById(modalId.replace('-modal', '-overlay'));
             if (overlay) {
                 overlay.remove();
-            }
-        };
-
-        window.lookupIp = async function(ip, btn) {
-            btn.disabled = true;
-            btn.textContent = '⋯';
-            try {
-                var res = await authFetch('/api/admin/lookup-ip', {
-                    method: 'POST',
-                    body: JSON.stringify({ ip: ip })
-                });
-                if (res && res.code === 200 && res.data) {
-                    var region = res.data.region || res.data || ip;
-                    btn.parentElement.innerHTML = '<span title="' + escapeHtml(ip) + '" style="font-size:0.78rem;white-space:nowrap;">' + escapeHtml(region) + '</span>';
-                    showToast('📍 ' + region, 'success');
-                } else {
-                    btn.textContent = '📍';
-                    btn.disabled = false;
-                    showToast('查询失败: ' + (res && res.message ? res.message : '未知错误'), 'error');
-                }
-            } catch(e) {
-                btn.textContent = '📍';
-                btn.disabled = false;
-                showToast('网络错误', 'error');
             }
         };
 
@@ -4234,7 +4191,7 @@
                 const tbody = document.getElementById('postviews-list');
                 if (!tbody) return;
 
-                tbody.innerHTML = '<tr><td colspan="8"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>';
 
                 if (postId) postviewsPostId = postId;
 
@@ -4250,7 +4207,7 @@
 
                 const res = await authFetch('/api/admin/post-views?' + params.toString());
                 if (!res) {
-                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">加载失败</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">加载失败</td></tr>';
                     return;
                 }
 
@@ -4263,14 +4220,14 @@
                         loadPostViews();
                     });
                 } else if (json.code === 403) {
-                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">无权限访问浏览记录</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">无权限访问浏览记录</td></tr>';
                 } else {
-                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">加载失败</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">加载失败</td></tr>';
                 }
             } catch (err) {
                 console.error('加载浏览记录失败:', err);
                 const tbody = document.getElementById('postviews-list');
-                if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">网络错误</td></tr>';
+                if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">网络错误</td></tr>';
             }
         }
         window.loadPostViews = loadPostViews;
@@ -4278,7 +4235,7 @@
         function renderPostViewsTable(records) {
             const tbody = document.getElementById('postviews-list');
             if (!records || records.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8"><div class="admin-empty"><span class="empty-emoji">👁️</span><span>暂无浏览记录</span></div></td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7"><div class="admin-empty"><span class="empty-emoji">👁️</span><span>暂无浏览记录</span></div></td></tr>';
                 return;
             }
 
@@ -4304,14 +4261,13 @@
                 if (r.viewer_ip) {
                   ipDisplay = isIPv6
                     ? '<span style="font-size:0.78rem;color:#999;" title="' + escapeHtml(r.viewer_ip) + '">IPv6</span>'
-                    : '<span style="font-size:0.78rem;color:#999;font-family:monospace;">' + escapeHtml(r.viewer_ip) + '</span>';
+                    : '<span style="font-size:0.78rem;color:#999;font-family:var(--wall-latin), monospace;">' + escapeHtml(r.viewer_ip) + '</span>';
                 }
 
                 return '<tr>' +
                     '<td>' + r.post_id + '</td>' +
                     '<td style="max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' + escapeHtml(postTitle) + '</td>' +
                     '<td style="white-space: nowrap;">' + viewerDisplay + '</td>' +
-                    '<td style="font-size: 0.8rem; color: #888; white-space: nowrap;">' + escapeHtml(r.user_email || '-') + '</td>' +
                     '<td style="white-space: nowrap;">' + ipDisplay + '</td>' +
                     '<td style="white-space: nowrap;">' + regionDisplay + '</td>' +
                     '<td style="white-space: nowrap; font-size: 0.8rem; color: #666;">' + formatTime(r.viewed_at) + '</td>' +
@@ -4443,6 +4399,101 @@
         let feedbacksPage = 1;
         let feedbacksStatus = 'all';
 
+        const manualContributions = document.getElementById('manual-contributions');
+        const manualContributionsList = document.getElementById('manual-contributions-list');
+        const manualContributionsStatus = document.getElementById('manual-contributions-status');
+
+        async function loadManualContributions() {
+            manualContributionsList.textContent = '正在加载手动上墙记录…';
+            try {
+                const res = await authFetch('/api/admin/manual-contributions');
+                if (!res) {
+                    manualContributionsList.textContent = '暂时无法加载手动上墙记录';
+                    return;
+                }
+
+                const json = await res.json();
+                if (json.code !== 200) {
+                    manualContributionsList.textContent = json.message;
+                    return;
+                }
+                if (!json.data.length) {
+                    manualContributionsList.textContent = '还没有手动上墙的记录';
+                    return;
+                }
+
+                const list = document.createElement('ul');
+                json.data.forEach(entry => {
+                    const item = document.createElement('li');
+                    const label = document.createElement('span');
+                    label.textContent = entry.title + ' · ' + entry.author_name + ' 提出';
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'btn btn-sm btn-ghost';
+                    remove.textContent = '撤下';
+                    remove.setAttribute('aria-label', '撤下「' + entry.title + '」');
+                    remove.dataset.adminAction = 'remove-manual-contribution';
+                    remove.dataset.id = entry.id;
+                    item.append(label, remove);
+                    list.append(item);
+                });
+                manualContributionsList.replaceChildren(list);
+            } catch (err) {
+                manualContributionsList.textContent = '读取手动贡献失败';
+            }
+        }
+
+        manualContributions.addEventListener('toggle', () => {
+            if (manualContributions.open) loadManualContributions();
+        });
+
+        async function submitManualContribution(form) {
+            const submit = form.querySelector('button[type="submit"]');
+            submit.disabled = true;
+            manualContributionsStatus.textContent = '正在保存…';
+            try {
+                const res = await authFetch(form.getAttribute('action'), {
+                    method: 'POST',
+                    body: JSON.stringify(Object.fromEntries(new FormData(form)))
+                });
+                if (!res) {
+                    manualContributionsStatus.textContent = '暂时无法上墙';
+                    return;
+                }
+
+                const json = await res.json();
+                manualContributionsStatus.textContent = json.message;
+                if (json.code === 200) {
+                    form.reset();
+                    form.elements.authorName.focus();
+                    await loadManualContributions();
+                }
+            } catch (err) {
+                manualContributionsStatus.textContent = '保存失败，请重试';
+            } finally {
+                submit.disabled = false;
+            }
+        }
+
+        async function removeManualContribution(id, button) {
+            if (!confirm('确定要撤下这条贡献吗？')) return;
+            button.disabled = true;
+            try {
+                const res = await authFetch('/api/admin/manual-contributions/' + id, { method: 'DELETE' });
+                if (!res) return;
+                const json = await res.json();
+                manualContributionsStatus.textContent = json.message;
+                if (json.code === 200 || json.code === 404) {
+                    manualContributions.querySelector('summary').focus();
+                    await loadManualContributions();
+                }
+            } catch (err) {
+                manualContributionsStatus.textContent = '撤下失败，请重试';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         async function loadFeedbacks() {
             try {
                 const statusFilter = document.getElementById('feedback-status-filter');
@@ -4486,7 +4537,7 @@
                 'pending': { text: '待处理', color: '#F59E0B', bg: '#FEF3C7' },
                 'processing': { text: '处理中', color: '#3B82F6', bg: '#DBEAFE' },
                 'resolved': { text: '已解决', color: '#10B981', bg: '#D1FAE5' },
-                'accepted': { text: '已采纳 · 已奖励20积分', color: '#7C3AED', bg: '#EDE9FE' },
+                'accepted': { text: '已采纳', color: '#7C3AED', bg: '#EDE9FE' },
                 'closed': { text: '已关闭', color: '#6B7280', bg: '#F3F4F6' }
             };
 
@@ -4500,7 +4551,7 @@
                     '<td><span style="color: ' + type.color + ';">' + type.icon + ' ' + type.text + '</span></td>' +
                     '<td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' + escapeHtml(f.title) + '</td>' +
                     '<td>' + escapeHtml(submitter) + '</td>' +
-                    '<td><span style="background: ' + status.bg + '; color: ' + status.color + '; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">' + status.text + '</span></td>' +
+                    '<td><span style="background: ' + status.bg + '; color: ' + status.color + '; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">' + status.text + (f.contribution?.onWall ? ' · 已上墙' : '') + '</span></td>' +
                     '<td style="white-space: nowrap; font-size: 0.8rem; color: var(--text-light);">' + formatTime(f.created_at) + '</td>' +
                     '<td>' +
                         '<button class="btn btn-sm btn-accent" data-admin-action="view-feedback" data-id="' + f.id + '" title="查看/回复">👁 查看</button> ' +
@@ -4521,7 +4572,8 @@
                 if (json.code === 200) {
                     const f = json.data;
                     const typeMap = { 'suggest': '💡 建议', 'bug': '🐛 Bug', 'complaint': '📢 投诉', 'other': '📝 其他' };
-                    const statusMap = { 'pending': '待处理', 'processing': '处理中', 'resolved': '已解决', 'accepted': '已采纳（奖励20积分）', 'closed': '已关闭' };
+                    const statusMap = { 'pending': '待处理', 'processing': '处理中', 'resolved': '已解决', 'accepted': '已采纳', 'closed': '已关闭' };
+                    const contribution = f.contribution;
 
                     const existingModal = document.getElementById('feedback-detail-modal');
                     if (existingModal) existingModal.remove();
@@ -4539,6 +4591,7 @@
                                 <div class="feedback-info-item"><strong>提交者：</strong>${escapeHtml(f.nickname || f.username || '匿名用户')}</div>
                                 <div class="feedback-info-item"><strong>联系方式：</strong>${escapeHtml(f.contact || '未填写')}</div>
                                 <div class="feedback-info-item"><strong>当前状态：</strong><span class="feedback-status-badge status-${Object.prototype.hasOwnProperty.call(statusMap, f.status) ? f.status : 'pending'}">${Object.prototype.hasOwnProperty.call(statusMap, f.status) ? statusMap[f.status] : escapeHtml(f.status || '-')}</span></div>
+                                ${contribution?.eligible ? `<div class="feedback-info-item"><strong>贡献墙：</strong>${contribution.onWall ? '<a href="/feedback#contributorsWall" target="_blank" rel="noopener">已公开</a>' : '未公开'}</div>` : ''}
                                 <div class="feedback-info-item"><strong>提交时间：</strong>${formatTime(f.created_at)}</div>
                                 <div class="feedback-content-section">
                                     <strong>反馈内容：</strong>
@@ -4549,26 +4602,40 @@
                                     <strong>管理员回复：</strong>
                                     <div class="feedback-reply">${escapeHtml(f.reply)}</div>
                                 </div>` : ''}
-                                <div class="feedback-action-section">
+                                <form class="feedback-action-section" id="feedback-reply-form" data-id="${f.id}" method="post" action="/api/admin/feedbacks/${f.id}/reply">
                                     <div class="form-group">
-                                        <label>回复内容：</label>
-                                        <textarea id="feedback-reply-content" class="form-input" rows="3" placeholder="请输入回复内容...">${escapeHtml(f.reply || '')}</textarea>
+                                        <label for="feedback-reply-content">回复内容</label>
+                                        <textarea id="feedback-reply-content" name="reply" class="form-input" rows="3">${escapeHtml(f.reply || '')}</textarea>
                                     </div>
                                     <div class="form-group">
-                                        <label>处理状态：</label>
-                                        <select id="feedback-reply-status" class="form-input">
+                                        <label for="feedback-reply-status">处理状态</label>
+                                        <select id="feedback-reply-status" name="status" class="form-input" data-admin-action="feedback-publication">
                                             <option value="pending" ${f.status === 'pending' ? 'selected' : ''}>待处理</option>
                                             <option value="processing" ${f.status === 'processing' ? 'selected' : ''}>处理中</option>
                                             <option value="resolved" ${f.status === 'resolved' ? 'selected' : ''}>已解决</option>
-                                            <option value="accepted" ${f.status === 'accepted' ? 'selected' : ''}>已采纳（奖励20积分）</option>
+                                            <option value="accepted" ${f.status === 'accepted' ? 'selected' : ''}>已采纳</option>
                                             <option value="closed" ${f.status === 'closed' ? 'selected' : ''}>已关闭</option>
                                         </select>
                                     </div>
-                                </div>
+                                    ${contribution?.eligible ? `<div class="form-group">
+                                        <label for="feedback-publish-contribution" class="feedback-publish-choice">
+                                            <input id="feedback-publish-contribution" name="publishContribution" type="checkbox" aria-describedby="feedback-contribution-hint" data-admin-action="feedback-publication" ${contribution.onWall ? 'checked' : ''} ${f.status === 'accepted' ? '' : 'disabled'}>
+                                            放到贡献墙
+                                        </label>
+                                        <small class="form-hint" id="feedback-contribution-hint">仅已采纳的反馈可公开。取消勾选并保存即可撤下。</small>
+                                    </div>
+                                    <div id="feedback-contribution-fields" ${contribution.onWall ? '' : 'hidden'}>
+                                        <div class="form-group">
+                                            <label for="feedback-contribution-title">公开改进标题</label>
+                                            <input id="feedback-contribution-title" name="contributionTitle" type="text" class="form-input" maxlength="80" aria-describedby="feedback-contribution-title-hint" value="${escapeHtml(f.contribution_title || '')}" ${contribution.onWall ? 'required' : 'disabled'}>
+                                            <small class="form-hint" id="feedback-contribution-title-hint">用 80 字以内写清楚采纳了哪项改进。贡献墙会展示这段文字和作者昵称。</small>
+                                        </div>
+                                    </div>` : ''}
+                                </form>
                             </div>
                             <div class="modal-footer">
-                                <button class="btn btn-ghost" data-admin-action="close-feedback">取消</button>
-                                <button class="btn btn-primary" data-admin-action="submit-feedback-reply" data-id="${f.id}">💾 保存回复</button>
+                                <button type="button" class="btn btn-ghost" data-admin-action="close-feedback">取消</button>
+                                <button type="submit" class="btn btn-primary" form="feedback-reply-form">保存处理结果</button>
                             </div>
                         </div>
                     </div>`;
@@ -4598,13 +4665,17 @@
         };
 
         window.submitFeedbackReply = async function(id) {
-            const reply = document.getElementById('feedback-reply-content').value.trim();
-            const status = document.getElementById('feedback-reply-status').value;
+            const form = document.getElementById('feedback-reply-form');
+            const data = Object.fromEntries(new FormData(form));
+            const publish = document.getElementById('feedback-publish-contribution');
+            if (publish) data.publishContribution = publish.checked && !publish.disabled;
+            const button = document.querySelector('[type="submit"][form="feedback-reply-form"]');
+            button.disabled = true;
 
             try {
                 const res = await authFetch('/api/admin/feedbacks/' + id + '/reply', {
                     method: 'PUT',
-                    body: JSON.stringify({ reply: reply || '', status })
+                    body: JSON.stringify(data)
                 });
                 if (!res) return;
                 const json = await res.json();
@@ -4618,6 +4689,8 @@
                 }
             } catch (err) {
                 showToast('网络错误，请重试', 'error');
+            } finally {
+                button.disabled = false;
             }
         };
 
@@ -5352,6 +5425,10 @@
         }
 
         document.getElementById('adminLoginBtn').addEventListener('click', function() {
+            if (location.protocol === 'http:' && location.hostname === 'campus.example.com') {
+              location.replace('https://campus.example.com' + location.pathname + location.search + location.hash);
+              return;
+            }
             const username = document.getElementById('adminUsername').value.trim();
             const password = document.getElementById('adminPassword').value;
             const remember = document.getElementById('adminRemember').checked;
@@ -5485,6 +5562,7 @@
                     if (window.closeModal) window.closeModal(modalId);
                     break;
                 case 'batch-post': batchPostAction(status); break;
+                case 'view-post': window.viewPostDetail(id); break;
                 case 'toggle-all-posts': if (target.tagName !== 'INPUT') toggleAllPosts(target.checked); break;
                 case 'search-posts': searchPosts(); break;
                 case 'clear-posts-search': searchPosts(true); break;
@@ -5551,7 +5629,6 @@
                 case 'close-modal': if (window.closeModal) window.closeModal(modalId); break;
                 case 'open-image': window.open(target.getAttribute('data-url'), '_blank', 'noopener,noreferrer'); break;
                 case 'open-song-approval': window.adminAction('approveSong', id); break;
-                case 'lookup-ip': window.lookupIp(target.getAttribute('data-ip'), target); break;
                 case 'ban-user': window.banUser(id, target.getAttribute('data-name') || ''); break;
                 case 'login-as-user': window.loginAsUser(id, target.getAttribute('data-name') || ''); break;
                 case 'reset-user-password': window.resetUserPassword(id, target.getAttribute('data-name') || ''); break;
@@ -5581,9 +5658,9 @@
                 case 'viewer-profile': window.showViewerProfile(id); break;
                 case 'open-post': window.open('/post/' + id, '_blank', 'noopener,noreferrer'); break;
                 case 'view-feedback': window.viewFeedback(id); break;
+                case 'remove-manual-contribution': removeManualContribution(id, target); break;
                 case 'close-feedback-overlay': if (event.target === target) window.closeFeedbackModal(); break;
                 case 'close-feedback': window.closeFeedbackModal(); break;
-                case 'submit-feedback-reply': window.submitFeedbackReply(id); break;
                 case 'delete-email-log': window.deleteEmailLog(id); break;
                 case 'close-email-preview': var emailPreview = document.getElementById('email-preview-modal'); if (emailPreview) emailPreview.remove(); break;
                 case 'perm-delete-message': window.permDeleteMsg(id, target); break;
@@ -5618,9 +5695,25 @@
                 case 'change-role': window.adminAction('changeRole', Number(target.getAttribute('data-id')), target.value); break;
                 case 'users-page-size': changeUsersPageSize(target.value); break;
                 case 'songs-page-size': changeSongsPageSize(target.value); break;
+                case 'songs-sort':
+                    songsSort = target.value || 'default';
+                    songsPage = 1;
+                    loadSongs();
+                    break;
                 case 'daily-songs-page-size': changeDailySongsPageSize(target.value); break;
                 case 'toggle-all-daily-songs': toggleAllDailySongs(target.checked); break;
                 case 'load-feedbacks': loadFeedbacks(); break;
+                case 'feedback-publication': {
+                    const publish = document.getElementById('feedback-publish-contribution');
+                    if (!publish) break;
+                    publish.disabled = document.getElementById('feedback-reply-status').value !== 'accepted';
+                    const showTitle = publish.checked && !publish.disabled;
+                    const title = document.getElementById('feedback-contribution-title');
+                    document.getElementById('feedback-contribution-fields').hidden = !showTitle;
+                    title.disabled = !showTitle;
+                    title.required = showTitle;
+                    break;
+                }
                 case 'switch-novel': if (window.switchNovel) window.switchNovel(target.value); break;
                 case 'postviews-limit': postviewsPage = 1; loadPostViews(); break;
                 case 'toggle-date-value': target.parentElement.classList.toggle('has-value', !!target.value); break;
@@ -5639,6 +5732,16 @@
         });
 
         document.addEventListener('submit', function (event) {
+            if (event.target.id === 'manual-contribution-form') {
+                event.preventDefault();
+                submitManualContribution(event.target);
+                return;
+            }
+            if (event.target.id === 'feedback-reply-form') {
+                event.preventDefault();
+                window.submitFeedbackReply(Number(event.target.dataset.id));
+                return;
+            }
             var form = event.target && event.target.closest ? event.target.closest('form[data-admin-no-submit]') : null;
             if (form) event.preventDefault();
         });

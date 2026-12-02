@@ -157,7 +157,8 @@ const usersList = routeSource(admin, 'get', '/users');
 assert(usersList.includes("const { search = '', keyword = '', role = '' } = req.query"), '用户列表接口应接收角色筛选参数');
 assert(usersList.includes("const validRoles = ['user', 'reviewer', 'radio_admin', 'admin', 'super_admin']"), '用户列表角色筛选必须覆盖所有既有角色');
 assert(usersList.includes("conditions.push('role = ?')") && usersList.includes('params.push(roleFilter)'), '用户列表角色筛选必须传给 SQL 参数');
-assert(usersList.includes('username LIKE ? OR nickname LIKE ? OR email LIKE ?'), '用户关键词筛选应覆盖用户名、昵称和邮箱');
+assert(usersList.includes('username LIKE ? OR nickname LIKE ? OR email = ?') && usersList.includes('params.push(wildcardQuery, wildcardQuery, query)'),
+  '用户名和昵称可模糊筛选，邮箱必须精确匹配');
 assert(usersList.includes('LIMIT ? OFFSET ?') && usersList.includes('SELECT COUNT(*) as total FROM users WHERE ${whereClause}'), '用户筛选分页与总数统计必须使用同一筛选条件');
 const slotsUpdate = slotsAdmin.slice(
   slotsAdmin.indexOf("router.put('/:id'"),

@@ -111,6 +111,10 @@ document.addEventListener('DOMContentLoaded', function() {
   if (loginForm) {
     loginForm.addEventListener('submit', function(e) {
       e.preventDefault();
+      if (location.protocol === 'http:' && location.hostname === 'campus.example.com') {
+        location.replace('https://campus.example.com' + location.pathname + location.search + location.hash);
+        return;
+      }
 
       var usernameEl = document.getElementById('username');
       var passwordEl = document.getElementById('password');
@@ -154,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
           showToast('登录成功');
           var staffRoles = ['reviewer', 'radio_admin', 'admin', 'super_admin'];
           if (staffRoles.indexOf(data.data.user.role) !== -1 && !new URLSearchParams(window.location.search).has('redirect')) {
-            window.location.href = '/admin';
+            window.location.href = ADMIN_PAGE_PATH;
           } else {
             window.location.href = getSafeLoginRedirect();
           }
@@ -253,8 +257,8 @@ document.addEventListener('DOMContentLoaded', function() {
         passwordEl.focus();
         return;
       }
-      if (password.length < 6) {
-        showToast('密码至少需要6位', 'error');
+      if ([...password].length < 15) {
+        showToast('密码至少需要15个字符', 'error');
         passwordEl.focus();
         return;
       }

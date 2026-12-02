@@ -14,8 +14,6 @@ function createUserCard() {
         <button class="user-card-close" onclick="closeUserCard()">✕</button>
         <img class="user-card-avatar" id="userCardAvatar" src="/uploads/avatars/default.png" alt="头像">
         <div class="user-card-nickname" id="userCardNickname">加载中...</div>
-        <div class="user-card-username" id="userCardUsername">@user</div>
-        <div class="user-card-role" id="userCardRole" style="display:none;"></div>
       </div>
       <div class="user-card-body">
         <div class="user-card-loading" id="userCardLoading">
@@ -123,26 +121,7 @@ async function showUserCard(userId, event) {
       if (avatarEl) avatarEl.src = user.avatar || '/uploads/avatars/default.png';
       
       var nickEl = document.getElementById('userCardNickname');
-      if (nickEl) nickEl.textContent = user.nickname || user.username || '未知用户';
-      
-      var userEl = document.getElementById('userCardUsername');
-      if (userEl) userEl.textContent = '@' + (user.username || 'unknown');
-      
-      var roleEl = document.getElementById('userCardRole');
-      if (roleEl) {
-        if (user.role && user.role !== 'user') {
-          var roleMap = {
-            'super_admin': '🏆 超级管理员',
-            'admin': '👑 管理员',
-            'reviewer': '🎖️ 审核员',
-            'radio_admin': '🎵 电台管理员'
-          };
-          roleEl.textContent = roleMap[user.role] || '';
-          roleEl.style.display = 'inline-block';
-        } else {
-          roleEl.style.display = 'none';
-        }
-      }
+      if (nickEl) nickEl.textContent = user.nickname || '同学';
       
       var postEl = document.getElementById('userCardPostCount');
       if (postEl) postEl.textContent = user.post_count != null ? user.post_count : 0;
@@ -171,17 +150,17 @@ async function showUserCard(userId, event) {
         }
       }
       
-      if (user.titles && user.titles.length > 0) {
-        var titlesHtml = '';
-        user.titles.forEach(function(title) {
-          titlesHtml += '<span class="user-card-title" style="background:' + (title.title_bg || '#F3F4F6') + ';color:' + (title.title_color || '#1F2937') + '">' + (title.icon || '') + ' ' + title.title_name + '</span>';
-        });
-        titles.innerHTML = titlesHtml;
-        titles.style.display = 'flex';
-      } else {
-        titles.style.display = 'none';
-      }
-      
+      titles.replaceChildren();
+      user.titles.forEach(function(title) {
+        var badge = document.createElement('span');
+        badge.className = 'user-card-title';
+        badge.style.backgroundColor = title.title_bg || '#F3F4F6';
+        badge.style.color = title.title_color || '#1F2937';
+        badge.textContent = [title.icon, title.title_name].filter(Boolean).join(' ');
+        titles.appendChild(badge);
+      });
+      titles.style.display = user.titles.length ? 'flex' : 'none';
+
       var viewBtn = document.getElementById('userCardViewBtn');
       if (viewBtn) {
         viewBtn.onclick = function() {

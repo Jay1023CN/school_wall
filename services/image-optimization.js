@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+const WECHAT_BODY_IMAGE_MAX_BYTES = 950000;
 let active = 0;
 const waiting = [];
 async function acquire() {
@@ -70,7 +71,31 @@ async function optimizeUploadedImage(file) {
   }
 }
 
-async function prepareWechatImage(buffer, imagePath) {
+function wechatImage(buffer, ext) {
+  const contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
+  return { buffer, ext, contentType, filename: 'image' + ext };
+}
+
+async function prepareWechatBodyImage(input) {
+  const image = sharp(input, { limitInputPixels: 40000000 });
+  const { format, hasAlpha } = await image.metadata();
+  if (input.length <= WECHAT_BODY_IMAGE_MAX_BYTES &&
+      (format === 'jpeg' || (format === 'png' && !isAnimatedPng(input)))) {
+    return wechatImage(input, format === 'png' ? '.png' : '.jpg');
+  }
+
+  for (const [size, quality] of [[1920, 86], [1440, 78], [960, 72], [640, 68]]) {
+    const resized = image.clone().rotate().resize(size, size, { fit: 'inside', withoutEnlargement: true });
+    const buffer = await (hasAlpha
+      ? resized.png({ palette: true, quality, effort: 3 })
+      : resized.jpeg({ quality, mozjpeg: true })).toBuffer();
+    if (buffer.length <= WECHAT_BODY_IMAGE_MAX_BYTES) return wechatImage(buffer, hasAlpha ? '.png' : '.jpg');
+  }
+  throw new Error('正文图片无法压到微信上传大小上限内');
+}
+
+async function prepareWechatImage(buffer, imagePath, { body = false } = {}) {
+  if (body) return prepareWechatBodyImage(buffer);
   const pathname = String(imagePath || '').split(/[?#]/)[0];
   let ext = path.extname(pathname).toLowerCase() || '.jpg';
   if (ext === '.webp') {
@@ -83,8 +108,7 @@ async function prepareWechatImage(buffer, imagePath) {
       ext = '.png';
     }
   }
-  const contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-  return { buffer, ext, contentType, filename: 'image' + ext };
+  return wechatImage(buffer, ext);
 }
 
 module.exports = { optimizeImageBuffer, optimizeUploadedImage, prepareWechatImage };

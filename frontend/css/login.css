@@ -228,7 +228,6 @@ body.login-page-shell .login-header {
 
 body.login-page-shell .login-eyebrow {
   display: block;
-  margin-bottom: 10px;
   color: var(--ui-accent, #d9467d);
   font-size: 13px;
   font-weight: 600;

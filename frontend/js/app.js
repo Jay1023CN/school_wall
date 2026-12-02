@@ -1,5 +1,6 @@
 
 var API_BASE = '/api';
+var ADMIN_PAGE_PATH = '/admin/?rev=2026112901';
 
 (function initPageTransitions() {
   function start() {
@@ -31,13 +32,6 @@ var API_BASE = '/api';
 function getMotionSafeScrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
-
-(function() {
-  var saved = localStorage.getItem('theme');
-  if (saved === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
-})();
 
 function updateThemeColor() {
   var meta = document.getElementById('themeColorMeta');
@@ -181,8 +175,11 @@ async function requestJson(url, options, withAuth) {
     if (contentType.includes('application/json')) {
       data = await res.json();
     } else {
-      var text = await res.text();
-      data = { code: res.status, message: text || ('请求失败（HTTP ' + res.status + '）') };
+      var text = contentType.includes('text/plain') ? (await res.text()).trim() : '';
+      data = {
+        code: res.ok && res.status !== 204 && res.status !== 205 ? 502 : res.status,
+        message: text || (res.ok ? '服务器未返回确认，请稍后重试' : '请求失败（HTTP ' + res.status + '）')
+      };
     }
     if (!res.ok && (data.code == null || data.code === 200)) data.code = res.status;
     finishWriteRequest(writeFingerprint, data);
@@ -200,23 +197,6 @@ function authFetch(url, options) {
 
 function apiFetch(url, options) {
   return requestJson(url, options, false);
-}
-
-var toastCount = 0;
-function showToast(message, type) {
-  type = type || 'success';
-  toastCount++;
-  var toast = document.createElement('div');
-  toast.className = 'toast toast-' + type;
-  toast.textContent = message;
-  toast.style.top = (20 + (toastCount - 1) * 52) + 'px';
-  document.body.appendChild(toast);
-  setTimeout(function() { toast.classList.add('show'); }, 10);
-  setTimeout(function() {
-    toast.classList.remove('show');
-    toastCount = Math.max(0, toastCount - 1);
-    setTimeout(function() { toast.remove(); }, 300);
-  }, 3000);
 }
 
 function formatTime(dateStr) {
@@ -238,64 +218,63 @@ function convertContentWithLinks(content, currentHost) {
 }
 
 (function () {
-  var overlay = null, returnFocus = null;
-
-  function closeLinkGuard() {
-    if (!overlay) return;
-    document.removeEventListener('keydown', overlay._onKey, true);
-    overlay.remove();
-    overlay = null;
-    if (returnFocus && returnFocus.focus) returnFocus.focus();
-    returnFocus = null;
+  function createConfirmation(title, message, confirmLabel) {
+    var dialog = document.createElement('dialog');
+    dialog.className = 'link-guard';
+    dialog.setAttribute('aria-labelledby', 'linkGuardTitle');
+    dialog.setAttribute('aria-describedby', 'linkGuardDescription');
+    dialog.innerHTML =
+      '<h2 class="link-guard-title" id="linkGuardTitle"></h2>' +
+      '<p class="link-guard-tip" id="linkGuardDescription"></p>' +
+      '<form method="dialog" class="link-guard-actions">' +
+        '<button type="submit" class="link-guard-btn" value="cancel" autofocus>取消</button>' +
+        '<button type="submit" class="link-guard-btn link-guard-primary" value="confirm"></button>' +
+      '</form>';
+    dialog.querySelector('h2').textContent = title;
+    dialog.querySelector('p').textContent = message;
+    dialog.querySelector('[value="confirm"]').textContent = confirmLabel;
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    dialog.addEventListener('click', function (event) {
+      if (event.target !== dialog) return;
+      var bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+    return dialog;
   }
+
+  window.confirmSiteAction = function (title, message, confirmLabel) {
+    var dialog = createConfirmation(title, message, confirmLabel);
+    return new Promise(function (resolve) {
+      dialog.addEventListener('close', function () { resolve(dialog.returnValue === 'confirm'); });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    });
+  };
 
   window.showExternalLinkWarning = function (url) {
     var target;
     try { target = new URL(url, window.location.href); } catch (error) { return; }
     if (target.protocol !== 'http:' && target.protocol !== 'https:') return;
-    closeLinkGuard();
-    returnFocus = document.activeElement;
-    overlay = document.createElement('div');
-    overlay.className = 'link-guard-overlay';
-    overlay.innerHTML =
-      '<div class="link-guard" role="dialog" aria-modal="true" aria-labelledby="linkGuardTitle">' +
-        '<div class="link-guard-icon" aria-hidden="true"></div>' +
-        '<h2 class="link-guard-title" id="linkGuardTitle">即将离开校园墙</h2>' +
-        '<div class="link-guard-host"></div>' +
-        '<div class="link-guard-url"></div>' +
-        '<p class="link-guard-tip">这是外部网站，请确认来源可信，不要在其中输入密码或支付信息。</p>' +
-        '<div class="link-guard-actions">' +
-          '<button type="button" class="link-guard-btn" data-guard="cancel">取消</button>' +
-          '<button type="button" class="link-guard-btn" data-guard="copy">复制链接</button>' +
-          '<button type="button" class="link-guard-btn link-guard-primary" data-guard="go">继续访问</button>' +
-        '</div>' +
-      '</div>';
-    overlay.querySelector('.link-guard-host').textContent = target.hostname;
-    overlay.querySelector('.link-guard-url').textContent = target.href;
-    overlay._onKey = function (event) {
-      if (event.key === 'Escape') { event.preventDefault(); closeLinkGuard(); return; }
-      if (event.key !== 'Tab') return;
-      var buttons = overlay.querySelectorAll('button');
-      var first = buttons[0], last = buttons[buttons.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    overlay.addEventListener('click', function (event) {
-      if (event.target === overlay) { closeLinkGuard(); return; }
-      var button = event.target.closest ? event.target.closest('[data-guard]') : null;
-      if (!button) return;
-      var action = button.getAttribute('data-guard');
-      if (action === 'go') { window.open(target.href, '_blank', 'noopener,noreferrer'); closeLinkGuard(); }
-      else if (action === 'cancel') closeLinkGuard();
-      else if (action === 'copy') {
-        var done = function () { showToast('链接已复制'); closeLinkGuard(); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(target.href).then(done, function () { showToast('复制失败，请手动复制', 'error'); });
-        else showToast('复制失败，请手动复制', 'error');
+    var dialog = createConfirmation('即将离开校园墙', '这是外部网站，请确认来源可信，不要在其中输入密码或支付信息。', '继续访问');
+    dialog.querySelector('h2').insertAdjacentHTML('beforebegin', '<div class="link-guard-icon" aria-hidden="true"></div>');
+    dialog.querySelector('p').insertAdjacentHTML('beforebegin', '<div class="link-guard-host"></div><div class="link-guard-url"></div>');
+    dialog.querySelector('.link-guard-host').textContent = target.hostname;
+    dialog.querySelector('.link-guard-url').textContent = target.href;
+    var go = dialog.querySelector('[value="confirm"]');
+    go.addEventListener('click', function () { window.open(target.href, '_blank', 'noopener,noreferrer'); });
+    go.insertAdjacentHTML('beforebegin', '<button type="button" class="link-guard-btn">复制链接</button>');
+    go.previousElementSibling.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(target.href);
+        dialog.close();
+        showToast('链接已复制');
+      } catch (error) {
+        showToast('复制失败，请手动复制', 'error', dialog);
       }
     });
-    document.addEventListener('keydown', overlay._onKey, true);
-    document.body.appendChild(overlay);
-    overlay.querySelector('[data-guard="cancel"]').focus();
+    document.body.appendChild(dialog);
+    dialog.showModal();
   };
 
   // 捕获阶段先于卡片自身的点击处理：点链接只打开链接，不会连带跳进帖子详情。
@@ -397,7 +376,7 @@ function updateAdminLink(role) {
 
   var link = document.createElement('a');
   link.id = 'navAdminLink';
-  link.href = '/admin/index.html?rev=3ce1f91';
+  link.href = ADMIN_PAGE_PATH;
   link.className = 'nav-link nav-admin-link';
   var adminIcon = document.body.classList.contains('home-page')
     ? '<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'
@@ -684,7 +663,7 @@ function closeLightbox(immediate) {
 
 function restoreScrollIfNoBlockingLayer() {
   if (!document.body || document.body.style.overflow !== 'hidden') return;
-  var selectors = ['#lightbox-overlay', '#userProfileModal', '.notification-sidebar', '.modal-overlay', '.password-panel', '.admin-modal-overlay'];
+  var selectors = ['#lightbox-overlay', '#userProfileModal', '#notificationSidebar[open]', '.modal-overlay', '.password-panel', '.admin-modal-overlay'];
   var blocking = selectors.some(function(selector) {
     return Array.prototype.some.call(document.querySelectorAll(selector), function(element) {
       var style = window.getComputedStyle(element);

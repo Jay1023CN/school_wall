@@ -1,6 +1,29 @@
 const { pool } = require('../../config/database');
 const { isStaffRole } = require('../../middleware/auth');
 
+async function readPostRelations(userId, posts, knownFavorites = false) {
+  const userLikes = new Set();
+  const userFavorites = new Set();
+  if (userId && posts.length) {
+    const ids = posts.map(post => post.id);
+    const slots = ids.map(() => '?').join(',');
+    const where = `WHERE user_id = ? AND post_id IN (${slots})`;
+    if (knownFavorites) {
+      const [likes] = await pool.execute(`SELECT post_id FROM likes ${where}`, [userId, ...ids]);
+      for (const row of likes) userLikes.add(row.post_id);
+    } else {
+      const [relations] = await pool.execute(`
+        SELECT post_id, 'like' AS relation_type FROM likes ${where}
+        UNION ALL SELECT post_id, 'favorite' AS relation_type FROM favorites ${where}
+      `, [userId, ...ids, userId, ...ids]);
+      for (const row of relations) {
+        (row.relation_type === 'like' ? userLikes : userFavorites).add(row.post_id);
+      }
+    }
+  }
+  return { userLikes, userFavorites };
+}
+
 function wantsAnonymous(value) {
   return value === true || value === 1 || value === '1' || value === 'true';
 }
@@ -26,10 +49,15 @@ function normalizePostVideoPosterUrl(value) {
   return /^\/uploads\/posts\/post_[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|gif|webp)$/i.test(pathname) ? pathname : null;
 }
 
-const ORDER_BY_WHITELIST = {
-  latest: 'p.is_pinned DESC, p.created_at DESC',
-};
-const ORDER_BY_MAP = ORDER_BY_WHITELIST;
+function formatPost(post) {
+  return {
+    ...post,
+    images: post.images ? JSON.parse(post.images) : [],
+    video_url: normalizePostVideoUrl(post.video_url),
+    video_poster: normalizePostVideoPosterUrl(post.video_poster),
+    time_ago: getTimeAgo(post.created_at)
+  };
+}
 
 function getTimeAgo(dateStr) {
   const now = new Date();
@@ -44,11 +72,12 @@ function getTimeAgo(dateStr) {
 }
 
 module.exports = {
+  formatPost,
+  readPostRelations,
   anonymousEnabled,
   canViewIpRegion,
   getTimeAgo,
   normalizePostVideoPosterUrl,
   normalizePostVideoUrl,
-  ORDER_BY_MAP,
   wantsAnonymous
 };

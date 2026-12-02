@@ -2,6 +2,7 @@
 
 const assert = require('assert');
 const jwt = require('jsonwebtoken');
+const { getChinaDate } = require('../services/date');
 
 async function main() {
   process.env.JWT_SECRET = 'example-http-only';
@@ -10,11 +11,43 @@ async function main() {
   let unavailable = false;
   const postSearchQueries = [];
   let postOwnerId = 2;
+  const checkinFixtureDate = getChinaDate();
   require.cache[require.resolve('../config/database')] = { loaded: true, exports: {
     initDB() { assert.fail('HTTP construction must not initialize the database'); },
     pool: { async execute(sql, params) {
       if (sql.includes('p.title LIKE ?')) postSearchQueries.push({ sql, params });
       if (unavailable) throw Object.assign(new Error('Fixture unavailable'), { code: 'FIXTURE' });
+      if (sql.includes(' AS has_email,')) {
+        assert.match(sql, /NULLIF\(last_login_region, last_login_ip\) AS last_login_region/);
+        assert.doesNotMatch(sql, /avatar, email|last_login_at, last_login_ip|ban_attempt_ip/);
+        assert.match(sql, / OR email = \?/);
+        assert.equal(params[2], 'fixture@example.invalid');
+        return [[{ id: 7, nickname: '示例用户', has_email: 1, last_login_region: '上海' }]];
+      }
+      if (sql.includes('SELECT COUNT(*) as total FROM users WHERE 1=1')) return [[{ total: 1 }]];
+      if (sql.includes('FROM users WHERE id = ?') && sql.includes('ban_reason')) {
+        const row = { id: params[0], nickname: '示例用户', status: 0 };
+        if (sql.includes(', email,')) Object.assign(row, { email: 'fixture@example.invalid', ban_attempt_ip: '192.0.2.1' });
+        return [[row]];
+      }
+      if (sql.includes('WHERE user_id = ?') && sql.includes('COUNT(*) as total')) return [[{ total: 1 }]];
+      if (sql.includes('SELECT pv.id,')) {
+        assert.doesNotMatch(sql, /email|post_content|JOIN users/);
+        return [[{ post_id: 42, viewer_ip: '192.0.2.1' }]];
+      }
+      if (sql.includes('SELECT COUNT(*) as total FROM post_views pv')) return [[{ total: 1 }]];
+      if (sql.includes('FROM email_batch_history h')) {
+        assert.doesNotMatch(sql, /h\.\*|h\.(?:content|logs)\b/);
+        return [[{ subject: '测试通知', status: 'success', sent_count: 1 }]];
+      }
+      if (sql.includes('SELECT COUNT(*) as total FROM email_batch_history')) return [[{ total: 1 }]];
+      if (sql.includes('FROM users u WHERE u.id = ?')) {
+        assert.doesNotMatch(sql, /u\.(?:username|role|birthday|gender|mbti|hobbies|email|created_at)\b/);
+        assert.match(sql, /p\.is_anonymous = 0/);
+        return [[{ id: params[0], nickname: '昵称', avatar: null, post_count: 2, comment_count: 1,
+          likes_count: 3, followers_count: 1, following_count: 0, username: 'fixture-private' }]];
+      }
+      if (sql.includes('FROM user_title_relations utr')) return [[{ user_id: params[0], id: 1, icon: '★', title_name: '示例称号' }]];
       if (sql.includes('SELECT id, title, content FROM posts WHERE id = ?')) return [[{ id: Number(params[0]), title: 'fixture post', content: 'fixture' }]];
       if (sql === 'SELECT COUNT(*) as total FROM posts WHERE status = "pending" AND is_deleted = 0') return [[{ total: 7 }]];
       if (sql === 'SELECT COUNT(*) as total FROM song_requests WHERE status = "pending" AND deleted_at IS NULL') return [[{ total: 11 }]];
@@ -24,6 +57,8 @@ async function main() {
       if (sql.includes('as today FROM song_requests WHERE deleted_at IS NULL')) return [[{ total: '30', pending: '11', today: '3' }]];
       if (sql.includes('SELECT COUNT(*) as total FROM post_views WHERE viewed_at')) return [[{ total: '15' }]];
       if (sql.includes('SELECT 1')) return [[{ ok: 1 }]];
+      if (sql.includes('SELECT id, streak, checkin_date FROM checkins')) return [[{ id: 3, streak: 2, checkin_date: checkinFixtureDate }]];
+      if (sql.includes('FROM level_titles')) return [[]];
       if (sql.includes('SELECT COUNT(*) as total FROM posts p')) return [[{ total: 1 }]];
       if (sql.includes('SELECT COUNT(*) as total FROM posts WHERE user_id = ?')) return [[{ total: 1 }]];
       if (sql.includes('SELECT COUNT(*) as total FROM favorites')) return [[{ total: 1 }]];
@@ -94,7 +129,41 @@ async function main() {
     assert.match(adminCss.headers.get('cache-control'), /public, max-age=300/);
     await adminCss.arrayBuffer();
 
+    for (const url of ['/api/profile/2', '/api/posts/users/2']) {
+      const response = await request(url);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      const profile = (await response.json()).data;
+      assert.deepEqual(Object.keys(profile).sort(), ['avatar', 'comment_count', 'followers_count',
+        'following_count', 'id', 'likes_count', 'nickname', 'post_count', 'titles'].sort());
+      assert.equal(profile.nickname, '昵称');
+      assert.equal(profile.titles[0].title_name, '示例称号');
+      assert.equal((await request(url + '%20')).status, 400);
+    }
+    const ownProfile = await request('/api/auth/me', {
+      headers: { authorization: 'Bearer ' + jwt.sign({ id: 1 }, process.env.JWT_SECRET) }
+    });
+    assert.match(ownProfile.headers.get('cache-control'), /no-store/);
+    assert.equal((await ownProfile.json()).data.username, 'fixture');
+    const missingApi = await request('/api/unknown-api-fixture');
+    assert.equal(missingApi.status, 404);
+    assert.match(missingApi.headers.get('content-type'), /application\/json/);
+    assert.deepEqual(await missingApi.json(), { code: 404, message: '接口不存在' });
+    const invalidJson = await request('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{'
+    });
+    assert.equal(invalidJson.status, 400);
+    assert.match(invalidJson.headers.get('content-type'), /application\/json/);
+
     assert.equal((await request('/api/health')).status, 200);
+    assert.equal((await request('/api/checkin/status')).status, 401);
+    const checkinDateBefore = getChinaDate();
+    const checkin = await (await request('/api/checkin/status', {
+      headers: { authorization: 'Bearer ' + jwt.sign({ id: 1 }, process.env.JWT_SECRET) }
+    })).json();
+    assert.equal(checkin.code, 200);
+    assert.ok([checkinDateBefore, getChinaDate()].includes(checkin.data.date));
+    assert.equal(checkin.data.checked_in, checkin.data.date === checkinFixtureDate);
+    assert.equal(checkin.data.streak, 2);
     const publicPosts = await (await request('/api/posts?limit=1')).json();
     assert.equal(publicPosts.data.posts[0].author_id, 2, '公开作者 ID 继续用于公开主页卡片导航');
     assert.equal(Object.hasOwn(publicPosts.data.posts[0], 'ip_region'), false, '匿名访客不得读取其他作者的城市归属地');
@@ -149,6 +218,26 @@ async function main() {
       }
       if (id < 5) assert.equal((await request('/api/mp/extra-info', { headers })).status, 403);
     }
+
+    const adminHeaders = { authorization: 'Bearer ' + jwt.sign({ id: 4 }, process.env.JWT_SECRET) };
+    const superAdminHeaders = { authorization: 'Bearer ' + jwt.sign({ id: 5 }, process.env.JWT_SECRET) };
+    const usersUrl = '/api/admin/users?search=' + encodeURIComponent('fixture@example.invalid');
+    assert.equal((await request(usersUrl)).status, 401);
+    const usersResult = await request(usersUrl, { headers: adminHeaders });
+    assert.match(usersResult.headers.get('cache-control'), /no-store/);
+    assert.deepEqual((await usersResult.json()).data.users, [{ id: 7, nickname: '示例用户', has_email: 1, last_login_region: '上海' }]);
+    const userDetail = '/api/admin/users/7/profile';
+    const ordinaryAdminDetail = (await (await request(userDetail, { headers: adminHeaders })).json()).data;
+    assert(!('email' in ordinaryAdminDetail) && !('ban_attempt_ip' in ordinaryAdminDetail));
+    const superAdminDetail = (await (await request(userDetail, { headers: superAdminHeaders })).json()).data;
+    assert.equal(superAdminDetail.email, 'fixture@example.invalid');
+    assert.equal(superAdminDetail.ban_attempt_ip, '192.0.2.1');
+    const postViews = '/api/admin/post-views';
+    assert.equal((await request(postViews, { headers: adminHeaders })).status, 403);
+    const postViewsBody = await (await request(postViews, { headers: superAdminHeaders })).json();
+    assert.deepEqual(postViewsBody.data.records, [{ post_id: 42, viewer_ip: '192.0.2.1' }]);
+    const sendHistory = await (await request('/api/admin/email/history', { headers: adminHeaders })).json();
+    assert.deepEqual(sendHistory.data.history, [{ subject: '测试通知', status: 'success', sent_count: 1 }]);
 
     const reviewerHeaders = { authorization: 'Bearer ' + jwt.sign({ id: 2 }, process.env.JWT_SECRET) };
     const searched = await request('/api/admin/posts?status=approved&keyword=42&page=2&limit=1', { headers: reviewerHeaders });

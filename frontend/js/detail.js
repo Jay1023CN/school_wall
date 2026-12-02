@@ -709,7 +709,7 @@ document.addEventListener('DOMContentLoaded', function() {
     commentListEl.innerHTML = html;
   }
 
-  function startReply(authorName, commentId) {
+  window.startReply = function(authorName, commentId) {
     if (!requireLogin()) return;
     currentReplyTo = { id: commentId, name: authorName };
     var replyTarget = document.getElementById('replyTarget');
@@ -722,9 +722,9 @@ document.addEventListener('DOMContentLoaded', function() {
       commentInput.placeholder = '回复 @' + authorName + '...';
       commentInput.focus();
     }
-  }
+  };
 
-  function startReplyToReply(authorName, replyId, commentId) {
+  window.startReplyToReply = function(authorName, replyId, commentId) {
     if (!requireLogin()) return;
     currentReplyTo = { id: replyId, name: authorName, commentId: commentId };
     var replyTarget = document.getElementById('replyTarget');
@@ -737,7 +737,7 @@ document.addEventListener('DOMContentLoaded', function() {
       commentInput.placeholder = '回复 @' + authorName + '...';
       commentInput.focus();
     }
-  }
+  };
 
   window.handleCommentLike = async function(commentId, btn) {
     if (!requireLogin()) return;
@@ -870,6 +870,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     var isAnonymous = anonymousCheckbox ? anonymousCheckbox.checked : false;
+    var replyCommentId = currentReplyTo ? currentReplyTo.commentId || currentReplyTo.id : null;
 
     isSubmittingComment = true;
     if (submitCommentBtn) {
@@ -890,14 +891,7 @@ document.addEventListener('DOMContentLoaded', function() {
       };
 
       var apiUrl = '/api/posts/' + postId + '/comments';
-
-      if (currentReplyTo) {
-        if (currentReplyTo.commentId) {
-          apiUrl = '/api/posts/' + postId + '/comments/' + currentReplyTo.commentId + '/replies';
-        } else {
-          apiUrl = '/api/posts/' + postId + '/comments/' + currentReplyTo.id + '/replies';
-        }
-      }
+      if (replyCommentId) apiUrl += '/' + replyCommentId + '/replies';
 
       var data = await authFetch(apiUrl, {
         method: 'POST',
@@ -911,23 +905,16 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       if (data.code === 200) {
-        showToast(currentReplyTo ? '回复成功' : '评论成功');
+        showToast(replyCommentId ? '回复成功' : '评论成功');
         input.value = '';
         try { sessionStorage.removeItem(commentDraftKey); sessionStorage.removeItem(guestCommentDraftKey); } catch (_) {}
         mentionedUsersList.length = 0;
         hideMentionPopup();
         cancelReply();
 
-        if (currentReplyTo) {
-          if (currentReplyTo.commentId) {
-            delete loadedReplies[currentReplyTo.commentId];
-          } else {
-            delete loadedReplies[currentReplyTo.id];
-          }
-          loadPostDetail();
-        } else {
-          loadPostDetail();
-        }
+        if (replyCommentId) delete loadedReplies[replyCommentId];
+        await loadPostDetail();
+        if (replyCommentId) window.toggleReplies(replyCommentId);
       } else {
         showToast(data.message || '评论失败', 'error');
       }
@@ -967,25 +954,12 @@ document.addEventListener('DOMContentLoaded', function() {
     var isMobile = window.innerWidth <= 768;
     var html = '';
      users.forEach(function(user, index) {
-       var roleText = '';
-       if (user.role && user.role !== 'user') {
-         var roleMap = {
-           'super_admin': '🏆',
-           'admin': '👑',
-           'reviewer': '🎖️',
-           'radio_admin': '🎵'
-         };
-         roleText = roleMap[user.role] || '';
-       }
-       
-      var displayName = user.nickname || user.username || '用户';
-      var username = user.username || displayName;
+      var displayName = user.nickname || '同学';
       var avatar = user.avatar || '/uploads/avatars/default.png';
-      html += '<button type="button" class="mention-item" data-index="' + index + '" data-id="' + user.id + '" data-name="' + escapeHtml(displayName) + '" data-username="' + escapeHtml(username) + '">' +
+      html += '<button type="button" class="mention-item" data-index="' + index + '" data-id="' + user.id + '" data-name="' + escapeHtml(displayName) + '">' +
         '<img class="mention-avatar" src="' + escapeHtml(avatar) + '" alt="">' +
         '<span class="mention-info">' +
-          '<strong class="mention-name">' + escapeHtml(displayName) + (roleText ? '<span class="mention-role">' + roleText + '</span>' : '') + '</strong>' +
-          '<span class="mention-username">@' + escapeHtml(username) + '</span>' +
+          '<strong class="mention-name">' + escapeHtml(displayName) + '</strong>' +
         '</span>' +
       '</button>';
      });
@@ -1020,7 +994,7 @@ document.addEventListener('DOMContentLoaded', function() {
      mentionPopup.querySelectorAll('.mention-item').forEach(function(item) {
       item.addEventListener('click', function() {
         var userId = parseInt(this.dataset.id);
-        var userName = this.dataset.username || this.dataset.name;
+        var userName = this.dataset.name;
         selectMention(userId, userName, inputEl);
       });
      });
@@ -1149,7 +1123,7 @@ document.addEventListener('DOMContentLoaded', function() {
           var selectedItem = users[mentionSelectIndex];
           if (selectedItem) {
             var userId = parseInt(selectedItem.dataset.id);
-            var userName = selectedItem.dataset.username || selectedItem.dataset.name;
+            var userName = selectedItem.dataset.name;
             selectMention(userId, userName, this);
           }
         } else if (e.key === 'Escape') {

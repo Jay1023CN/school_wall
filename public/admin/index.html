@@ -7,22 +7,24 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <link rel="stylesheet" href="/css/style.css?v=8b3ddfaa9471">
+    <link rel="stylesheet" href="/css/style.css?v=b145732829cf">
+    <link rel="stylesheet" href="/css/toast.css?v=8f9b53b163af" fetchpriority="low">
     <!-- Keep these admin style modules in source order; later files contain intentional cascade overrides. -->
-    <link rel="stylesheet" href="/admin/css/admin.css?v=2026102501">
-    <link rel="stylesheet" href="/admin/css/admin-daily-songs.css?v=2026102501">
-    <link rel="stylesheet" href="/admin/css/admin-dashboard.css?v=2026102502">
-    <link rel="stylesheet" href="/admin/css/admin-tables.css?v=2026102501">
-    <link rel="stylesheet" href="/admin/css/admin-panels.css?v=2026102503">
-    <link rel="stylesheet" href="/admin/css/admin-overview.css?v=2026110506">
+    <link rel="stylesheet" href="/admin/css/admin.css?v=2026120202">
+    <link rel="stylesheet" href="/admin/css/admin-daily-songs.css?v=2026120102">
+    <link rel="stylesheet" href="/admin/css/admin-dashboard.css?v=2026120102">
+    <link rel="stylesheet" href="/admin/css/admin-tables.css?v=2026112803">
+    <link rel="stylesheet" href="/admin/css/admin-panels.css?v=2026120202">
+    <link rel="stylesheet" href="/admin/css/admin-overview.css?v=2026120202">
     <link rel="preload" href="/admin/js/admin-request-cache.js?v=2026102502" as="script">
-    <link rel="preload" href="/admin/js/admin.js?v=82819115eb2f" as="script">
+    <link rel="preload" href="/admin/js/admin.js?v=03534d5cd41f" as="script">
 
 
 
 
 <meta name="robots" content="noindex, nofollow">
-  <link rel="stylesheet" href="/css/radius-system.css?v=2026103001">
+  <link rel="stylesheet" href="/css/site-font.css?v=96fbb5d55a8f">
+  <link rel="stylesheet" href="/css/radius-system.css?v=2026112801">
 </head>
 <body class="admin-page admin-overview-design">
 
@@ -419,7 +421,7 @@
 
                     <div class="users-toolbar">
                         <div class="users-search-box">
-                            <input type="text" class="users-search-input" id="users-search-input" placeholder="搜索用户名、昵称、邮箱..." data-admin-action="search-users">
+                            <input type="text" class="users-search-input" id="users-search-input" placeholder="用户名、昵称或完整邮箱" data-admin-action="search-users">
                             <button class="users-search-btn" data-admin-action="search-users">🔍 搜索</button>
                         </div>
                         <div class="users-role-filter">
@@ -532,6 +534,11 @@
                         <button class="filter-btn" data-status="approved" data-admin-action="filter-songs">已通过</button>
                         <button class="filter-btn" data-status="rejected" data-admin-action="filter-songs">已拒绝</button>
                         <button class="filter-btn" data-status="played" data-admin-action="filter-songs">已播放</button>
+                        <select class="admin-select song-sort-select" id="songs-sort-select" data-admin-action="songs-sort" aria-label="点歌排序">
+                            <option value="default">默认排序（状态/热度）</option>
+                            <option value="time_asc">按点歌时间（早→晚 · 排队序）</option>
+                            <option value="time_desc">按点歌时间（晚→早 · 最新）</option>
+                        </select>
                         <button class="filter-btn" data-status="trash" data-admin-action="filter-songs" style="margin-left:auto;color:#DC2626;">🗑️ 回收站</button>
                         <span style="flex:1;"></span>
                         <button class="filter-btn" id="song-batch-approve-btn" style="color:#059669;display:none;" data-admin-action="batch-song" data-status="approved">✓ 批量通过</button>
@@ -812,12 +819,28 @@
                                     <option value="pending">待处理</option>
                                     <option value="processing">处理中</option>
                                     <option value="resolved">已解决</option>
-                                    <option value="accepted">已采纳（已奖励积分）</option>
+                                    <option value="accepted">已采纳</option>
                                     <option value="closed">已关闭</option>
                                 </select>
                             </div>
                         </div>
                     </div>
+                    <details class="manual-contributions" id="manual-contributions">
+                        <summary id="manual-contributions-heading">手动上墙</summary>
+                        <form id="manual-contribution-form" action="/api/admin/manual-contributions" method="post" aria-labelledby="manual-contributions-heading">
+                            <div class="form-group">
+                                <label for="manual-contribution-author">公开昵称</label>
+                                <input class="form-input" id="manual-contribution-author" name="authorName" type="text" maxlength="80" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="manual-contribution-title">实际改了什么</label>
+                                <input class="form-input" id="manual-contribution-title" name="title" type="text" maxlength="80" required>
+                            </div>
+                            <button class="btn btn-primary" type="submit">保存并上墙</button>
+                            <p class="manual-contributions-status" id="manual-contributions-status" role="status"></p>
+                        </form>
+                        <div id="manual-contributions-list" aria-live="polite"></div>
+                    </details>
                     <div class="table-responsive">
                         <table class="admin-table">
                             <thead>
@@ -1166,7 +1189,6 @@
                                 <th>帖子ID</th>
                                 <th>帖子标题</th>
                                 <th>浏览者</th>
-                                <th>邮箱</th>
                                 <th>IP地址</th>
                                 <th>IP归属地</th>
                                 <th>浏览时间</th>
@@ -1174,7 +1196,7 @@
                             </tr>
                         </thead>
                         <tbody id="postviews-list">
-                            <tr><td colspan="8"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>
+                            <tr><td colspan="7"><div class="loading-text"><span class="loading-spinner"></span>加载中...</div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1561,7 +1583,7 @@
     </div>
 
 
-    <div class="toast-container" id="toast-container"></div>
+    <div class="toast-container" id="toast-container" role="region" aria-label="操作提示"></div>
 
 
     <div class="modal-overlay" id="user-title-modal">
@@ -1710,7 +1732,7 @@
                         <label for="editorLyricsText" style="margin:0;">歌词摘录</label>
                         <button id="searchLyricsBtn" class="daily-song-editor-action" style="background:linear-gradient(135deg,#64B5F6,#42A5F5);" data-admin-action="search-lyrics">🔍 搜索歌词</button>
                     </div>
-                    <textarea id="editorLyricsText" maxlength="30000" style="font-family:serif;line-height:1.8;" placeholder="只放已确认的歌词摘录，接口未找到时请不要让 AI 猜歌词"></textarea>
+                    <textarea id="editorLyricsText" maxlength="30000" style="font-family:var(--wall-latin), serif;line-height:1.8;" placeholder="只放已确认的歌词摘录，接口未找到时请不要让 AI 猜歌词"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -1723,9 +1745,10 @@
 
     <script src="/admin/js/admin-request-cache.js?v=2026102502"></script>
     <script src="/admin/js/admin-overview.js?v=2026102501"></script>
-    <script src="/admin/js/admin.js?v=82819115eb2f"></script>
+    <script src="/js/toast.js?v=f617a8b02e01"></script>
+    <script src="/admin/js/admin.js?v=03534d5cd41f"></script>
     <script src="/admin/js/admin-operations.js?v=2026102501"></script>
-    <script src="/admin/js/admin-stories.js?v=fc26ebd78b3c"></script>
+    <script src="/admin/js/admin-stories.js?v=20260917"></script>
 
 
 

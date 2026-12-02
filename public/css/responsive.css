@@ -245,21 +245,6 @@
     .modal-body {
         padding: 16px;
     }
-    .toast {
-        top: 10px;
-        left: 10px;
-        right: 10px;
-        transform: translateX(0) translateY(-10px);
-        padding: 10px 16px;
-        font-size: 0.85rem;
-        white-space: normal;
-        text-align: center;
-        border-radius: 12px;
-    }
-
-    .toast.show {
-        transform: translateX(0) translateY(0);
-    }
     .navbar-menu {
         display: none;
     }

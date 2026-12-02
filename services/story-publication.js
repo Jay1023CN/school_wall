@@ -139,7 +139,7 @@ async function buildStoryArticle({ chapterIndex, novelTitle, index, chapter, dat
 
   var article = {
     title: '小说连载 · 第' + chapNum + '章 ' + chapter.title + ' | ' + dateInfo.date,
-    author: 'JAY',
+    author: '校园墙编辑部',
     digest: '小说连载 · ' + novelTitle + ' · ' + chapter.title + '。' + (chapter.content || '').replace(/[\n\r]+/g, '').substring(0, 60) + '...',
     content: storyHtml,
     content_source_url: 'https://campus.example.com',

@@ -65,7 +65,7 @@
 
 .side-card-countdown .countdown-number,
 .quick-card-countdown {
-  font-family: 'SF Pro Rounded', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--ui-font, var(--wall-latin), 'SF Pro Rounded', 'PingFang SC', 'Microsoft YaHei', sans-serif);
   font-size: clamp(1rem, 3.8vw, 1.28rem) !important;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -249,487 +249,6 @@
 
 [data-theme="dark"] .post-card .comment-preview-author { color: #D8B4FE !important; }
 [data-theme="dark"] .post-card .comment-preview-text { color: #CBD5E1 !important; }
-body.home-page #sideCheckin {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  padding: 16px 18px !important;
-  border-radius: 18px !important;
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: 1px solid rgba(245, 158, 11, 0.22) !important;
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.08), 0 2px 6px rgba(0, 0, 0, 0.03) !important;
-  cursor: default;
-  text-align: left;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
-}
-
-body.home-page #sideCheckin::before { content: none !important; }
-
-body.home-page #sideCheckin:hover {
-  transform: translateY(-2px) !important;
-  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.14), 0 3px 8px rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(245, 158, 11, 0.35) !important;
-}
-
-body.home-page #sideCheckin .checkin-card-heading {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 10px !important;
-  min-width: 0 !important;
-  margin: 0 0 12px 0 !important;
-}
-
-body.home-page #sideCheckin .side-card-icon {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex: 0 0 38px !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(251, 191, 36, 0.24) 100%) !important;
-  border: 1px solid rgba(245, 158, 11, 0.25) !important;
-  color: #d97706 !important;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12) !important;
-  filter: none !important;
-}
-
-body.home-page #sideCheckin .side-card-icon svg {
-  width: 20px !important;
-  height: 20px !important;
-  stroke: #d97706 !important;
-}
-
-body.home-page #sideCheckin .checkin-card-copy {
-  min-width: 0 !important;
-  padding: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-body.home-page #sideCheckin .side-card-title {
-  color: var(--text-primary) !important;
-  font-size: 0.95rem !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
-  letter-spacing: 0.01em !important;
-  text-align: left !important;
-  text-shadow: none !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-body.home-page #sideCheckin .checkin-card-subtitle {
-  margin-top: 2px !important;
-  color: var(--text-light) !important;
-  font-size: 0.72rem !important;
-  line-height: 1.3 !important;
-  text-align: left !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-body.home-page #sideCheckin .side-card-body {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-}
-
-body.home-page #sideCheckin .checkin-action-row,
-body.home-page #sideCheckin .checkin-status-row {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-height: 38px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: none !important;
-}
-
-body.home-page #sideCheckin .checkin-streak {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  color: var(--text-secondary) !important;
-  font-size: 0.82rem !important;
-  font-weight: 500 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-}
-
-body.home-page #sideCheckin .checkin-streak .checkin-flame {
-  font-size: 1rem !important;
-  filter: drop-shadow(0 1px 2px rgba(245, 158, 11, 0.3));
-}
-
-body.home-page #sideCheckin .checkin-streak strong {
-  color: #d97706 !important;
-  font-family: inherit !important;
-  font-variant-numeric: tabular-nums !important;
-  font-size: 1.35rem !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  text-shadow: none !important;
-}
-
-body.home-page #sideCheckin .btn-checkin,
-body.home-page #sideCheckin .checkin-done {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 5px !important;
-  flex: 0 0 auto !important;
-  min-height: 34px !important;
-  height: 34px !important;
-  box-sizing: border-box !important;
-  padding: 0 14px !important;
-  border-radius: 9999px !important;
-  font-size: 0.8rem !important;
-  font-weight: 600 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-
-body.home-page #sideCheckin .btn-checkin {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
-  color: #ffffff !important;
-  border: none !important;
-  box-shadow: 0 3px 12px rgba(217, 119, 6, 0.32) !important;
-  cursor: pointer !important;
-}
-
-body.home-page #sideCheckin .btn-checkin:hover {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
-  box-shadow: 0 5px 16px rgba(217, 119, 6, 0.42) !important;
-  transform: translateY(-1px) scale(1.02) !important;
-}
-
-body.home-page #sideCheckin .btn-checkin:active {
-  transform: scale(0.94) !important;
-  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25) !important;
-}
-
-body.home-page #sideCheckin .btn-checkin:focus-visible,
-body.home-page #sideCheckin .checkin-retry:focus-visible {
-  outline: 2px solid #f59e0b !important;
-  outline-offset: 2px !important;
-}
-
-body.home-page #sideCheckin .btn-checkin:disabled {
-  opacity: 0.65 !important;
-  cursor: wait !important;
-  transform: none !important;
-}
-
-body.home-page #sideCheckin .checkin-done {
-  background: rgba(16, 185, 129, 0.12) !important;
-  color: #059669 !important;
-  border: 1px solid rgba(16, 185, 129, 0.25) !important;
-  cursor: default !important;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08) !important;
-}
-
-body.home-page #sideCheckin .checkin-goals {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
-body.home-page #sideCheckin .checkin-progress-wrap {
-  width: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 5px !important;
-}
-
-body.home-page #sideCheckin .checkin-progress-track {
-  width: 100% !important;
-  height: 6px !important;
-  border-radius: 9999px !important;
-  background: rgba(245, 158, 11, 0.14) !important;
-  overflow: hidden !important;
-}
-
-body.home-page #sideCheckin .checkin-progress-bar {
-  height: 100% !important;
-  border-radius: 9999px !important;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24) !important;
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.4) !important;
-  transition: width 0.4s ease !important;
-}
-
-body.home-page #sideCheckin .checkin-progress-meta {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  font-size: 0.7rem !important;
-  color: var(--text-light) !important;
-  font-variant-numeric: tabular-nums !important;
-  padding: 0 1px !important;
-}
-
-body.home-page #sideCheckin .checkin-goal-pill {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  padding: 6px 10px !important;
-  border-radius: 10px !important;
-  font-size: 0.74rem !important;
-  font-weight: 500 !important;
-  background: rgba(245, 158, 11, 0.08) !important;
-  color: #92400e !important;
-  border: 1px solid rgba(245, 158, 11, 0.18) !important;
-}
-
-body.home-page #sideCheckin .checkin-pill-icon {
-  font-size: 0.85rem !important;
-  flex-shrink: 0 !important;
-  line-height: 1 !important;
-}
-
-body.home-page #sideCheckin .checkin-short-text { display: none !important; }
-body.home-page #sideCheckin .checkin-full-text { display: inline !important; }
-body.home-page #sideCheckin .checkin-pill-text {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  min-width: 0 !important;
-}
-
-body.home-page #sideCheckin .checkin-loading {
-  padding: 10px 0 !important;
-  color: var(--text-light) !important;
-  font-size: 0.78rem !important;
-  text-align: center !important;
-}
-
-body.home-page #sideCheckin .checkin-error {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  color: var(--text-secondary) !important;
-  font-size: 0.78rem !important;
-  line-height: 1.4 !important;
-}
-
-body.home-page #sideCheckin .checkin-retry {
-  padding: 3px 8px !important;
-  border-radius: 6px !important;
-  background: var(--bg-secondary) !important;
-  border: 1px solid var(--border-light) !important;
-  color: var(--primary) !important;
-  font-size: 0.74rem !important;
-  cursor: pointer !important;
-}
-
-@media (min-width: 1600px) {
-  body.home-page #sideCheckin {
-    width: 148px !important;
-    min-width: 148px !important;
-    padding: 14px 10px !important;
-    gap: 10px !important;
-  }
-
-  body.home-page #sideCheckin .checkin-card-heading {
-    gap: 7px !important;
-    margin-bottom: 8px !important;
-    justify-content: flex-start !important;
-  }
-
-  body.home-page #sideCheckin .side-card-icon {
-    flex-basis: 30px !important;
-    width: 30px !important;
-    height: 30px !important;
-    border-radius: 9px !important;
-  }
-
-  body.home-page #sideCheckin .side-card-icon svg {
-    width: 16px !important;
-    height: 16px !important;
-  }
-
-  body.home-page #sideCheckin .side-card-title {
-    font-size: 0.86rem !important;
-  }
-
-  body.home-page #sideCheckin .checkin-card-subtitle {
-    font-size: 0.66rem !important;
-  }
-
-  body.home-page #sideCheckin .checkin-status-row,
-  body.home-page #sideCheckin .checkin-action-row {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-  }
-
-  body.home-page #sideCheckin .checkin-streak {
-    justify-content: center !important;
-    font-size: 0.76rem !important;
-  }
-
-  body.home-page #sideCheckin .checkin-streak strong {
-    font-size: 1.4rem !important;
-  }
-
-  body.home-page #sideCheckin .btn-checkin,
-  body.home-page #sideCheckin .checkin-done {
-    width: 100% !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    font-size: 0.76rem !important;
-    padding: 0 !important;
-    border-radius: 8px !important;
-  }
-
-  body.home-page #sideCheckin .checkin-goals {
-    gap: 6px !important;
-  }
-
-  body.home-page #sideCheckin .checkin-short-text { display: inline !important; }
-  body.home-page #sideCheckin .checkin-full-text { display: none !important; }
-  body.home-page #sideCheckin .checkin-goal-pill {
-    padding: 5px 6px !important;
-    font-size: 0.66rem !important;
-    border-radius: 8px !important;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1599px) {
-  .desktop-checkin-slot #sideCheckin {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 14px 20px !important;
-    gap: 20px !important;
-  }
-
-  .desktop-checkin-slot #sideCheckin .checkin-card-heading {
-    flex: 0 0 auto !important;
-    margin: 0 !important;
-  }
-
-  .desktop-checkin-slot #sideCheckin .side-card-body {
-    flex: 1 1 auto !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 24px !important;
-  }
-
-  .desktop-checkin-slot #sideCheckin .checkin-status-row,
-  .desktop-checkin-slot #sideCheckin .checkin-action-row {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    gap: 14px !important;
-  }
-
-  .desktop-checkin-slot #sideCheckin .checkin-goals {
-    flex: 1 1 auto !important;
-  }
-}
-
-@media (max-width: 768px) {
-  body.home-page #sideCheckin {
-    padding: 14px 16px !important;
-    border-radius: 16px !important;
-    gap: 10px !important;
-  }
-
-  body.home-page #sideCheckin .checkin-action-row,
-  body.home-page #sideCheckin .checkin-status-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-  }
-
-  body.home-page #sideCheckin .btn-checkin,
-  body.home-page #sideCheckin .checkin-done {
-    height: 38px !important;
-    min-height: 38px !important;
-    padding: 0 16px !important;
-    font-size: 0.85rem !important;
-  }
-}
-
-[data-theme="dark"] body.home-page #sideCheckin {
-  background: rgba(23, 27, 38, 0.9) !important;
-  border-color: rgba(245, 158, 11, 0.22) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin:hover {
-  border-color: rgba(245, 158, 11, 0.45) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .side-card-icon {
-  background: rgba(245, 158, 11, 0.16) !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
-  color: #fbbf24 !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .side-card-icon svg {
-  stroke: #fbbf24 !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .side-card-title {
-  color: #f1f5f9 !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-card-subtitle {
-  color: #94a3b8 !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-streak strong {
-  color: #fbbf24 !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .btn-checkin {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.35) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-done {
-  background: rgba(16, 185, 129, 0.18) !important;
-  color: #34d399 !important;
-  border-color: rgba(52, 211, 153, 0.3) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-progress-track {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-progress-bar {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24) !important;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.5) !important;
-}
-
-[data-theme="dark"] body.home-page #sideCheckin .checkin-goal-pill {
-  background: rgba(245, 158, 11, 0.12) !important;
-  color: #fde68a !important;
-  border-color: rgba(245, 158, 11, 0.25) !important;
-}
 
 [data-theme="dark"] .quick-card-gaokao,
 [data-theme="dark"] .side-card-countdown {
@@ -747,4 +266,133 @@ body.home-page #sideCheckin .checkin-retry {
 [data-theme="dark"] .quick-card-gaokao .quick-card-countdown,
 [data-theme="dark"] .side-card-countdown .countdown-number {
   color: #f1c875 !important;
+}
+
+
+#sideCheckin {
+  --checkin-action: #a02e58;
+  --checkin-done: #35634e;
+  box-sizing: border-box;
+  padding: 9px 12px 2px;
+  color: var(--ui-ink, var(--text-primary));
+}
+[data-theme="dark"] #sideCheckin {
+  --checkin-action: #f697bd;
+  --checkin-done: #a2c7b0;
+}
+.side-cards-left > #sideCheckin { width: 148px; }
+#sideCheckin .checkin-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+#sideCheckin .checkin-heading {
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+#sideCheckin .checkin-date {
+  color: var(--ui-muted, var(--text-secondary));
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+#sideCheckin .checkin-body { min-width: 0; }
+#sideCheckin .checkin-summary { min-width: 0; margin-top: 8px; }
+#sideCheckin .checkin-streak-text {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+#sideCheckin .checkin-goal {
+  margin: 3px 0 0;
+  color: var(--ui-muted, var(--text-secondary));
+  font-size: .75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#sideCheckin .checkin-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--checkin-action);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+#sideCheckin .checkin-action svg { width: 14px; height: 14px; }
+#sideCheckin .checkin-done { color: var(--checkin-done); }
+#sideCheckin .checkin-done[data-arriving] svg {
+  animation: checkin-mark-in 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+@keyframes checkin-mark-in {
+  from { opacity: .45; transform: translateY(2px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sideCheckin .checkin-done[data-arriving] svg {
+    animation-name: checkin-mark-fade;
+    animation-duration: 125ms;
+  }
+}
+@keyframes checkin-mark-fade {
+  from { opacity: .75; }
+}
+#sideCheckin .checkin-submit { cursor: pointer; }
+#sideCheckin .checkin-submit:disabled { cursor: wait; }
+#sideCheckin :is(.checkin-action, .checkin-retry):focus-visible {
+  outline: 2px solid var(--checkin-action);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  #sideCheckin :is(.checkin-submit:not(:disabled), .checkin-retry):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+#sideCheckin :is(.checkin-loading, .checkin-error) {
+  margin: 0;
+  padding-block: 7px;
+  color: var(--ui-muted, var(--text-secondary));
+  font-size: .75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#sideCheckin .checkin-retry {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--checkin-action);
+  font: inherit;
+  font-weight: 650;
+}
+@media (max-width: 1599px) {
+  #sideCheckin { padding-block: 8px; }
+  #sideCheckin .checkin-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  #sideCheckin .checkin-summary { margin-top: 4px; }
+  #sideCheckin .checkin-action { min-width: 66px; padding-inline: 6px; }
+  #sideCheckin :is(.checkin-loading, .checkin-error) { grid-column: 1 / -1; }
+}
+@media (min-width: 769px) and (max-width: 1599px) {
+  .desktop-checkin-slot #sideCheckin {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+  .desktop-checkin-slot #sideCheckin .checkin-header { gap: 12px; }
+  .desktop-checkin-slot #sideCheckin .checkin-summary { margin: 0; }
 }
