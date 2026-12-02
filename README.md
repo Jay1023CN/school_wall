@@ -1,47 +1,51 @@
-<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/after-class.jpg" alt="校园墙 Campus Wall。午后阳光照着校园长廊。"></a></h1>
+<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/banner.png" alt="校园墙 Campus Wall，暖米白方格纸与深色手机首页预览"></a></h1>
 
-<p align="center"><strong>放学后，校园墙上见。</strong><br>发动态、点首歌，也留下一条建议。</p>
+<p align="center"><strong>校园动态、广播点歌和共建反馈。</strong><br>一个可以自己部署的校园社区。</p>
 
-<p align="center"><a href="https://jay1023cn.github.io/school_wall/"><strong>在线体验 ↗</strong></a> &nbsp;·&nbsp; <a href="#界面预览">界面预览</a> &nbsp;·&nbsp; <a href="#本地启动">本地启动</a> &nbsp;·&nbsp; <a href="docs/README.md">文档</a></p>
+<p align="center">
+  <a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/open-demo.png" width="266" alt="在线体验，浏览校园动态"></a>
+  <a href="#本地启动"><img src="docs/public/readme/start-local.png" width="266" alt="本地启动，搭建自己的校园墙"></a>
+  <a href="docs/README.md"><img src="docs/public/readme/documentation.png" width="266" alt="项目文档，查找功能与配置"></a>
+</p>
 
-## 界面预览
+<a id="界面预览"></a>
+<h2 align="center"><img src="docs/public/readme/section-preview.png" width="600" alt="界面预览"></h2>
 
 ### 校园动态
 
-从校园公告翻到同学的日常。发帖可以带图、发起投票或匿名发布，评论、收藏和关注都在这里。
+在首页翻翻校内公告和同学的日常。发帖可以带图片、发起投票或匿名发布，也可以评论、收藏和关注。
 
-[![校园动态双端预览。左侧是浅色桌面首页，右侧是深色手机首页。](docs/public/readme/campus-preview.jpg)](https://jay1023cn.github.io/school_wall/)
+[![校园墙桌面首页，包含校园公告、帖子列表、签到和天气](docs/public/readme/home.png)](https://jay1023cn.github.io/school_wall/)
 
 <details>
-<summary>查看手机首页原图</summary>
+<summary>查看手机深色界面</summary>
 
-<p align="center"><img src="docs/public/screenshots/mobile-preview.png" width="320" alt="深色手机首页，显示校园公告、签到、帖子和底部导航"></p>
+<p align="center"><img src="docs/public/readme/mobile.png" width="320" alt="深色手机首页，显示校园公告、签到、帖子和底部导航"></p>
 
 </details>
 
 ### 广播点歌
 
-挑播放日期，看看当天还有几个名额，也可以附一句祝福。审核通过的歌曲会出现在待播歌单里。
+选播出时段和日期，查看当天剩余名额，也可以留一句祝福。审核通过后，歌曲会出现在待播歌单里。
 
-[![广播站点歌演示。右侧的演示页面显示可预约日期、剩余名额和待播歌单。](docs/public/readme/radio-preview.jpg)](https://jay1023cn.github.io/school_wall/radio.html)
-
-[查看点歌页原图](docs/public/readme/radio.png)
+[![点歌页显示播放日期卡、剩余名额和待播歌单](docs/public/readme/radio.png)](https://jay1023cn.github.io/school_wall/radio.html)
 
 ### 从审核到发布
 
-运营同学可以审核帖子和点歌、处理反馈、把采纳的建议登记到贡献墙，也可以在公众号工作台选帖、预览图文和同步草稿。
+运营同学可以审核帖子和点歌、处理反馈，并把采纳的建议登记到贡献墙。公众号工作台支持选帖、预览图文和同步草稿。
 
 <details>
-<summary>查看管理后台预览</summary>
+<summary>查看帖子审核界面</summary>
 
-[![后台的帖子审核页，显示待审和已发布记录，以及审核操作。](docs/public/readme/moderation-preview.jpg)](https://jay1023cn.github.io/school_wall/admin/)
+[![后台帖子列表显示审核状态、查看与审核操作](docs/public/readme/moderation.png)](https://jay1023cn.github.io/school_wall/admin/)
 
 </details>
 
 > [!NOTE]
-> 界面截图取自公开演示的示例数据，封面和广播站照片为生成配图。演示操作保存在当前浏览器，点「重新体验」可以重置。邮件、公众号同步和 AI 需部署后另行配置。
+> 界面来自公开演示，使用示例数据。演示操作保存在当前浏览器，点「重新体验」可以重置。邮件、公众号同步和 AI 需要部署后配置。
 
-## 本地启动
+<a id="本地启动"></a>
+<h2 align="center"><img src="docs/public/readme/section-start.png" width="600" alt="本地启动"></h2>
 
 需要 **Node.js 20+、npm 和 MySQL**。已有 `.env` 时直接编辑，保留原配置。
 
@@ -63,7 +67,8 @@ npm start
 
 创建首个管理员时，在私有配置中填写 `INITIAL_ADMIN_USERNAME`、`INITIAL_ADMIN_PASSWORD`（至少 12 位），再运行 `npm run admin:create`。昵称可通过 `INITIAL_ADMIN_NICKNAME` 设置。已有账号会被保留。完整变量见[配置样例](config/env.example)。
 
-## 架构与开发
+<a id="架构与开发"></a>
+<h2 align="center"><img src="docs/public/readme/section-architecture.png" width="600" alt="架构与开发"></h2>
 
 前端使用原生 HTML、CSS 和 JavaScript。Express 负责 API，MySQL 保存业务数据。点歌、发帖和评论等写入使用事务与幂等处理，公众号同步和通知任务保存在数据库中。
 
@@ -91,6 +96,8 @@ npm start
 | `npm run build:demo` | 构建独立的浏览器演示 |
 
 部署需要显式设置 `DEPLOY_REPO_URL`。演示用法与公开范围见 [GitHub Pages 演示](docs/PAGES_DEMO.md)和[公开快照说明](docs/PUBLIC_RELEASE.md)。
+
+README 的 PNG 配图可用[生成脚本](docs/readme_art.py)重建。
 
 ## 参与与许可
 
