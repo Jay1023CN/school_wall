@@ -1,4 +1,5 @@
-"""Build README graphics from project colors and example data.
+"""Capture README demo screenshots (home, radio, moderation, mobile) from the built demo.
+Banner, section bars, buttons and cards come from docs/readme_style.py.
 
 Install Playwright, Pillow and a CJK system font. Run python3 -m playwright
 install chromium, then python3 docs/readme_art.py. Set WALL_BROWSER_CHANNEL
@@ -153,15 +154,7 @@ def main():
             capture(browser, origin, "radio.png", "radio.html", {"width": 1280, "height": 938})
             capture(browser, origin, "moderation.png", "admin/", desktop)
             capture(browser, origin, "mobile.png", "", {"width": 390, "height": 844}, "dark")
-            assets = {
-                "banner.png": (800, 302, hero()),
-                "open-demo.png": (266, 86, entry("在线体验", "浏览校园动态", "wall", "blush")),
-                "start-local.png": (266, 86, entry("本地启动", "搭建自己的校园墙", "settings", "paper")),
-                "documentation.png": (266, 86, entry("项目文档", "查找功能与配置", "write", "paper")),
-                "section-preview.png": (600, 72, section("界面预览", "eye")),
-                "section-start.png": (600, 72, section("本地启动", "settings")),
-                "section-architecture.png": (600, 72, section("架构与开发", "wall")),
-            }
+            assets = {}  # 横幅、章节条、按钮和卡片已改由 docs/readme_style.py 生成
             base64_font = base64.b64encode(
                 (ROOT / "frontend/fonts/google-sans/latin-v76.woff2").read_bytes()
             ).decode()
