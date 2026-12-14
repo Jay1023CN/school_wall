@@ -1,4 +1,4 @@
-<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/banner.png" alt="校园墙 Campus Wall：校园动态、广播点歌和共建反馈，粉紫色首页预览"></a></h1>
+<h1 align="center"><a href="https://jay1023cn.github.io/school_wall/"><img src="docs/public/readme/banner.svg" width="100%" alt="校园墙 Campus Wall：校园动态、广播点歌和共建反馈"></a></h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-20%2B-FF6B9D?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20+">
